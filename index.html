@@ -2148,6 +2148,7 @@
           <button class="btn btn-primary" data-w="financiero" data-toggle-form="movimiento">+ Nuevo movimiento</button>
           <button class="btn btn-ico" id="btnMovMas" aria-label="Más opciones" aria-haspopup="menu">⋯</button>
           <button id="btnNuevaCuentaReal" data-toggle-form="cuenta" style="display:none;" tabindex="-1" aria-hidden="true"></button>
+          <button id="btnNuevaTransfReal" data-toggle-form="transferencia" style="display:none;" tabindex="-1" aria-hidden="true"></button>
         </div>
       </div>
 
@@ -2159,6 +2160,21 @@
         <div class="form-actions">
           <button class="btn" data-close-form="cuenta">Cancelar</button>
           <button class="btn btn-primary" id="btnGuardarCuenta">Guardar Cuenta</button>
+        </div>
+      </div>
+
+      <div class="formpanel" id="formTransferencia">
+        <div class="panel-title">Transferencia entre cuentas</div>
+        <div class="formgrid">
+          <div class="field"><label>Desde (sale la plata)</label><select id="t_origen"></select></div>
+          <div class="field"><label>Hacia (entra la plata)</label><select id="t_destino"></select></div>
+          <div class="field"><label>Valor</label><input id="t_valor" type="number" min="0" placeholder="0"></div>
+          <div class="field"><label>Descripción (opcional)</label><input id="t_descripcion" placeholder="Ej: consigné el efectivo del día"></div>
+        </div>
+        <div class="muted" style="font-size:12px;margin:2px 0 10px;">Solo mueve plata de una cuenta a otra: no cuenta como ingreso ni como gasto, así que no cambia la utilidad.</div>
+        <div class="form-actions">
+          <button class="btn" data-close-form="transferencia">Cancelar</button>
+          <button class="btn btn-primary" id="btnGuardarTransferencia">Transferir</button>
         </div>
       </div>
 
@@ -2192,6 +2208,7 @@
         <button class="tab-btn active" data-filter="TODOS">Todos</button>
         <button class="tab-btn" data-filter="INGRESO">Ingresos</button>
         <button class="tab-btn" data-filter="GASTO">Gastos</button>
+        <button class="tab-btn" data-filter="TRANSFERENCIA">Transferencias</button>
         <button class="tab-btn" data-filter="ANULADOS">Anulados</button>
       </div>
       <div style="position:relative;flex:1;min-width:180px;max-width:300px;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="position:absolute;left:11px;top:50%;transform:translateY(-50%);color:var(--gray-500);pointer-events:none;"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="finBuscar" type="text" class="buscador" placeholder="Buscar movimiento" aria-label="Buscar movimiento" autocomplete="off"></div>
@@ -3238,8 +3255,11 @@
   function torneoCuposOcupados(){
     return inscripciones.filter(function(i){ return i.estadoIns !== 'CANCELADA'; }).length;
   }
-  function totalIngresos(){ var s=0; movimientos.forEach(function(m){ if(movActivo(m) && m.tipo==='INGRESO') s+=(m.valor||0); }); return s; }
-  function totalGastos(){ var s=0; movimientos.forEach(function(m){ if(movActivo(m) && m.tipo==='GASTO') s+=(m.valor||0); }); return s; }
+  // Una transferencia entre cuentas son dos movimientos (salida + entrada) con el mismo transferId.
+  // Mueven saldo entre cuentas, pero NO son ingreso ni gasto del torneo.
+  function esTransf(m){ return m.sourceType === 'TRANSFERENCIA'; }
+  function totalIngresos(){ var s=0; movimientos.forEach(function(m){ if(movActivo(m) && !esTransf(m) && m.tipo==='INGRESO') s+=(m.valor||0); }); return s; }
+  function totalGastos(){ var s=0; movimientos.forEach(function(m){ if(movActivo(m) && !esTransf(m) && m.tipo==='GASTO') s+=(m.valor||0); }); return s; }
 
   // Real de una línea de presupuesto = suma de movimientos del mismo tipo
   // cuya categoría coincide con el concepto de la línea (sin distinguir
@@ -3275,7 +3295,7 @@
   function realDeLinea(linea){
     var s = 0;
     movimientos.forEach(function(m){
-      if (!movActivo(m)) return;
+      if (!movActivo(m) || esTransf(m)) return;
       if (m.tipo !== linea.tipo) return;
       if (lineaDeMovimiento(m) !== linea.id) return;
       s += (m.valor || 0);
@@ -3301,13 +3321,14 @@
   byId('btnMovMas').addEventListener('click', function(ev){
     ev.stopPropagation();
     var it = [];
+    if (puedeEditar('financiero') && cuentas.length >= 2) it.push({ t:'Transferir entre cuentas', fn:function(){ byId('btnNuevaTransfReal').click(); } });
     if (puedeEditar('dueno')) it.push({ t:'Nueva cuenta', fn:function(){ byId('btnNuevaCuentaReal').click(); } });
     it.push({ t:'Exportar movimientos', fn:function(){
       if (!movimientos.length){ alert('Aún no hay movimientos para exportar.'); return; }
       var nomC = {}; cuentas.forEach(function(c){ nomC[c.id] = c.nombre; });
       var f = [['Fecha', 'Tipo', 'Concepto', 'Categoría', 'Cuenta', 'Valor', 'Estado']];
       movimientos.slice().sort(function(a,b){ return (a.fecha||0)-(b.fecha||0); }).forEach(function(m){
-        f.push([m.fecha ? new Date(m.fecha).toLocaleDateString('es-CO') : '', m.tipo || '', m.concepto || '', m.categoria || '', nomC[m.cuentaId] || '', m.valor || 0, m.estado === 'ANULADO' ? 'Anulado' : 'Activo']);
+        f.push([m.fecha ? new Date(m.fecha).toLocaleDateString('es-CO') : '', esTransf(m) ? 'TRANSFERENCIA' : (m.tipo || ''), m.concepto || '', m.categoria || '', nomC[m.cuentaId] || '', m.valor || 0, m.estado === 'ANULADO' ? 'Anulado' : 'Activo']);
       });
       var nombre = expNombre('movimientos-courtos'), h = [{ n: 'Movimientos', f: f }];
       expXLSX(h, nombre).catch(function(){ expCSV(h, nombre); flashBarra('Sin conexión al lector de Excel: se descargó en CSV'); });
@@ -3741,12 +3762,18 @@
   }
   function fillCuentaSelects(){
     var opts = cuentas.map(function(c){ return '<option value="'+c.id+'">'+esc(c.nombre)+' ('+money(cuentaSaldo(c.id))+')</option>'; }).join('');
-    ['i_cuenta','m_cuenta','pg_cuenta'].forEach(function(id){
+    ['i_cuenta','m_cuenta','pg_cuenta','t_origen','t_destino'].forEach(function(id){
       var el = byId(id);
       var prev = el.value;
       el.innerHTML = opts;
       if (prev && cuentas.some(function(c){return c.id===prev;})) el.value = prev;
     });
+    // En transferencias el destino arranca distinto del origen
+    var to = byId('t_origen'), td = byId('t_destino');
+    if (to && td && cuentas.length > 1 && to.value === td.value) {
+      var otra = cuentas.find(function(c){ return c.id !== to.value; });
+      if (otra) td.value = otra.id;
+    }
   }
   // Cortesía en el formulario de nueva inscripción
   function exencionesForm(){
@@ -3996,7 +4023,7 @@
         (canC ? '<button class="btn" data-dash-cobrar="'+i.id+'">Cobrar</button>' : '') + '</div></div>';
     }).join('') : '<div class="dc-empty">Nada por cobrar.</div>';
 
-    var recientes = !finOk ? [] : movimientos.filter(movActivo).sort(function(a,b){ return (b.fecha||0)-(a.fecha||0); }).slice(0,3);
+    var recientes = !finOk ? [] : movimientos.filter(function(m){ return movActivo(m) && !esTransf(m); }).sort(function(a,b){ return (b.fecha||0)-(a.fecha||0); }).slice(0,3);
     byId('dashActividad').innerHTML = recientes.length ? recientes.map(function(m){
       var color = m.tipo === 'INGRESO' ? 'var(--green-tx)' : 'var(--red-tx)';
       var sign = m.tipo === 'INGRESO' ? '+' : '−';
@@ -4192,7 +4219,7 @@
     byId('insDetTitulo').textContent = 'Detalle de la inscripción';
     var jug = [{ n: 1, nombre: i.j1Nombre }];
     if (!i.individual) jug.push({ n: 2, nombre: i.j2Nombre || 'Jugador 2 (por confirmar)' });
-    var h = '<div style="font-weight:700;font-size:16px;line-height:1.3;">' + (i.individual ? esc(i.j1Nombre) : esc(i.j1Nombre) + ' / ' + (i.j2Nombre ? esc(i.j2Nombre) : '<span class="muted">por confirmar</span>')) + '</div>' +
+    var h = '<div style="font-weight:700;font-size:16px;line-height:1.3;">' + (i.individual ? esc(i.j1Nombre) : esc(i.j1Nombre) + ' / ' + (i.j2Nombre ? esc(i.j2Nombre) : '<span class="muted">Por confirmar</span>')) + '</div>' +
       '<div class="muted" style="margin-top:2px;">' + esc(i.categoriaNombre) + (i.tarifaNombre ? ' · ' + esc(i.tarifaNombre) + (i.precioAjustado ? ' (ajustado)' : '') : '') + '</div>' +
       '<div style="margin-top:8px;">' + chip(ESTADO_INS, i.estadoIns) + '</div>' +
       '<div class="idt-sec">Por jugador</div>';
@@ -4478,7 +4505,7 @@
     }
     byId('insBody').innerHTML = list.map(function(i){
       var nombreUnidad = i.individual ? esc(i.j1Nombre) :
-        esc(i.j1Nombre) + ' / ' + (i.j2Nombre ? esc(i.j2Nombre) : '<span class="muted">⏳ por confirmar</span>');
+        esc(i.j1Nombre) + ' / ' + (i.j2Nombre ? esc(i.j2Nombre) : '<span class="muted">Por confirmar</span>');
       var pagado = pagadoTotalIns(i);
       var puedeCobrar = i.estadoIns !== 'CANCELADA' && i.estadoPago !== 'APROBADO';
       return '<tr data-ins-det="'+i.id+'">' +
@@ -4537,7 +4564,8 @@
     if (finFilter === 'ANULADOS') list = list.filter(function(m){ return m.estado === 'ANULADO'; });
     else {
       list = list.filter(movActivo);
-      if (finFilter !== 'TODOS') list = list.filter(function(m){ return m.tipo === finFilter; });
+      if (finFilter === 'TRANSFERENCIA') list = list.filter(esTransf);
+      else if (finFilter !== 'TODOS') list = list.filter(function(m){ return !esTransf(m) && m.tipo === finFilter; });
     }
     if (finBusq) {
       var palabras = finBusq.split(' ').filter(Boolean);
@@ -4561,7 +4589,7 @@
     }
     byId('finBody').innerHTML = list.map(function(m){
       var anulado = m.estado === 'ANULADO';
-      var color = anulado ? 'var(--gray-500)' : (m.tipo === 'INGRESO' ? 'var(--green-tx)' : 'var(--red-tx)');
+      var color = anulado ? 'var(--gray-500)' : (esTransf(m) ? 'var(--accent)' : (m.tipo === 'INGRESO' ? 'var(--green-tx)' : 'var(--red-tx)'));
       var sign = m.tipo === 'INGRESO' ? '+' : '−';
       var cuenta = cuentaById(m.cuentaId);
       var tachado = anulado ? 'text-decoration:line-through;opacity:.6;' : '';
@@ -4602,7 +4630,7 @@
     }
     var html = '';
     html += '<div style="text-align:center;padding:4px 0 14px;">' +
-      '<span style="display:inline-block;font-size:11.5px;font-weight:700;padding:3px 10px;border-radius:5px;background:'+(anulado?'var(--gray-200)':(esIng?'var(--green-bg)':'var(--red-bg)'))+';color:'+(anulado?'var(--gray-500)':(esIng?'var(--green-tx)':'var(--red-tx)'))+';">'+(anulado?'ANULADO · ':'')+(esIng?'INGRESO':'GASTO')+'</span>' +
+      '<span style="display:inline-block;font-size:11.5px;font-weight:700;padding:3px 10px;border-radius:5px;background:'+(anulado?'var(--gray-200)':(esIng?'var(--green-bg)':'var(--red-bg)'))+';color:'+(anulado?'var(--gray-500)':(esIng?'var(--green-tx)':'var(--red-tx)'))+';">'+(anulado?'ANULADO · ':'')+(esTransf(m) ? (esIng?'TRANSFERENCIA · ENTRADA':'TRANSFERENCIA · SALIDA') : (esIng?'INGRESO':'GASTO'))+'</span>' +
       '<div style="font-size:28px;font-weight:800;margin-top:8px;'+(anulado?'text-decoration:line-through;color:var(--gray-500);':'color:'+(esIng?'var(--green-tx)':'var(--red-tx)')+';')+'">'+(esIng?'+':'−')+money(m.valor).replace('-','')+'</div>' +
       '<div style="font-weight:600;margin-top:4px;">'+esc(m.concepto)+'</div></div>';
     html += fila('Fecha del movimiento', esc(fmtDateFull(dayKeyLocal(m.fecha))));
@@ -4616,6 +4644,8 @@
     if (m.sourceType === 'INSCRIPCION') {
       var ins = inscripciones.find(function(x){ return x.id === m.sourceId; });
       html += fila('Origen', ins ? 'Inscripción · ' + esc(ins.j1Nombre) + (ins.j2Nombre ? ' / ' + esc(ins.j2Nombre) : '') : 'Pago de una inscripción');
+    } else if (esTransf(m)) {
+      html += fila('Origen', 'Transferencia entre cuentas');
     } else {
       html += fila('Origen', 'Movimiento manual');
     }
@@ -4627,7 +4657,7 @@
     html += '<div id="movAdjuntos" style="padding:14px 0 8px;"></div>';
     byId('movDetalleBody').innerHTML = html;
     byId('btnAnularDesdeDetalle').style.display = (anulado || !isAdminMode) ? 'none' : '';
-    byId('btnEditarMov').style.display = (anulado || !isAdminMode || !puedeEditar('financiero')) ? 'none' : '';
+    byId('btnEditarMov').style.display = (anulado || esTransf(m) || !isAdminMode || !puedeEditar('financiero')) ? 'none' : '';
     byId('btnEditarMov').textContent = 'Editar';
     byId('movModal').classList.add('show');
     cargarAdjuntosDetalle(movId);
@@ -4724,7 +4754,7 @@
   }
   byId('btnEditarMov').addEventListener('click', function(){
     var id = movDetalleId, m = movimientos.find(function(x){ return x.id === id; });
-    if (!m || !isAdminMode || !puedeEditar('financiero')) return;
+    if (!m || esTransf(m) || !isAdminMode || !puedeEditar('financiero')) return;
     var pm = movEdPermisos(m);
     movEditando = true;
     byId('movTitulo').textContent = 'Editar movimiento';
@@ -4792,7 +4822,15 @@
     if (!isAdminMode) { alert('Anular un movimiento solo se puede en modo administrador (Configuración → Activar).'); return; }
     var m = movimientos.find(function(x){ return x.id === movId; });
     if (!m) return;
-    pedir({ titulo: 'Anular movimiento', texto: '"'+m.concepto+'" — '+money(m.valor), ok: 'Anular', peligro: true, input: { etiqueta: '¿Por qué se anula?', placeholder: 'Motivo' } }, function(motivo){
+    pedir({ titulo: 'Anular movimiento', texto: '"'+m.concepto+'" — '+money(m.valor) + (esTransf(m) ? '\n\nSe anulan las dos partes de la transferencia (la salida y la entrada).' : ''), ok: 'Anular', peligro: true, input: { etiqueta: '¿Por qué se anula?', placeholder: 'Motivo' } }, function(motivo){
+    if (esTransf(m)) {
+      var datosAnul = { estado: 'ANULADO', motivoAnulacion: motivo, anuladoPor: currentUserEmail, anuladoEn: Date.now() };
+      var patas = movimientos.filter(function(x){ return movActivo(x) && (x.id === m.id || (m.transferId && x.transferId === m.transferId)); });
+      var lote = fsdb.batch();
+      patas.forEach(function(x){ lote.update(torneoRef.collection('movimientos').doc(x.id), datosAnul); });
+      lote.commit().catch(function(e){ alert('No se pudo anular: ' + e.message); });
+      return;
+    }
     torneoRef.collection('movimientos').doc(movId).update({
       estado: 'ANULADO', motivoAnulacion: motivo,
       anuladoPor: currentUserEmail, anuladoEn: Date.now()
@@ -4937,7 +4975,7 @@
   function agrupaPorCategoria(lista, tipo){
     var total = 0, byCat = {};
     lista.forEach(function(m){
-      if (m.tipo !== tipo) return;
+      if (esTransf(m) || m.tipo !== tipo) return;
       var cat = (m.categoria||'').trim() || 'Sin categoría';
       byCat[cat] = (byCat[cat]||0) + (m.valor||0);
       total += (m.valor||0);
@@ -4999,6 +5037,7 @@
     }
     var porDia = {};
     enRango.slice().sort(function(a,b){ return (a.fecha||0)-(b.fecha||0); }).forEach(function(m){
+      if (esTransf(m)) return;   // mueve plata entre cuentas: no cambia el saldo total
       var k = dayKey(m.fecha);
       porDia[k] = porDia[k] || { ing: 0, gas: 0 };
       if (m.tipo === 'INGRESO') porDia[k].ing += (m.valor||0); else porDia[k].gas += (m.valor||0);
@@ -5039,7 +5078,7 @@
     var totalCxC = pendientes.reduce(function(s,i){ return s + (valorCobrable(i) - pagadoTotalIns(i)); }, 0);
     byId('repCxCTotal').textContent = money(totalCxC);
     byId('repCxCBody').innerHTML = pendientes.length ? pendientes.map(function(i){
-      var j2 = i.j2Nombre ? esc(i.j2Nombre) : '<span class="muted">⏳ por confirmar</span>';
+      var j2 = i.j2Nombre ? esc(i.j2Nombre) : '<span class="muted">Por confirmar</span>';
       return '<tr><td style="font-weight:600;">'+esc(i.j1Nombre)+' / '+j2+'</td><td class="muted">'+esc(i.categoriaNombre)+'</td>' +
         '<td class="num" style="font-weight:700;color:var(--amber-tx);">'+money(valorCobrable(i)-pagadoTotalIns(i))+'</td></tr>';
     }).join('') : '<tr class="empty-row"><td colspan="3">No hay saldos pendientes — todo está al día.</td></tr>';
@@ -5126,7 +5165,7 @@
       var f2 = [['Fecha', 'Hora', 'Tipo', 'Concepto', 'Categoría', 'Cuenta', 'Descripción', 'Valor']];
       movimientosEnRango().slice().sort(function(a, b){ return (a.fecha || 0) - (b.fecha || 0); }).forEach(function(m){
         var cu = cuentaById(m.cuentaId), ts = movHoraTs(m);
-        f2.push([dayKeyLocal(m.fecha), ts ? fmtHora(ts) : '', m.tipo === 'INGRESO' ? 'Ingreso' : 'Gasto', m.concepto || '', catEtiqueta(m), cu ? cu.nombre : '', m.descripcion || '', m.tipo === 'INGRESO' ? (m.valor || 0) : -(m.valor || 0)]);
+        f2.push([dayKeyLocal(m.fecha), ts ? fmtHora(ts) : '', esTransf(m) ? (m.tipo === 'INGRESO' ? 'Transferencia (entrada)' : 'Transferencia (salida)') : (m.tipo === 'INGRESO' ? 'Ingreso' : 'Gasto'), m.concepto || '', catEtiqueta(m), cu ? cu.nombre : '', m.descripcion || '', m.tipo === 'INGRESO' ? (m.valor || 0) : -(m.valor || 0)]);
       });
       hojas.push({ n: 'Detalle de movimientos', f: f2 });
     }
@@ -6531,7 +6570,7 @@
     var i = inscripciones.find(function(x){ return x.id === insId; });
     if (!i) return;
     byId('cx_inscripcionId').value = insId;
-    byId('cx_resumen').innerHTML = '<strong>' + (i.individual ? esc(i.j1Nombre) : esc(i.j1Nombre) + ' / ' + (i.j2Nombre ? esc(i.j2Nombre) : 'Jugador 2 por confirmar')) + '</strong> — ' + esc(i.categoriaNombre) +
+    byId('cx_resumen').innerHTML = '<strong>' + (i.individual ? esc(i.j1Nombre) : esc(i.j1Nombre) + ' / ' + (i.j2Nombre ? esc(i.j2Nombre) : 'Por confirmar')) + '</strong> — ' + esc(i.categoriaNombre) +
       '<br>Valor: ' + money(i.valor) + ' · Pagado: ' + money(pagadoTotalIns(i));
     var opts = '<option value="NINGUNA">Sin cortesía</option>';
     if (!i.individual) {
@@ -6601,7 +6640,7 @@
     valorInsActual = i;
     var cat = categoriaById(i.categoriaId);
     byId('vl_inscripcionId').value = insId;
-    byId('vl_resumen').innerHTML = '<strong>' + (i.individual ? esc(i.j1Nombre) : esc(i.j1Nombre) + ' / ' + (i.j2Nombre ? esc(i.j2Nombre) : 'Jugador 2 por confirmar')) + '</strong> — ' + esc(i.categoriaNombre) + ' · Valor actual: ' + money(i.valor);
+    byId('vl_resumen').innerHTML = '<strong>' + (i.individual ? esc(i.j1Nombre) : esc(i.j1Nombre) + ' / ' + (i.j2Nombre ? esc(i.j2Nombre) : 'Por confirmar')) + '</strong> — ' + esc(i.categoriaNombre) + ' · Valor actual: ' + money(i.valor);
     [1, 2].forEach(function(n){
       var sel = byId('vl_tar' + n);
       var opts = tarifasTorneo().map(function(t){
@@ -6686,7 +6725,7 @@
 
     byId('pg_inscripcionId').value = insId;
     byId('pg_resumen').innerHTML =
-      '<strong>'+(i.individual ? esc(i.j1Nombre) : esc(i.j1Nombre)+' / '+(i.j2Nombre?esc(i.j2Nombre):'⏳ por confirmar'))+'</strong> — '+esc(i.categoriaNombre)+'<br>' +
+      '<strong>'+(i.individual ? esc(i.j1Nombre) : esc(i.j1Nombre)+' / '+(i.j2Nombre?esc(i.j2Nombre):'Por confirmar'))+'</strong> — '+esc(i.categoriaNombre)+'<br>' +
       'Total a cobrar: '+money(valorCobrable(i))+(valorCortesia(i) ? ' ('+esc(textoCortesia(i))+' de '+money(valorCortesia(i))+')' : '')+' · '+esc(i.j1Nombre)+(i.exentoJ1 ? ': cortesía' : ' debe '+money(saldoJ1)) +
       (i.j2Nombre ? ' · '+esc(i.j2Nombre)+(i.exentoJ2 ? ': cortesía' : ' debe '+money(saldoJ2)) : (i.exentoJ2 ? ' · Jugador 2: cortesía' : ''));
 
@@ -6928,6 +6967,32 @@
       listo();
       closeForm('movimiento');
     }).catch(function(e){ listo(); alert('No se pudo guardar: ' + e.message); });
+  });
+
+  byId('btnGuardarTransferencia').addEventListener('click', function(){
+    if (!torneoRef) return;
+    var oId = byId('t_origen').value, dId = byId('t_destino').value;
+    var valor = Math.round(parseFloat(byId('t_valor').value) || 0);
+    var o = cuentaById(oId), d = cuentaById(dId);
+    if (!o || !d) { alert('Elige la cuenta de origen y la de destino.'); return; }
+    if (oId === dId) { alert('La cuenta de origen y la de destino deben ser distintas.'); return; }
+    if (valor <= 0) { alert('Escribe un valor mayor a 0.'); return; }
+    var desc = byId('t_descripcion').value.trim();
+    function ejecutar(){
+      var btn = byId('btnGuardarTransferencia'); btn.disabled = true;
+      var ahora = Date.now(), tid = 't' + ahora.toString(36) + Math.random().toString(36).slice(2, 7);
+      var base = { categoria: 'Transferencia', valor: valor, descripcion: desc, sourceType: 'TRANSFERENCIA', transferId: tid, estado: 'ACTIVO', fecha: ahora, creadoEn: ahora, registradoPor: currentUserEmail };
+      var lote = fsdb.batch(), col = torneoRef.collection('movimientos');
+      lote.set(col.doc(), Object.assign({}, base, { tipo: 'GASTO', cuentaId: oId, concepto: 'Transferencia a ' + d.nombre }));
+      lote.set(col.doc(), Object.assign({}, base, { tipo: 'INGRESO', cuentaId: dId, concepto: 'Transferencia desde ' + o.nombre }));
+      lote.commit().then(function(){
+        byId('t_valor').value = ''; byId('t_descripcion').value = '';
+        closeForm('transferencia'); flashBarra('Transferencia registrada');
+      }).catch(function(e){ alert('No se pudo guardar: ' + e.message); }).then(function(){ btn.disabled = false; });
+    }
+    if (valor > cuentaSaldo(oId)) {
+      confirmar({ titulo: 'Saldo insuficiente', texto: o.nombre + ' tiene ' + money(cuentaSaldo(oId)) + ' y vas a sacar ' + money(valor) + '. Quedaría en negativo.\n\n¿Transferir de todas formas?', ok: 'Transferir', peligro: true }, ejecutar);
+    } else ejecutar();
   });
 
   byId('btnGuardarCuenta').addEventListener('click', function(){
@@ -7680,7 +7745,7 @@
   // interfaz solo esconde lo que la persona no puede usar.
   var unsubCompartidos = null, unsubInvRecibidas = null, compartidosSeq = 0;
   var VISTA_MODULO = { inscripciones: 'inscripciones', viabilidad: 'viabilidad', notas: 'notas', financiero: 'financiero', presupuesto: 'presupuesto', reportes: 'financiero' };
-  var FORM_MODULO = { formInscripcion: 'inscripciones', formPago: 'inscripciones', formMovimiento: 'financiero', formCuenta: 'dueno', formCortesia: 'inscripciones', formValor: 'inscripciones', formLinea: 'presupuesto' };
+  var FORM_MODULO = { formInscripcion: 'inscripciones', formPago: 'inscripciones', formMovimiento: 'financiero', formTransferencia: 'financiero', formCuenta: 'dueno', formCortesia: 'inscripciones', formValor: 'inscripciones', formLinea: 'presupuesto' };
   var NIVEL_TXT = { NO: 'Sin acceso', VER: 'Solo ver', EDITAR: 'Puede editar' };
 
   function aplicarPermisos(){
