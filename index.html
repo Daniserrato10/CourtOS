@@ -2538,7 +2538,7 @@
 
 <script>
   // VERSIÓN DE LA APP — súbela cada vez que cambie el código (se muestra abajo en el menú lateral).
-  var APP_VERSION = '1.7.1';
+  var APP_VERSION = '1.7.2';
   (function(){ var v = document.getElementById('appVersion'); if (v) v.textContent = 'CourtOS · v' + APP_VERSION; var tv = document.getElementById('tpVersion'); if (tv) tv.textContent = 'CourtOS · v' + APP_VERSION; var c = document.getElementById('cfgVersion'); if (c) c.textContent = 'CourtOS v' + APP_VERSION; })();
 (function(){
   'use strict';
@@ -2742,7 +2742,7 @@
 
 
   // ---------- Importar inscripciones desde Excel / CSV ----------
-  var impFilas = [], impCuentaId = '', impMetodo = 'Efectivo';
+  var impFilas = [], impAusentes = [], impCuentaId = '', impMetodo = 'Efectivo';
   function impNorm(t){ return normalizaTexto(t).replace(/ñ/g,'n').replace(/[^a-z0-9]+/g,' ').trim(); }
   function impClave(j1, j2){ return [impNorm(j1), impNorm(j2)].filter(Boolean).sort().join('|'); }
   function impNumero(v){
@@ -2856,10 +2856,30 @@
       res.filas.push(f);
     }
     if (!res.filas.length) res.error = 'No encontré filas con datos debajo del encabezado.';
+    // Parejas ya inscritas que NO aparecen en el archivo. Solo se miran las categorías que sí vienen en el archivo
+    // (si una categoría no viene, no se asume que sus parejas sobran). Una fila con error de valor o tarifa
+    // cuenta como "presente": la pareja sí está en el archivo.
+    var clavesArchivo = {}, catsArchivo = {}, juegaEn = {};
+    res.filas.forEach(function(f){
+      if (!f.cat || !f.j1) return;
+      catsArchivo[f.cat.id] = true;
+      clavesArchivo[f.cat.id + '#' + impClave(f.j1, f.j2)] = true;
+      [f.j1, f.j2].filter(Boolean).forEach(function(n){ juegaEn[f.cat.id + '#' + impNorm(n)] = f; });
+    });
+    res.ausentes = existentes.filter(function(i){
+      return catsArchivo[i.categoriaId] && !clavesArchivo[i.categoriaId + '#' + impClave(i.j1Nombre, i.j2Nombre)];
+    }).map(function(i){
+      var nota = [i.j1Nombre, i.j2Nombre].filter(Boolean).map(function(n){
+        var f = juegaEn[i.categoriaId + '#' + impNorm(n)];
+        return f ? n + ' ahora aparece con ' + (impNorm(f.j1) === impNorm(n) ? (f.j2 || 'nadie') : f.j1) : '';
+      }).filter(Boolean).join(' · ');
+      return { ins: i, marcar: false, nota: nota };
+    });
     return res;
   }
   function impRender(){
     var body = byId('impBody'), foot = byId('impFoot');
+    var stBody = body.scrollTop, tw = body.querySelector('.imp-scroll'), stTab = tw ? tw.scrollTop : 0;
     var c = { NUEVA: 0, DUPLICADA: 0, REPETIDA: 0, REVISAR: 0, ERROR: 0 };
     impFilas.forEach(function(f){ c[f.estado]++; });
     var marcadas = impFilas.filter(function(f){ return f.marcar; }).length;
@@ -2879,22 +2899,50 @@
       '<div style="margin-bottom:8px;">' + chips + '</div>' +
       '<div class="muted" style="font-size:12.5px;">Solo se importan las filas marcadas. Las ya inscritas y las repetidas quedan sin marcar para que no se dupliquen. Las de "Revisar" tienen un jugador que ya está en esa categoría con otra pareja: márcalas solo si es correcto.</div>' +
       cuentaSel +
-      '<div style="overflow:auto;max-height:46vh;border:1px solid var(--border);border-radius:8px;margin-top:10px;"><table class="imp-tab" style="width:100%;border-collapse:collapse;min-width:640px;"><thead><tr><th style="width:34px;"></th><th>Fila</th><th>Pareja</th><th>Categoría</th><th style="text-align:right;">Valor</th><th style="text-align:right;">Pagado</th><th>Estado</th></tr></thead><tbody>' +
+      '<div class="imp-scroll" style="overflow:auto;max-height:46vh;border:1px solid var(--border);border-radius:8px;margin-top:10px;"><table class="imp-tab" style="width:100%;border-collapse:collapse;min-width:640px;"><thead><tr><th style="width:34px;"></th><th>Fila</th><th>Pareja</th><th>Categoría</th><th style="text-align:right;">Valor</th><th style="text-align:right;">Pagado</th><th>Estado</th></tr></thead><tbody>' +
       impFilas.map(function(f, i){
         var e = est[f.estado];
         return '<tr><td>' + '<input type="checkbox" data-imp-chk="'+i+'"'+(f.marcar?' checked':'')+(f.estado==='ERROR'?' disabled':'')+'></td>' +
           '<td>' + f.n + '</td><td><b>' + esc(f.j1) + '</b>' + (f.j2 ? ' / <b>' + esc(f.j2) + '</b>' : '') + '</td><td>' + esc(f.cat ? f.cat.nombre : f.catTxt) + '</td>' +
           '<td style="text-align:right;">' + (f.valor > 0 ? money(f.valor) : '—') + '</td><td style="text-align:right;">' + (f.pagado > 0 ? money(f.pagado) : '—') + '</td>' +
           '<td><span class="chip" style="background:'+e[0]+';color:'+e[1]+';">'+e[2]+'</span>' + (f.nota ? '<div class="muted" style="font-size:11.5px;margin-top:3px;">'+esc(f.nota)+'</div>' : '') + '</td></tr>';
-      }).join('') + '</tbody></table></div>';
+      }).join('') + '</tbody></table></div>' + impHtmlAusentes();
     foot.style.display = 'flex';
-    byId('btnImpConfirmar').textContent = 'Importar ' + marcadas + ' inscripci' + (marcadas === 1 ? 'ón' : 'ones');
-    byId('btnImpConfirmar').disabled = !marcadas;
+    var nElim = impAusentes.filter(function(a){ return a.marcar; }).length;
+    byId('btnImpConfirmar').textContent = (marcadas ? 'Importar ' + marcadas + ' inscripci' + (marcadas === 1 ? 'ón' : 'ones') : (nElim ? '' : 'Importar 0 inscripciones')) +
+      (nElim ? (marcadas ? ' y eliminar ' : 'Eliminar ') + nElim + (marcadas ? '' : ' inscripci' + (nElim === 1 ? 'ón' : 'ones')) : '');
+    byId('btnImpConfirmar').disabled = !marcadas && !nElim;
+    body.querySelectorAll('[data-imp-aus]').forEach(function(ch){
+      ch.addEventListener('change', function(){ impAusentes[+ch.dataset.impAus].marcar = ch.checked; impGuardarSel(); impRender(); });
+    });
+    var btnTodas = byId('impAusTodas');
+    if (btnTodas) btnTodas.addEventListener('click', function(){
+      var hayDesmarcadas = impAusentes.some(function(a){ return !a.marcar; });
+      impAusentes.forEach(function(a){ a.marcar = hayDesmarcadas; }); impGuardarSel(); impRender();
+    });
+    body.scrollTop = stBody; var tw2 = body.querySelector('.imp-scroll'); if (tw2) tw2.scrollTop = stTab;
     body.querySelectorAll('[data-imp-chk]').forEach(function(ch){
       ch.addEventListener('change', function(){ impFilas[+ch.dataset.impChk].marcar = ch.checked; impGuardarSel(); impRender(); });
     });
     var sc = byId('impCuenta'); if (sc) sc.addEventListener('change', function(){ impCuentaId = sc.value; });
     var sm = byId('impMetodo'); if (sm) sm.addEventListener('change', function(){ impMetodo = sm.value; });
+  }
+  function impHtmlAusentes(){
+    if (!impAusentes.length) return '';
+    if (!isAdminMode || !puedeEditar('inscripciones')) {
+      return '<div class="muted" style="font-size:12.5px;margin-top:14px;">' + impAusentes.length + ' pareja' + (impAusentes.length === 1 ? ' inscrita no aparece' : 's inscritas no aparecen') + ' en este archivo. Activa el modo administrador para poder eliminarlas desde aquí.</div>';
+    }
+    return '<div style="margin-top:18px;"><div style="font-weight:700;font-size:14px;">Ya no están en el archivo (' + impAusentes.length + ')</div>' +
+      '<div class="muted" style="font-size:12.5px;margin:2px 0 8px;">Estas parejas están inscritas en el torneo, en categorías que vienen en el archivo, pero no aparecen en él. Marca las que quieras eliminar: quedan sin marcar para que no borres nada por error. Si una tenía pagos, los pagos siguen en Movimientos.</div>' +
+      '<div style="margin-bottom:6px;"><button class="btn" id="impAusTodas" type="button" style="padding:4px 10px;font-size:12px;">Marcar todas / ninguna</button></div>' +
+      '<div style="border:1px solid var(--border);border-radius:8px;overflow:auto;"><table class="imp-tab" style="width:100%;border-collapse:collapse;min-width:520px;"><thead><tr><th style="width:34px;"></th><th>Pareja</th><th>Categoría</th><th style="text-align:right;">Pagado</th><th>Detalle</th></tr></thead><tbody>' +
+      impAusentes.map(function(a, k){
+        var i = a.ins, pg = pagadoTotalIns(i);
+        return '<tr><td><input type="checkbox" data-imp-aus="' + k + '"' + (a.marcar ? ' checked' : '') + '></td>' +
+          '<td><b>' + esc(i.j1Nombre) + '</b>' + (i.j2Nombre ? ' / <b>' + esc(i.j2Nombre) + '</b>' : '') + '</td><td>' + esc(i.categoriaNombre) + '</td>' +
+          '<td style="text-align:right;">' + (pg > 0 ? money(pg) : '—') + '</td>' +
+          '<td>' + (a.nota ? '<span class="chip" style="background:var(--amber-bg);color:var(--amber-tx);">Revisar</span><div class="muted" style="font-size:11.5px;margin-top:3px;">' + esc(a.nota) + '</div>' : '<span class="muted" style="font-size:12px;">No está en el archivo</span>') + '</td></tr>';
+      }).join('') + '</tbody></table></div></div>';
   }
   function impGuardarSel(){ var sc = byId('impCuenta'); if (sc) impCuentaId = sc.value; var sm = byId('impMetodo'); if (sm) impMetodo = sm.value; }
   function impPlantillaCSV(){
@@ -2914,7 +2962,7 @@
     byId('impFoot').style.display = 'none';
     byId('impBody').innerHTML =
       (msgError ? '<div style="background:var(--red-bg);color:var(--red-tx);padding:10px 12px;border-radius:8px;margin-bottom:12px;">' + esc(msgError) + '</div>' : '') +
-      '<p style="margin:0 0 10px;">Sube un archivo <b>Excel (.xlsx)</b> o <b>CSV</b> con una pareja por fila. Antes de guardar nada verás una vista previa, y las parejas que ya están inscritas en la misma categoría <b>no se duplican</b>.</p>' +
+      '<p style="margin:0 0 10px;">Sube un archivo <b>Excel (.xlsx)</b> o <b>CSV</b> con una pareja por fila. Antes de guardar nada verás una vista previa, y las parejas que ya están inscritas en la misma categoría <b>no se duplican</b>, y verás las que ya no aparecen en el archivo por si quieres eliminarlas.</p>' +
       '<div style="font-size:12.5px;margin-bottom:12px;"><b>Columnas</b> (la primera fila es el encabezado):<br>' +
       '• <b>Jugador 1</b>, <b>Jugador 2</b> y <b>Categoría</b> — obligatorias (o una sola columna <b>Pareja</b> con "Juan / Pedro").<br>' +
       '• <b>Tarifa</b>, <b>Valor</b> y <b>Pagado</b> — opcionales. Sin valor se usa el precio de la categoría; sin pagado queda pendiente de pago.<br>' +
@@ -2950,15 +2998,75 @@
     lectura.then(function(rows){
       var an = impAnalizar(rows);
       if (an.error) { impPantallaInicial(an.error); return; }
-      impFilas = an.filas;
+      impFilas = an.filas; impAusentes = an.ausentes || [];
       if (!impCuentaId || !cuentas.some(function(x){ return x.id === impCuentaId; })) impCuentaId = (cuentas[0] && cuentas[0].id) || '';
       impRender();
     }).catch(function(e){ impPantallaInicial('No se pudo leer el archivo: ' + (e && e.message || e)); });
   }
+  // Quita de la base de jugadores las participaciones de las inscripciones eliminadas (y borra al jugador si se queda sin torneos).
+  // Se lee cada jugador fresco, para no pisar lo que acaba de agregar la importación.
+  function impQuitarDeJugadores(lista){
+    if (!esDueno() || !lista.length) return Promise.resolve();
+    var ids = {}, jugs = {};
+    lista.forEach(function(i){ ids[i.id] = true; });
+    jugadoresGlobal.forEach(function(j){ if ((j.historial || []).some(function(h){ return h.insId && ids[h.insId]; })) jugs[j.id] = true; });
+    return Object.keys(jugs).reduce(function(p, jid){
+      return p.then(function(){
+        var ref = userRef.collection('jugadores').doc(jid);
+        return ref.get().then(function(snap){
+          if (!snap.exists) return;
+          var hist = (snap.data().historial || []).filter(function(h){ return !(h.insId && ids[h.insId]); });
+          if (!hist.length) return ref.delete();
+          return ref.update({ historial: hist, categorias: recalcularCategorias(hist) });
+        });
+      });
+    }, Promise.resolve()).catch(function(){});
+  }
+  function impEliminarAusentes(elim){
+    var lista = elim.map(function(a){ return a.ins; }), copias = lista.map(function(i){ return JSON.parse(JSON.stringify(i)); });
+    var lote = fsdb.batch(), lotes = [], ops = 0;
+    lista.forEach(function(i){
+      lote.delete(torneoRef.collection('inscripciones').doc(i.id));
+      if (++ops >= 400) { lotes.push(lote); lote = fsdb.batch(); ops = 0; }
+    });
+    if (ops) lotes.push(lote);
+    return lotes.reduce(function(p, l){ return p.then(function(){ return l.commit(); }); }, Promise.resolve())
+      .then(function(){ return impQuitarDeJugadores(lista); })
+      .then(function(){
+        ofrecerDeshacer(lista.length + ' inscripci' + (lista.length === 1 ? 'ón eliminada' : 'ones eliminadas') + ' del archivo', function(){
+          var b = fsdb.batch();
+          copias.forEach(function(c){ var id = c.id; delete c.id; b.set(torneoRef.collection('inscripciones').doc(id), c); });
+          return b.commit().then(function(){
+            return copias.reduce(function(p, c){
+              return p.then(function(){ return sincronizarJugador(c.j1Nombre, c.categoriaNombre, lista[copias.indexOf(c)].id, true); })
+                      .then(function(){ if (c.j2Nombre) return sincronizarJugador(c.j2Nombre, c.categoriaNombre, lista[copias.indexOf(c)].id, true); });
+            }, Promise.resolve()).catch(function(){});
+          });
+        });
+      });
+  }
   function impImportar(){
     impGuardarSel();
     var sel = impFilas.filter(function(f){ return f.marcar && f.estado !== 'ERROR'; });
-    if (!sel.length) return;
+    var elim = (isAdminMode && puedeEditar('inscripciones')) ? impAusentes.filter(function(a){ return a.marcar; }) : [];
+    if (!sel.length && !elim.length) return;
+    if (elim.length) {
+      var conPagos = elim.filter(function(a){ return pagadoTotalIns(a.ins) > 0; }).length;
+      confirmar({ titulo: 'Eliminar ' + elim.length + ' inscripci' + (elim.length === 1 ? 'ón' : 'ones'),
+        texto: (sel.length ? 'Se importarán ' + sel.length + ' y ' : 'Se ') + 'eliminarán ' + elim.length + ' inscripci' + (elim.length === 1 ? 'ón' : 'ones') + ' que no están en el archivo.' +
+          (conPagos ? '\n\n' + conPagos + ' tenía' + (conPagos === 1 ? '' : 'n') + ' pagos: esos pagos siguen en Movimientos (anúlalos allí si hace falta).' : '') + '\n\nPodrás deshacerlo durante unos segundos.',
+        ok: 'Continuar', peligro: true }, function(){ impEjecutar(sel, elim); });
+      return;
+    }
+    impEjecutar(sel, elim);
+  }
+  function impEjecutar(sel, elim){
+    if (!sel.length) {
+      var b0 = byId('btnImpConfirmar'); b0.disabled = true; b0.textContent = 'Eliminando…';
+      impEliminarAusentes(elim).then(function(){ byId('impModal').classList.remove('show'); flashBarra(elim.length + ' inscripci' + (elim.length === 1 ? 'ón eliminada' : 'ones eliminadas')); })
+        .catch(function(e){ alert('No se pudo eliminar: ' + (e && e.message || e)); b0.disabled = false; b0.textContent = 'Reintentar'; });
+      return;
+    }
     if (sel.some(function(f){ return f.pagado > 0; }) && !impCuentaId) { alert('Primero crea una cuenta para registrar los pagos.'); return; }
     var btn = byId('btnImpConfirmar'); btn.disabled = true; btn.textContent = 'Importando…';
     var ahora = Date.now(), cont = 0, lotes = [], lote = fsdb.batch(), ops = 0, nuevos = [];
@@ -2996,19 +3104,20 @@
                   .then(function(){ if (n.f.j2) return sincronizarJugador(n.f.j2, n.f.cat.nombre, n.id, true); });
         }, Promise.resolve()).catch(function(){});
       })
+      .then(function(){ return elim.length ? impEliminarAusentes(elim) : null; })
       .then(function(){
         byId('impModal').classList.remove('show');
-        flashBarra(sel.length + ' inscripci' + (sel.length === 1 ? 'ón importada' : 'ones importadas'));
+        flashBarra(sel.length + ' inscripci' + (sel.length === 1 ? 'ón importada' : 'ones importadas') + (elim.length ? ' · ' + elim.length + ' eliminada' + (elim.length === 1 ? '' : 's') : ''));
       })
       .catch(function(e){ alert('No se pudo importar: ' + (e && e.message || e)); btn.disabled = false; btn.textContent = 'Reintentar'; });
   }
   byId('btnImportarIns').addEventListener('click', function(){
     if (!categorias.length) { alert('Primero crea las categorías del torneo.'); return; }
-    impFilas = []; impPantallaInicial(''); byId('impModal').classList.add('show');
+    impFilas = []; impAusentes = []; impPantallaInicial(''); byId('impModal').classList.add('show');
   });
   byId('btnImpCerrar').addEventListener('click', function(){ byId('impModal').classList.remove('show'); });
   byId('impModal').addEventListener('click', function(e){ if (e.target === byId('impModal')) byId('impModal').classList.remove('show'); });
-  byId('btnImpOtro').addEventListener('click', function(){ impFilas = []; impPantallaInicial(''); });
+  byId('btnImpOtro').addEventListener('click', function(){ impFilas = []; impAusentes = []; impPantallaInicial(''); });
   byId('btnImpConfirmar').addEventListener('click', impImportar);
 
 
