@@ -2188,11 +2188,12 @@
         </div>
         <div style="font-size:12.5px;font-weight:700;margin:6px 0;">Socios</div>
         <div id="d_socios"></div>
+        <div class="field" id="d_efectivoBox" style="display:none;max-width:420px;margin:8px 0;"><label>Efectivo ya entregado: ¿de qué cuenta salió?</label><select id="d_cuenta_ef"></select></div>
         <div style="display:flex;align-items:center;gap:12px;margin:6px 0 4px;flex-wrap:wrap;">
           <button class="btn" id="btnDividAddSocio" type="button" style="padding:5px 10px;font-size:12px;">+ Agregar socio</button>
           <span id="d_resumen" class="muted" style="font-size:12.5px;"></span>
         </div>
-        <div class="muted" style="font-size:12px;margin:2px 0 10px;">Cada pago sale de la cuenta pero no cuenta como gasto del torneo, así que no cambia la utilidad.</div>
+        <div class="muted" style="font-size:12px;margin:2px 0 10px;">Cada pago sale de la cuenta pero no cuenta como gasto del torneo, así que no cambia la utilidad. Si un socio ya recibió parte en efectivo, anótala en "Ya recibió": el total a repartir incluye ese efectivo y a la cuenta solo le descuenta lo que falta.</div>
         <div class="form-actions">
           <button class="btn" data-close-form="dividendos">Cancelar</button>
           <button class="btn btn-primary" id="btnGuardarDividendos">Pagar dividendos</button>
@@ -2563,7 +2564,7 @@
 
 <script>
   // VERSIÓN DE LA APP — súbela cada vez que cambie el código (se muestra abajo en el menú lateral).
-  var APP_VERSION = '1.7.3';
+  var APP_VERSION = '1.7.4';
   (function(){ var v = document.getElementById('appVersion'); if (v) v.textContent = 'CourtOS · v' + APP_VERSION; var tv = document.getElementById('tpVersion'); if (tv) tv.textContent = 'CourtOS · v' + APP_VERSION; var c = document.getElementById('cfgVersion'); if (c) c.textContent = 'CourtOS v' + APP_VERSION; })();
 (function(){
   'use strict';
@@ -7148,15 +7149,16 @@
 
   // ---- Pago de dividendos a socios: un movimiento GASTO por socio, fuera de la utilidad ----
   function dividFilaHtml(nombre, pct){
-    return '<div class="d-socio" style="display:grid;grid-template-columns:1fr 90px 120px 32px;gap:8px;align-items:center;margin-bottom:6px;">' +
+    return '<div class="d-socio" style="display:grid;grid-template-columns:minmax(0,1fr) 70px 110px minmax(90px,130px) 32px;gap:8px;align-items:center;margin-bottom:6px;">' +
       '<input class="d-nom" placeholder="Nombre del socio" value="' + esc(nombre || '') + '" aria-label="Nombre del socio">' +
       '<input class="d-pct" type="number" min="0" max="100" step="any" placeholder="%" value="' + (pct || '') + '" aria-label="Porcentaje">' +
+      '<input class="d-rec" type="number" min="0" placeholder="Ya recibió" aria-label="Ya recibió en efectivo" title="Efectivo que ya recibió de este reparto">' +
       '<span class="d-monto muted" style="font-size:12.5px;text-align:right;"></span>' +
       '<button class="logout-btn d-del" type="button" aria-label="Quitar socio">✕</button></div>';
   }
   function dividLeer(){
     return Array.prototype.map.call(document.querySelectorAll('#d_socios .d-socio'), function(r){
-      return { nombre: r.querySelector('.d-nom').value.trim(), pct: parseFloat(r.querySelector('.d-pct').value) || 0, fila: r };
+      return { nombre: r.querySelector('.d-nom').value.trim(), pct: parseFloat(r.querySelector('.d-pct').value) || 0, rec: Math.round(parseFloat(r.querySelector('.d-rec').value) || 0), fila: r };
     });
   }
   // Montos por socio: redondeados, y al último se le ajusta la diferencia para que la suma cuadre con el total.
@@ -7170,7 +7172,12 @@
   function dividPreview(){
     var lista = dividLeer(), total = Math.round(parseFloat(byId('d_valor').value) || 0);
     var montos = dividMontos(lista, total), sumPct = lista.reduce(function(s, x){ return s + x.pct; }, 0);
-    lista.forEach(function(x, i){ x.fila.querySelector('.d-monto').textContent = total > 0 && x.pct > 0 ? money(montos[i]) : ''; });
+    lista.forEach(function(x, i){
+      var t = '';
+      if (total > 0 && x.pct > 0) t = money(montos[i]) + (x.rec > 0 ? ' · cuenta ' + money(montos[i] - x.rec) : '');
+      x.fila.querySelector('.d-monto').textContent = t;
+    });
+    byId('d_efectivoBox').style.display = lista.some(function(x){ return x.rec > 0; }) ? '' : 'none';
     var ok = Math.abs(sumPct - 100) < 0.01;
     byId('d_resumen').innerHTML = 'Suma: <b style="color:' + (ok ? 'var(--green-tx)' : 'var(--red-tx)') + ';">' + (Math.round(sumPct * 100) / 100) + '%</b>' + (ok ? '' : ' (debe ser 100%)');
   }
@@ -7181,7 +7188,11 @@
   // Arranca con los socios y porcentajes del último reparto (si lo hubo)
   function dividAbrir(){
     var ult = movimientos.filter(function(m){ return esDividendo(m) && movActivo(m) && m.dividendoId; }).sort(function(a, b){ return (b.fecha||0) - (a.fecha||0); })[0];
-    var socios = ult ? movimientos.filter(function(m){ return m.dividendoId === ult.dividendoId && movActivo(m); }).map(function(m){ return { nombre: m.socio || '', pct: m.socioPct || 0 }; }) : [];
+    var vistos = {}, socios = ult ? movimientos.filter(function(m){ return m.dividendoId === ult.dividendoId && movActivo(m); }).filter(function(m){ if (vistos[m.socio]) return false; vistos[m.socio] = true; return true; }).map(function(m){ return { nombre: m.socio || '', pct: m.socioPct || 0 }; }) : [];
+    var efOpts = '<option value="">No registrar (ya lo registré antes)</option>' + cuentas.map(function(c){ return '<option value="' + esc(c.id) + '">' + esc(c.nombre) + ' (' + money(cuentaSaldo(c.id)) + ')</option>'; }).join('');
+    byId('d_cuenta_ef').innerHTML = efOpts;
+    var ef = cuentas.find(function(c){ return /efectivo/i.test(c.nombre || ''); });
+    byId('d_cuenta_ef').value = ef ? ef.id : '';
     dividPonerFilas(socios.length ? socios : [{ nombre: '', pct: 100 }]);
     byId('d_valor').value = ''; byId('d_descripcion').value = '';
   }
@@ -7207,22 +7218,39 @@
     if (Math.abs(sumPct - 100) >= 0.01) { alert('Los porcentajes suman ' + (Math.round(sumPct * 100) / 100) + '%. Deben sumar 100%.'); return; }
     var montos = dividMontos(lista, total);
     if (montos.some(function(v){ return v <= 0; })) { alert('Algún socio quedaría con $0: sube el total o el porcentaje.'); return; }
+    if (lista.some(function(x, i){ return x.rec > montos[i]; })) { alert('Un socio ya recibió en efectivo más de lo que le corresponde.'); return; }
+    var cuentaEfId = lista.some(function(x){ return x.rec > 0; }) ? byId('d_cuenta_ef').value : '';
     var desc = byId('d_descripcion').value.trim();
+    // Lo que sale de cada cuenta: efectivo ya entregado (si se registra) + lo que falta, de la cuenta elegida
+    var salidas = {};
+    lista.forEach(function(x, i){
+      if (cuentaEfId && x.rec > 0) salidas[cuentaEfId] = (salidas[cuentaEfId] || 0) + x.rec;
+      var resto = montos[i] - (cuentaEfId ? x.rec : (x.rec > 0 ? x.rec : 0));
+      if (resto > 0) salidas[cuentaId] = (salidas[cuentaId] || 0) + resto;
+    });
+    var faltan = Object.keys(salidas).filter(function(id){ return salidas[id] > cuentaSaldo(id); }).map(function(id){
+      return cuentaById(id).nombre + ' tiene ' + money(cuentaSaldo(id)) + ' y salen ' + money(salidas[id]);
+    });
     function ejecutar(){
       var btn = byId('btnGuardarDividendos'); btn.disabled = true;
       var ahora = Date.now(), did = 'd' + ahora.toString(36) + Math.random().toString(36).slice(2, 7);
       var lote = fsdb.batch(), col = torneoRef.collection('movimientos');
-      lista.forEach(function(x, i){
-        lote.set(col.doc(), { tipo: 'GASTO', concepto: 'Dividendos — ' + x.nombre, categoria: 'Dividendos', valor: montos[i], cuentaId: cuentaId,
+      function mov(x, valor, cId, extra){
+        lote.set(col.doc(), { tipo: 'GASTO', concepto: 'Dividendos — ' + x.nombre + (extra || ''), categoria: 'Dividendos', valor: valor, cuentaId: cId,
           descripcion: desc, sourceType: 'DIVIDENDO', dividendoId: did, socio: x.nombre, socioPct: x.pct,
           estado: 'ACTIVO', fecha: ahora, creadoEn: ahora, registradoPor: currentUserEmail });
+      }
+      lista.forEach(function(x, i){
+        var resto = montos[i] - x.rec;
+        if (x.rec > 0 && cuentaEfId) mov(x, x.rec, cuentaEfId, ' (efectivo)');
+        if (resto > 0) mov(x, resto, cuentaId, '');
       });
       lote.commit().then(function(){
         closeForm('dividendos'); flashBarra('Dividendos registrados');
       }).catch(function(e){ alert('No se pudo guardar: ' + e.message); }).then(function(){ btn.disabled = false; });
     }
-    if (total > cuentaSaldo(cuentaId)) {
-      confirmar({ titulo: 'Saldo insuficiente', texto: cu.nombre + ' tiene ' + money(cuentaSaldo(cuentaId)) + ' y vas a sacar ' + money(total) + '. Quedaría en negativo.\n\n¿Pagar de todas formas?', ok: 'Pagar', peligro: true }, ejecutar);
+    if (faltan.length) {
+      confirmar({ titulo: 'Saldo insuficiente', texto: faltan.join('\n') + '.\nQuedaría en negativo.\n\n¿Pagar de todas formas?', ok: 'Pagar', peligro: true }, ejecutar);
     } else ejecutar();
   });
 
