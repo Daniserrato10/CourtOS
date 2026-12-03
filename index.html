@@ -2149,6 +2149,7 @@
           <button class="btn btn-ico" id="btnMovMas" aria-label="Más opciones" aria-haspopup="menu">⋯</button>
           <button id="btnNuevaCuentaReal" data-toggle-form="cuenta" style="display:none;" tabindex="-1" aria-hidden="true"></button>
           <button id="btnNuevaTransfReal" data-toggle-form="transferencia" style="display:none;" tabindex="-1" aria-hidden="true"></button>
+          <button id="btnNuevaDividReal" data-toggle-form="dividendos" style="display:none;" tabindex="-1" aria-hidden="true"></button>
         </div>
       </div>
 
@@ -2175,6 +2176,26 @@
         <div class="form-actions">
           <button class="btn" data-close-form="transferencia">Cancelar</button>
           <button class="btn btn-primary" id="btnGuardarTransferencia">Transferir</button>
+        </div>
+      </div>
+
+      <div class="formpanel" id="formDividendos">
+        <div class="panel-title">Pago de dividendos</div>
+        <div class="formgrid">
+          <div class="field"><label>Cuenta de donde sale</label><select id="d_cuenta"></select></div>
+          <div class="field"><label>Total a repartir</label><input id="d_valor" type="number" min="0" placeholder="0"></div>
+          <div class="field" style="grid-column:1/-1;"><label>Descripción (opcional)</label><input id="d_descripcion" placeholder="Ej: utilidad del torneo de noviembre"></div>
+        </div>
+        <div style="font-size:12.5px;font-weight:700;margin:6px 0;">Socios</div>
+        <div id="d_socios"></div>
+        <div style="display:flex;align-items:center;gap:12px;margin:6px 0 4px;flex-wrap:wrap;">
+          <button class="btn" id="btnDividAddSocio" type="button" style="padding:5px 10px;font-size:12px;">+ Agregar socio</button>
+          <span id="d_resumen" class="muted" style="font-size:12.5px;"></span>
+        </div>
+        <div class="muted" style="font-size:12px;margin:2px 0 10px;">Cada pago sale de la cuenta pero no cuenta como gasto del torneo, así que no cambia la utilidad.</div>
+        <div class="form-actions">
+          <button class="btn" data-close-form="dividendos">Cancelar</button>
+          <button class="btn btn-primary" id="btnGuardarDividendos">Pagar dividendos</button>
         </div>
       </div>
 
@@ -2209,6 +2230,7 @@
         <button class="tab-btn" data-filter="INGRESO">Ingresos</button>
         <button class="tab-btn" data-filter="GASTO">Gastos</button>
         <button class="tab-btn" data-filter="TRANSFERENCIA">Transferencias</button>
+        <button class="tab-btn" data-filter="DIVIDENDO">Dividendos</button>
         <button class="tab-btn" data-filter="ANULADOS">Anulados</button>
       </div>
       <div style="position:relative;flex:1;min-width:180px;max-width:300px;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="position:absolute;left:11px;top:50%;transform:translateY(-50%);color:var(--gray-500);pointer-events:none;"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="finBuscar" type="text" class="buscador" placeholder="Buscar movimiento" aria-label="Buscar movimiento" autocomplete="off"></div>
@@ -2316,7 +2338,10 @@
       </div>
 
       <div class="panel" data-report-section="flujo" data-rep-tab="flujo">
-        <div class="panel-title">Flujo de Caja (saldo acumulado día a día)</div>
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+          <div class="panel-title" id="repFlujoTitulo">Flujo de Caja (saldo acumulado día a día)</div>
+          <span class="no-print" style="display:inline-flex;align-items:center;gap:8px;"><span class="muted">Cuenta</span><select id="rep_flujo_cuenta" aria-label="Cuenta del flujo de caja"></select></span>
+        </div>
         <table class="datatable" style="margin-top:10px;">
           <thead><tr><th>Fecha</th><th style="text-align:right">Ingresos del día</th><th style="text-align:right">Gastos del día</th><th style="text-align:right">Saldo Acumulado</th></tr></thead>
           <tbody id="repFlujoBody"></tbody>
@@ -2538,7 +2563,7 @@
 
 <script>
   // VERSIÓN DE LA APP — súbela cada vez que cambie el código (se muestra abajo en el menú lateral).
-  var APP_VERSION = '1.7.2';
+  var APP_VERSION = '1.7.3';
   (function(){ var v = document.getElementById('appVersion'); if (v) v.textContent = 'CourtOS · v' + APP_VERSION; var tv = document.getElementById('tpVersion'); if (tv) tv.textContent = 'CourtOS · v' + APP_VERSION; var c = document.getElementById('cfgVersion'); if (c) c.textContent = 'CourtOS v' + APP_VERSION; })();
 (function(){
   'use strict';
@@ -3367,8 +3392,11 @@
   // Una transferencia entre cuentas son dos movimientos (salida + entrada) con el mismo transferId.
   // Mueven saldo entre cuentas, pero NO son ingreso ni gasto del torneo.
   function esTransf(m){ return m.sourceType === 'TRANSFERENCIA'; }
-  function totalIngresos(){ var s=0; movimientos.forEach(function(m){ if(movActivo(m) && !esTransf(m) && m.tipo==='INGRESO') s+=(m.valor||0); }); return s; }
-  function totalGastos(){ var s=0; movimientos.forEach(function(m){ if(movActivo(m) && !esTransf(m) && m.tipo==='GASTO') s+=(m.valor||0); }); return s; }
+  // Pago de dividendos a un socio: baja el saldo de la cuenta pero NO es gasto del torneo (no toca la utilidad).
+  function esDividendo(m){ return m.sourceType === 'DIVIDENDO'; }
+  function esAparte(m){ return esTransf(m) || esDividendo(m); }
+  function totalIngresos(){ var s=0; movimientos.forEach(function(m){ if(movActivo(m) && !esAparte(m) && m.tipo==='INGRESO') s+=(m.valor||0); }); return s; }
+  function totalGastos(){ var s=0; movimientos.forEach(function(m){ if(movActivo(m) && !esAparte(m) && m.tipo==='GASTO') s+=(m.valor||0); }); return s; }
 
   // Real de una línea de presupuesto = suma de movimientos del mismo tipo
   // cuya categoría coincide con el concepto de la línea (sin distinguir
@@ -3404,7 +3432,7 @@
   function realDeLinea(linea){
     var s = 0;
     movimientos.forEach(function(m){
-      if (!movActivo(m) || esTransf(m)) return;
+      if (!movActivo(m) || esAparte(m)) return;
       if (m.tipo !== linea.tipo) return;
       if (lineaDeMovimiento(m) !== linea.id) return;
       s += (m.valor || 0);
@@ -3431,13 +3459,14 @@
     ev.stopPropagation();
     var it = [];
     if (puedeEditar('financiero') && cuentas.length >= 2) it.push({ t:'Transferir entre cuentas', fn:function(){ byId('btnNuevaTransfReal').click(); } });
+    if (puedeEditar('financiero') && cuentas.length) it.push({ t:'Pagar dividendos', fn:function(){ byId('btnNuevaDividReal').click(); dividAbrir(); } });
     if (puedeEditar('dueno')) it.push({ t:'Nueva cuenta', fn:function(){ byId('btnNuevaCuentaReal').click(); } });
     it.push({ t:'Exportar movimientos', fn:function(){
       if (!movimientos.length){ alert('Aún no hay movimientos para exportar.'); return; }
       var nomC = {}; cuentas.forEach(function(c){ nomC[c.id] = c.nombre; });
       var f = [['Fecha', 'Tipo', 'Concepto', 'Categoría', 'Cuenta', 'Valor', 'Estado']];
       movimientos.slice().sort(function(a,b){ return (a.fecha||0)-(b.fecha||0); }).forEach(function(m){
-        f.push([m.fecha ? new Date(m.fecha).toLocaleDateString('es-CO') : '', esTransf(m) ? 'TRANSFERENCIA' : (m.tipo || ''), m.concepto || '', m.categoria || '', nomC[m.cuentaId] || '', m.valor || 0, m.estado === 'ANULADO' ? 'Anulado' : 'Activo']);
+        f.push([m.fecha ? new Date(m.fecha).toLocaleDateString('es-CO') : '', esDividendo(m) ? 'DIVIDENDO' : esTransf(m) ? 'TRANSFERENCIA' : (m.tipo || ''), m.concepto || '', m.categoria || '', nomC[m.cuentaId] || '', m.valor || 0, m.estado === 'ANULADO' ? 'Anulado' : 'Activo']);
       });
       var nombre = expNombre('movimientos-courtos'), h = [{ n: 'Movimientos', f: f }];
       expXLSX(h, nombre).catch(function(){ expCSV(h, nombre); flashBarra('Sin conexión al lector de Excel: se descargó en CSV'); });
@@ -3871,7 +3900,7 @@
   }
   function fillCuentaSelects(){
     var opts = cuentas.map(function(c){ return '<option value="'+c.id+'">'+esc(c.nombre)+' ('+money(cuentaSaldo(c.id))+')</option>'; }).join('');
-    ['i_cuenta','m_cuenta','pg_cuenta','t_origen','t_destino'].forEach(function(id){
+    ['i_cuenta','m_cuenta','pg_cuenta','t_origen','t_destino','d_cuenta'].forEach(function(id){
       var el = byId(id);
       var prev = el.value;
       el.innerHTML = opts;
@@ -4132,7 +4161,7 @@
         (canC ? '<button class="btn" data-dash-cobrar="'+i.id+'">Cobrar</button>' : '') + '</div></div>';
     }).join('') : '<div class="dc-empty">Nada por cobrar.</div>';
 
-    var recientes = !finOk ? [] : movimientos.filter(function(m){ return movActivo(m) && !esTransf(m); }).sort(function(a,b){ return (b.fecha||0)-(a.fecha||0); }).slice(0,3);
+    var recientes = !finOk ? [] : movimientos.filter(function(m){ return movActivo(m) && !esAparte(m); }).sort(function(a,b){ return (b.fecha||0)-(a.fecha||0); }).slice(0,3);
     byId('dashActividad').innerHTML = recientes.length ? recientes.map(function(m){
       var color = m.tipo === 'INGRESO' ? 'var(--green-tx)' : 'var(--red-tx)';
       var sign = m.tipo === 'INGRESO' ? '+' : '−';
@@ -4674,7 +4703,8 @@
     else {
       list = list.filter(movActivo);
       if (finFilter === 'TRANSFERENCIA') list = list.filter(esTransf);
-      else if (finFilter !== 'TODOS') list = list.filter(function(m){ return !esTransf(m) && m.tipo === finFilter; });
+      else if (finFilter === 'DIVIDENDO') list = list.filter(esDividendo);
+      else if (finFilter !== 'TODOS') list = list.filter(function(m){ return !esAparte(m) && m.tipo === finFilter; });
     }
     if (finBusq) {
       var palabras = finBusq.split(' ').filter(Boolean);
@@ -4698,7 +4728,7 @@
     }
     byId('finBody').innerHTML = list.map(function(m){
       var anulado = m.estado === 'ANULADO';
-      var color = anulado ? 'var(--gray-500)' : (esTransf(m) ? 'var(--accent)' : (m.tipo === 'INGRESO' ? 'var(--green-tx)' : 'var(--red-tx)'));
+      var color = anulado ? 'var(--gray-500)' : (esAparte(m) ? 'var(--accent)' : (m.tipo === 'INGRESO' ? 'var(--green-tx)' : 'var(--red-tx)'));
       var sign = m.tipo === 'INGRESO' ? '+' : '−';
       var cuenta = cuentaById(m.cuentaId);
       var tachado = anulado ? 'text-decoration:line-through;opacity:.6;' : '';
@@ -4739,7 +4769,7 @@
     }
     var html = '';
     html += '<div style="text-align:center;padding:4px 0 14px;">' +
-      '<span style="display:inline-block;font-size:11.5px;font-weight:700;padding:3px 10px;border-radius:5px;background:'+(anulado?'var(--gray-200)':(esIng?'var(--green-bg)':'var(--red-bg)'))+';color:'+(anulado?'var(--gray-500)':(esIng?'var(--green-tx)':'var(--red-tx)'))+';">'+(anulado?'ANULADO · ':'')+(esTransf(m) ? (esIng?'TRANSFERENCIA · ENTRADA':'TRANSFERENCIA · SALIDA') : (esIng?'INGRESO':'GASTO'))+'</span>' +
+      '<span style="display:inline-block;font-size:11.5px;font-weight:700;padding:3px 10px;border-radius:5px;background:'+(anulado?'var(--gray-200)':(esIng?'var(--green-bg)':'var(--red-bg)'))+';color:'+(anulado?'var(--gray-500)':(esIng?'var(--green-tx)':'var(--red-tx)'))+';">'+(anulado?'ANULADO · ':'')+(esDividendo(m) ? 'DIVIDENDO' : esTransf(m) ? (esIng?'TRANSFERENCIA · ENTRADA':'TRANSFERENCIA · SALIDA') : (esIng?'INGRESO':'GASTO'))+'</span>' +
       '<div style="font-size:28px;font-weight:800;margin-top:8px;'+(anulado?'text-decoration:line-through;color:var(--gray-500);':'color:'+(esIng?'var(--green-tx)':'var(--red-tx)')+';')+'">'+(esIng?'+':'−')+money(m.valor).replace('-','')+'</div>' +
       '<div style="font-weight:600;margin-top:4px;">'+esc(m.concepto)+'</div></div>';
     html += fila('Fecha del movimiento', esc(fmtDateFull(dayKeyLocal(m.fecha))));
@@ -4753,6 +4783,8 @@
     if (m.sourceType === 'INSCRIPCION') {
       var ins = inscripciones.find(function(x){ return x.id === m.sourceId; });
       html += fila('Origen', ins ? 'Inscripción · ' + esc(ins.j1Nombre) + (ins.j2Nombre ? ' / ' + esc(ins.j2Nombre) : '') : 'Pago de una inscripción');
+    } else if (esDividendo(m)) {
+      html += fila('Origen', 'Pago de dividendos' + (m.socio ? ' · ' + esc(m.socio) + (m.socioPct ? ' (' + m.socioPct + '%)' : '') : ''));
     } else if (esTransf(m)) {
       html += fila('Origen', 'Transferencia entre cuentas');
     } else {
@@ -4766,7 +4798,7 @@
     html += '<div id="movAdjuntos" style="padding:14px 0 8px;"></div>';
     byId('movDetalleBody').innerHTML = html;
     byId('btnAnularDesdeDetalle').style.display = (anulado || !isAdminMode) ? 'none' : '';
-    byId('btnEditarMov').style.display = (anulado || esTransf(m) || !isAdminMode || !puedeEditar('financiero')) ? 'none' : '';
+    byId('btnEditarMov').style.display = (anulado || esAparte(m) || !isAdminMode || !puedeEditar('financiero')) ? 'none' : '';
     byId('btnEditarMov').textContent = 'Editar';
     byId('movModal').classList.add('show');
     cargarAdjuntosDetalle(movId);
@@ -4863,7 +4895,7 @@
   }
   byId('btnEditarMov').addEventListener('click', function(){
     var id = movDetalleId, m = movimientos.find(function(x){ return x.id === id; });
-    if (!m || esTransf(m) || !isAdminMode || !puedeEditar('financiero')) return;
+    if (!m || esAparte(m) || !isAdminMode || !puedeEditar('financiero')) return;
     var pm = movEdPermisos(m);
     movEditando = true;
     byId('movTitulo').textContent = 'Editar movimiento';
@@ -5084,7 +5116,7 @@
   function agrupaPorCategoria(lista, tipo){
     var total = 0, byCat = {};
     lista.forEach(function(m){
-      if (esTransf(m) || m.tipo !== tipo) return;
+      if (esAparte(m) || m.tipo !== tipo) return;
       var cat = (m.categoria||'').trim() || 'Sin categoría';
       byCat[cat] = (byCat[cat]||0) + (m.valor||0);
       total += (m.valor||0);
@@ -5140,13 +5172,22 @@
     function dayKey(ts){ var d=new Date(ts); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
     var desde = byId('rep_desde').value, hasta = byId('rep_hasta').value;
     var desdeTs = desde ? new Date(desde + 'T00:00:00').getTime() : null;
+    // Cuenta elegida: 'TODAS' (caja total) o una cuenta puntual. Las transferencias solo mueven plata entre
+    // cuentas: no cambian la caja total, pero sí el saldo de cada cuenta. Los dividendos sí sacan plata de caja.
+    var selC = byId('rep_flujo_cuenta'), cuentaSel = selC.value || 'TODAS';
+    selC.innerHTML = '<option value="TODAS">Todas las cuentas</option>' + cuentas.map(function(c){ return '<option value="'+esc(c.id)+'">'+esc(c.nombre)+'</option>'; }).join('');
+    if (cuentaSel !== 'TODAS' && !cuentas.some(function(c){ return c.id === cuentaSel; })) cuentaSel = 'TODAS';
+    selC.value = cuentaSel;
+    var cuentaFlujo = cuentaSel === 'TODAS' ? null : cuentaById(cuentaSel);
+    byId('repFlujoTitulo').textContent = 'Flujo de Caja' + (cuentaFlujo ? ' — ' + cuentaFlujo.nombre : '') + ' (saldo acumulado día a día)';
+    function cuentaCuenta(m){ return cuentaFlujo ? m.cuentaId === cuentaFlujo.id : !esTransf(m); }
     var saldoInicial = 0;
     if (desdeTs) {
-      movimientos.forEach(function(m){ if ((m.fecha||0) < desdeTs) saldoInicial += (m.tipo==='INGRESO'?1:-1)*(m.valor||0); });
+      movimientos.forEach(function(m){ if (movActivo(m) && cuentaCuenta(m) && (m.fecha||0) < desdeTs) saldoInicial += (m.tipo==='INGRESO'?1:-1)*(m.valor||0); });
     }
     var porDia = {};
     enRango.slice().sort(function(a,b){ return (a.fecha||0)-(b.fecha||0); }).forEach(function(m){
-      if (esTransf(m)) return;   // mueve plata entre cuentas: no cambia el saldo total
+      if (!cuentaCuenta(m)) return;
       var k = dayKey(m.fecha);
       porDia[k] = porDia[k] || { ing: 0, gas: 0 };
       if (m.tipo === 'INGRESO') porDia[k].ing += (m.valor||0); else porDia[k].gas += (m.valor||0);
@@ -5208,6 +5249,7 @@
         '<td class="num" style="font-weight:700;color:'+diffColor+';">'+(diff>=0?'+':'')+money(diff).replace('-','−')+'</td></tr>';
     }).join('') : '<tr class="empty-row"><td colspan="5">Sin líneas de presupuesto.</td></tr>';
   }
+  byId('rep_flujo_cuenta').addEventListener('change', renderReportes);
   byId('rep_desde').addEventListener('change', renderReportes);
   byId('rep_hasta').addEventListener('change', renderReportes);
   byId('btnLimpiarFiltroRep').addEventListener('click', function(){
@@ -5274,7 +5316,7 @@
       var f2 = [['Fecha', 'Hora', 'Tipo', 'Concepto', 'Categoría', 'Cuenta', 'Descripción', 'Valor']];
       movimientosEnRango().slice().sort(function(a, b){ return (a.fecha || 0) - (b.fecha || 0); }).forEach(function(m){
         var cu = cuentaById(m.cuentaId), ts = movHoraTs(m);
-        f2.push([dayKeyLocal(m.fecha), ts ? fmtHora(ts) : '', esTransf(m) ? (m.tipo === 'INGRESO' ? 'Transferencia (entrada)' : 'Transferencia (salida)') : (m.tipo === 'INGRESO' ? 'Ingreso' : 'Gasto'), m.concepto || '', catEtiqueta(m), cu ? cu.nombre : '', m.descripcion || '', m.tipo === 'INGRESO' ? (m.valor || 0) : -(m.valor || 0)]);
+        f2.push([dayKeyLocal(m.fecha), ts ? fmtHora(ts) : '', esDividendo(m) ? 'Dividendo' : esTransf(m) ? (m.tipo === 'INGRESO' ? 'Transferencia (entrada)' : 'Transferencia (salida)') : (m.tipo === 'INGRESO' ? 'Ingreso' : 'Gasto'), m.concepto || '', catEtiqueta(m), cu ? cu.nombre : '', m.descripcion || '', m.tipo === 'INGRESO' ? (m.valor || 0) : -(m.valor || 0)]);
       });
       hojas.push({ n: 'Detalle de movimientos', f: f2 });
     }
@@ -7104,6 +7146,86 @@
     } else ejecutar();
   });
 
+  // ---- Pago de dividendos a socios: un movimiento GASTO por socio, fuera de la utilidad ----
+  function dividFilaHtml(nombre, pct){
+    return '<div class="d-socio" style="display:grid;grid-template-columns:1fr 90px 120px 32px;gap:8px;align-items:center;margin-bottom:6px;">' +
+      '<input class="d-nom" placeholder="Nombre del socio" value="' + esc(nombre || '') + '" aria-label="Nombre del socio">' +
+      '<input class="d-pct" type="number" min="0" max="100" step="any" placeholder="%" value="' + (pct || '') + '" aria-label="Porcentaje">' +
+      '<span class="d-monto muted" style="font-size:12.5px;text-align:right;"></span>' +
+      '<button class="logout-btn d-del" type="button" aria-label="Quitar socio">✕</button></div>';
+  }
+  function dividLeer(){
+    return Array.prototype.map.call(document.querySelectorAll('#d_socios .d-socio'), function(r){
+      return { nombre: r.querySelector('.d-nom').value.trim(), pct: parseFloat(r.querySelector('.d-pct').value) || 0, fila: r };
+    });
+  }
+  // Montos por socio: redondeados, y al último se le ajusta la diferencia para que la suma cuadre con el total.
+  function dividMontos(lista, total){
+    var sumPct = lista.reduce(function(s, x){ return s + x.pct; }, 0), acum = 0;
+    return lista.map(function(x, i){
+      var v = (i === lista.length - 1 && Math.abs(sumPct - 100) < 0.01) ? total - acum : Math.round(total * x.pct / 100);
+      acum += v; return v;
+    });
+  }
+  function dividPreview(){
+    var lista = dividLeer(), total = Math.round(parseFloat(byId('d_valor').value) || 0);
+    var montos = dividMontos(lista, total), sumPct = lista.reduce(function(s, x){ return s + x.pct; }, 0);
+    lista.forEach(function(x, i){ x.fila.querySelector('.d-monto').textContent = total > 0 && x.pct > 0 ? money(montos[i]) : ''; });
+    var ok = Math.abs(sumPct - 100) < 0.01;
+    byId('d_resumen').innerHTML = 'Suma: <b style="color:' + (ok ? 'var(--green-tx)' : 'var(--red-tx)') + ';">' + (Math.round(sumPct * 100) / 100) + '%</b>' + (ok ? '' : ' (debe ser 100%)');
+  }
+  function dividPonerFilas(socios){
+    byId('d_socios').innerHTML = socios.map(function(x){ return dividFilaHtml(x.nombre, x.pct); }).join('');
+    dividPreview();
+  }
+  // Arranca con los socios y porcentajes del último reparto (si lo hubo)
+  function dividAbrir(){
+    var ult = movimientos.filter(function(m){ return esDividendo(m) && movActivo(m) && m.dividendoId; }).sort(function(a, b){ return (b.fecha||0) - (a.fecha||0); })[0];
+    var socios = ult ? movimientos.filter(function(m){ return m.dividendoId === ult.dividendoId && movActivo(m); }).map(function(m){ return { nombre: m.socio || '', pct: m.socioPct || 0 }; }) : [];
+    dividPonerFilas(socios.length ? socios : [{ nombre: '', pct: 100 }]);
+    byId('d_valor').value = ''; byId('d_descripcion').value = '';
+  }
+  byId('btnDividAddSocio').addEventListener('click', function(){
+    byId('d_socios').insertAdjacentHTML('beforeend', dividFilaHtml('', ''));
+    dividPreview();
+  });
+  byId('d_socios').addEventListener('input', dividPreview);
+  byId('d_valor').addEventListener('input', dividPreview);
+  byId('d_socios').addEventListener('click', function(e){
+    var b = e.target.closest('.d-del'); if (!b) return;
+    if (document.querySelectorAll('#d_socios .d-socio').length > 1) { b.closest('.d-socio').remove(); dividPreview(); }
+  });
+  byId('btnGuardarDividendos').addEventListener('click', function(){
+    if (!torneoRef) return;
+    var cuentaId = byId('d_cuenta').value, cu = cuentaById(cuentaId);
+    var total = Math.round(parseFloat(byId('d_valor').value) || 0);
+    var lista = dividLeer();
+    if (!cu) { alert('Elige la cuenta de donde sale la plata.'); return; }
+    if (total <= 0) { alert('Escribe el total a repartir (mayor a 0).'); return; }
+    if (lista.some(function(x){ return !x.nombre || x.pct <= 0; })) { alert('Cada socio necesita nombre y un porcentaje mayor a 0.'); return; }
+    var sumPct = lista.reduce(function(s, x){ return s + x.pct; }, 0);
+    if (Math.abs(sumPct - 100) >= 0.01) { alert('Los porcentajes suman ' + (Math.round(sumPct * 100) / 100) + '%. Deben sumar 100%.'); return; }
+    var montos = dividMontos(lista, total);
+    if (montos.some(function(v){ return v <= 0; })) { alert('Algún socio quedaría con $0: sube el total o el porcentaje.'); return; }
+    var desc = byId('d_descripcion').value.trim();
+    function ejecutar(){
+      var btn = byId('btnGuardarDividendos'); btn.disabled = true;
+      var ahora = Date.now(), did = 'd' + ahora.toString(36) + Math.random().toString(36).slice(2, 7);
+      var lote = fsdb.batch(), col = torneoRef.collection('movimientos');
+      lista.forEach(function(x, i){
+        lote.set(col.doc(), { tipo: 'GASTO', concepto: 'Dividendos — ' + x.nombre, categoria: 'Dividendos', valor: montos[i], cuentaId: cuentaId,
+          descripcion: desc, sourceType: 'DIVIDENDO', dividendoId: did, socio: x.nombre, socioPct: x.pct,
+          estado: 'ACTIVO', fecha: ahora, creadoEn: ahora, registradoPor: currentUserEmail });
+      });
+      lote.commit().then(function(){
+        closeForm('dividendos'); flashBarra('Dividendos registrados');
+      }).catch(function(e){ alert('No se pudo guardar: ' + e.message); }).then(function(){ btn.disabled = false; });
+    }
+    if (total > cuentaSaldo(cuentaId)) {
+      confirmar({ titulo: 'Saldo insuficiente', texto: cu.nombre + ' tiene ' + money(cuentaSaldo(cuentaId)) + ' y vas a sacar ' + money(total) + '. Quedaría en negativo.\n\n¿Pagar de todas formas?', ok: 'Pagar', peligro: true }, ejecutar);
+    } else ejecutar();
+  });
+
   byId('btnGuardarCuenta').addEventListener('click', function(){
     if (!torneoRef) return;
     var nombre = byId('c_nombre').value.trim();
@@ -7854,7 +7976,7 @@
   // interfaz solo esconde lo que la persona no puede usar.
   var unsubCompartidos = null, unsubInvRecibidas = null, compartidosSeq = 0;
   var VISTA_MODULO = { inscripciones: 'inscripciones', viabilidad: 'viabilidad', notas: 'notas', financiero: 'financiero', presupuesto: 'presupuesto', reportes: 'financiero' };
-  var FORM_MODULO = { formInscripcion: 'inscripciones', formPago: 'inscripciones', formMovimiento: 'financiero', formTransferencia: 'financiero', formCuenta: 'dueno', formCortesia: 'inscripciones', formValor: 'inscripciones', formLinea: 'presupuesto' };
+  var FORM_MODULO = { formInscripcion: 'inscripciones', formPago: 'inscripciones', formMovimiento: 'financiero', formTransferencia: 'financiero', formDividendos: 'financiero', formCuenta: 'dueno', formCortesia: 'inscripciones', formValor: 'inscripciones', formLinea: 'presupuesto' };
   var NIVEL_TXT = { NO: 'Sin acceso', VER: 'Solo ver', EDITAR: 'Puede editar' };
 
   function aplicarPermisos(){
