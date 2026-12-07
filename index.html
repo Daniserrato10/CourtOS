@@ -2235,7 +2235,9 @@
         <button class="tab-btn" data-filter="ANULADOS">Anulados</button>
       </div>
       <div style="position:relative;flex:1;min-width:180px;max-width:300px;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="position:absolute;left:11px;top:50%;transform:translateY(-50%);color:var(--gray-500);pointer-events:none;"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="finBuscar" type="text" class="buscador" placeholder="Buscar movimiento" aria-label="Buscar movimiento" autocomplete="off"></div>
+      <span style="display:inline-flex;align-items:center;gap:8px;"><span class="muted">Cuenta</span><select id="finCuenta" aria-label="Filtrar movimientos por cuenta"></select></span>
       </div>
+      <div id="finCuentaResumen" class="muted" style="display:none;margin-top:10px;font-size:13px;"></div>
 
       <div class="card table-wrap" style="flex:1;">
         <table class="datatable">
@@ -2564,7 +2566,7 @@
 
 <script>
   // VERSIÓN DE LA APP — súbela cada vez que cambie el código (se muestra abajo en el menú lateral).
-  var APP_VERSION = '1.7.4';
+  var APP_VERSION = '1.7.5';
   (function(){ var v = document.getElementById('appVersion'); if (v) v.textContent = 'CourtOS · v' + APP_VERSION; var tv = document.getElementById('tpVersion'); if (tv) tv.textContent = 'CourtOS · v' + APP_VERSION; var c = document.getElementById('cfgVersion'); if (c) c.textContent = 'CourtOS v' + APP_VERSION; })();
 (function(){
   'use strict';
@@ -4699,7 +4701,26 @@
       });
     });
 
+    // Filtro por cuenta
+    var selFC = byId('finCuenta'), prevFC = selFC.value || '';
+    var huerfanos = movimientos.filter(function(m){ return !cuentaById(m.cuentaId); });
+    selFC.innerHTML = '<option value="">Todas</option>' + cuentas.map(function(c){
+      return '<option value="'+c.id+'">'+esc(c.nombre)+'</option>';
+    }).join('') + (huerfanos.length ? '<option value="SIN">Sin cuenta ('+huerfanos.length+')</option>' : '');
+    if (prevFC && (prevFC === 'SIN' ? huerfanos.length : cuentaById(prevFC))) selFC.value = prevFC;
+    var finCuentaSel = selFC.value;
+    function enCuentaSel(m){ return finCuentaSel === 'SIN' ? !cuentaById(m.cuentaId) : m.cuentaId === finCuentaSel; }
+    var resFC = byId('finCuentaResumen');
+    if (finCuentaSel) {
+      var actC = movimientos.filter(function(m){ return movActivo(m) && enCuentaSel(m); });
+      var entC = 0, salC = 0;
+      actC.forEach(function(m){ if (m.tipo === 'INGRESO') entC += Number(m.valor)||0; else salC += Number(m.valor)||0; });
+      resFC.innerHTML = actC.length + ' movimiento' + (actC.length === 1 ? '' : 's') + ' activos · Entradas <b style="color:var(--green-tx)">' + money(entC) + '</b> · Salidas <b style="color:var(--red-tx)">' + money(salC) + '</b> · Saldo <b>' + money(entC - salC) + '</b>';
+      resFC.style.display = '';
+    } else resFC.style.display = 'none';
+
     var list = movimientos.slice().sort(function(a,b){ return (b.fecha||0)-(a.fecha||0); });
+    if (finCuentaSel) list = list.filter(enCuentaSel);
     if (finFilter === 'ANULADOS') list = list.filter(function(m){ return m.estado === 'ANULADO'; });
     else {
       list = list.filter(movActivo);
@@ -4720,7 +4741,7 @@
       return;
     }
     if (!list.length){
-      byId('finBody').innerHTML = finFilter !== 'TODOS'
+      byId('finBody').innerHTML = (finFilter !== 'TODOS' || finCuentaSel)
         ? vacioFila(5, vacioHtml('lista', 'No hay movimientos con este filtro', 'Prueba con otro filtro de arriba.'))
         : (!cuentas.length
           ? vacioFila(5, vacioHtml('plata', 'Primero crea una cuenta', 'La cuenta es donde entra y sale la plata: efectivo, Nequi, banco... Con ella ya puedes registrar movimientos.', { accion: 'cuenta', texto: '+ Nueva cuenta', modulo: 'dueno' }))
@@ -6226,6 +6247,7 @@
 
   var finBusq = '';
   byId('finBuscar').addEventListener('input', function(){ finBusq = impNorm(this.value); renderFinanciero(); });
+  byId('finCuenta').addEventListener('change', renderFinanciero);
   function renderNotas(){
     var base = notas.map(function(n){ return Object.assign({}, n, { _p: false }); }).concat(notasPers.map(function(n){ return Object.assign({}, n, { _p: true }); }));
     if (notaFiltro) base = base.filter(function(n){ return n.carpeta === notaFiltro; });
