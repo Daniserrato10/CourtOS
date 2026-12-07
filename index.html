@@ -2362,11 +2362,11 @@
 
       <div class="panel" data-report-section="cxc" data-rep-tab="cxc">
         <div style="display:flex;align-items:center;justify-content:space-between;">
-          <div class="panel-title">Cuentas por Cobrar (inscripciones con saldo pendiente hoy)</div>
+          <div class="panel-title">Cuentas por Cobrar (jugadores con saldo pendiente hoy)</div>
           <span style="font-weight:800; font-size:16px;" id="repCxCTotal">$0</span>
         </div>
         <table class="datatable" style="margin-top:10px;">
-          <thead><tr><th>Pareja</th><th>Categoría</th><th style="text-align:right">Debe</th></tr></thead>
+          <thead><tr><th>Jugador</th><th>Pareja</th><th>Categoría</th><th style="text-align:right">Le toca</th><th style="text-align:right">Pagó</th><th style="text-align:right">Debe</th></tr></thead>
           <tbody id="repCxCBody"></tbody>
         </table>
       </div>
@@ -2566,7 +2566,7 @@
 
 <script>
   // VERSIÓN DE LA APP — súbela cada vez que cambie el código (se muestra abajo en el menú lateral).
-  var APP_VERSION = '1.7.5';
+  var APP_VERSION = '1.7.6';
   (function(){ var v = document.getElementById('appVersion'); if (v) v.textContent = 'CourtOS · v' + APP_VERSION; var tv = document.getElementById('tpVersion'); if (tv) tv.textContent = 'CourtOS · v' + APP_VERSION; var c = document.getElementById('cfgVersion'); if (c) c.textContent = 'CourtOS v' + APP_VERSION; })();
 (function(){
   'use strict';
@@ -5249,11 +5249,29 @@
     var pendientes = inscripciones.filter(function(i){ return i.estadoIns !== 'CANCELADA' && valorCobrable(i) > pagadoTotalIns(i); });
     var totalCxC = pendientes.reduce(function(s,i){ return s + (valorCobrable(i) - pagadoTotalIns(i)); }, 0);
     byId('repCxCTotal').textContent = money(totalCxC);
-    byId('repCxCBody').innerHTML = pendientes.length ? pendientes.map(function(i){
-      var j2 = i.j2Nombre ? esc(i.j2Nombre) : '<span class="muted">Por confirmar</span>';
-      return '<tr><td style="font-weight:600;">'+esc(i.j1Nombre)+' / '+j2+'</td><td class="muted">'+esc(i.categoriaNombre)+'</td>' +
-        '<td class="num" style="font-weight:700;color:var(--amber-tx);">'+money(valorCobrable(i)-pagadoTotalIns(i))+'</td></tr>';
-    }).join('') : '<tr class="empty-row"><td colspan="3">No hay saldos pendientes — todo está al día.</td></tr>';
+    // Una fila por jugador que debe. Si uno pagó de más, ese excedente cubre
+    // la parte de su compañero, para que la suma cuadre con lo que debe la pareja.
+    var filasCxC = [];
+    pendientes.forEach(function(i){
+      var n = i.individual ? 1 : 2;
+      var toca = [mitadJ(i, 1), n === 2 ? mitadJ(i, 2) : 0];
+      var pago = [i.pagadoJ1 || 0, n === 2 ? (i.pagadoJ2 || 0) : 0];
+      var debe = [Math.max(0, toca[0] - pago[0]), Math.max(0, toca[1] - pago[1])];
+      var sobra = [Math.max(0, pago[0] - toca[0]), Math.max(0, pago[1] - toca[1])];
+      debe = [Math.max(0, debe[0] - sobra[1]), Math.max(0, debe[1] - sobra[0])];
+      var nombres = [i.j1Nombre || 'Jugador 1', i.j2Nombre || ''];
+      for (var k = 0; k < n; k++) {
+        if (debe[k] <= 0) continue;
+        filasCxC.push({ nombre: nombres[k], porConfirmar: k === 1 && !i.j2Nombre, pareja: n === 2 ? (nombres[1 - k] || 'Por confirmar') : 'Individual',
+          cat: i.categoriaNombre || '', toca: toca[k], pago: pago[k], debe: debe[k] });
+      }
+    });
+    filasCxC.sort(function(a, b){ return (a.porConfirmar - b.porConfirmar) || a.nombre.localeCompare(b.nombre, 'es'); });
+    byId('repCxCBody').innerHTML = filasCxC.length ? filasCxC.map(function(f){
+      return '<tr><td style="font-weight:600;">'+(f.porConfirmar ? '<span class="muted">Por confirmar</span>' : esc(f.nombre))+'</td><td class="muted">'+esc(f.pareja)+'</td><td class="muted">'+esc(f.cat)+'</td>' +
+        '<td class="num">'+money(f.toca)+'</td><td class="num">'+money(f.pago)+'</td>' +
+        '<td class="num" style="font-weight:700;color:var(--amber-tx);">'+money(f.debe)+'</td></tr>';
+    }).join('') : '<tr class="empty-row"><td colspan="6">No hay saldos pendientes — todo está al día.</td></tr>';
 
     // Presupuesto vs Real (reutiliza exactamente la misma lógica del
     // módulo de Presupuesto — el dato nunca se vuelve a digitar).
@@ -5398,7 +5416,7 @@
     document.querySelectorAll('#view-reportes [data-rep-tab], [data-view="reportes"] [data-rep-tab]').forEach(function(el){ el.classList.toggle('tab-off', el.dataset.repTab !== k); });
   }
   document.querySelectorAll('#repTabs button').forEach(function(b){ b.addEventListener('click', function(){ irPestanaRep(b.dataset.repGo); }); });
-  var REP_DESC = { estado:'Lo que entró, lo que salió y el resultado.', gastos:'Ingresos y gastos por categoría.', flujo:'Cómo se movió el saldo, día a día.', tarifas:'Cuántas inscripciones hay por categoría y tarifa.', cxc:'Inscripciones con saldo pendiente hoy.', presupuesto:'Lo presupuestado contra lo real.' };
+  var REP_DESC = { estado:'Lo que entró, lo que salió y el resultado.', gastos:'Ingresos y gastos por categoría.', flujo:'Cómo se movió el saldo, día a día.', tarifas:'Cuántas inscripciones hay por categoría y tarifa.', cxc:'Jugadores con saldo pendiente hoy.', presupuesto:'Lo presupuestado contra lo real.' };
   var _irPestanaRep = irPestanaRep;
   irPestanaRep = function(k){ _irPestanaRep(k); var d = byId('repDesc'); if (d) d.textContent = REP_DESC[k] || ''; };
   byId('rep_periodo').addEventListener('change', function(){
