@@ -778,8 +778,10 @@
     #appShell.active { display: block !important; height: auto !important; overflow: visible !important; }
     #content { height: auto !important; overflow: visible !important; display: block !important; width: 100% !important; }
     .view { min-height: 0 !important; }
-    .table-wrap { overflow: visible !important; }
-    tr, .kpi, .panel { break-inside: avoid; }
+    .table-wrap, .cxc-wrap { overflow: visible !important; }
+    .cxc-tbl th, .cxc-tbl td { white-space: normal !important; }
+    tr, .kpi { break-inside: avoid; }
+    .panel:not([data-report-section="cxc"]) { break-inside: avoid; }
     .view { padding: 10px !important; }
     body { background: #fff; }
     .panel, .card, .kpi { box-shadow: none !important; }
@@ -1458,13 +1460,14 @@
       <label class="rep-chk"><input type="checkbox" data-report-toggle="tarifas" checked> Inscripciones por tarifa</label>
       <label class="rep-chk"><input type="checkbox" data-report-toggle="cxc" checked> Cuentas por cobrar</label>
       <label class="rep-chk"><input type="checkbox" data-report-toggle="presupuesto" checked> Presupuesto vs. real</label>
-      <label class="rep-chk"><input type="checkbox" data-report-toggle="detalle" checked> Detalle de movimientos <span class="muted" style="font-size:12px;font-weight:500;">solo Excel y CSV</span></label>
+      <label class="rep-chk"><input type="checkbox" data-report-toggle="detalle" checked> Detalle de movimientos <span class="muted" style="font-size:12px;font-weight:500;">no sale al imprimir</span></label>
     </div>
     <div style="display:flex; justify-content:flex-end; gap:8px; padding:14px 20px; border-top:1px solid var(--border);">
       <button class="btn" id="btnRepExpCancelar" style="margin-right:auto;">Cancelar</button>
       <button class="btn" id="btnRepExpCsv">CSV</button>
       <button class="btn" id="btnRepExpXlsx">Excel</button>
-      <button class="btn btn-primary" id="btnRepExpImprimir">Imprimir PDF</button>
+      <button class="btn" id="btnRepExpImprimir">Imprimir</button>
+      <button class="btn btn-primary" id="btnRepExpPdf">Descargar PDF</button>
     </div>
   </div>
 </div>
@@ -2570,7 +2573,7 @@
 
 <script>
   // VERSIÓN DE LA APP — súbela cada vez que cambie el código (se muestra abajo en el menú lateral).
-  var APP_VERSION = '1.7.7';
+  var APP_VERSION = '1.7.8';
   (function(){ var v = document.getElementById('appVersion'); if (v) v.textContent = 'CourtOS · v' + APP_VERSION; var tv = document.getElementById('tpVersion'); if (tv) tv.textContent = 'CourtOS · v' + APP_VERSION; var c = document.getElementById('cfgVersion'); if (c) c.textContent = 'CourtOS v' + APP_VERSION; })();
 (function(){
   'use strict';
@@ -5354,7 +5357,11 @@
     if (sel.gastos) hojas.push({ n: 'Gastos por categoría', f: expCategorias('repGastos') });
     if (sel.flujo) hojas.push({ n: 'Flujo de caja', f: expTabla('repFlujoBody') });
     if (sel.tarifas) hojas.push({ n: 'Inscripciones por tarifa', f: expTabla('repTarifasBody') });
-    if (sel.cxc) hojas.push({ n: 'Cuentas por cobrar', f: expTabla('repCxCBody') });
+    if (sel.cxc) {
+      var fc = expTabla('repCxCBody');
+      if (fc.length > 1) fc.push(['Total', '', '', '', '', fc.slice(1).reduce(function(t, r){ return t + (typeof r[5] === 'number' ? r[5] : 0); }, 0)]);
+      hojas.push({ n: 'Cuentas por cobrar', f: fc });
+    }
     if (sel.presupuesto) hojas.push({ n: 'Presupuesto vs real', f: expTabla('repPresBody') });
     if (sel.detalle) {
       var f2 = [['Fecha', 'Hora', 'Tipo', 'Concepto', 'Categoría', 'Cuenta', 'Descripción', 'Valor']];
@@ -5394,6 +5401,44 @@
       XLSX.writeFile(wb, nombre + '.xlsx');
     });
   }
+  function expCargarPDF(){
+    function cargar(src){
+      return new Promise(function(ok, no){
+        var sc = document.createElement('script'); sc.src = src; sc.onload = ok;
+        sc.onerror = function(){ no(new Error('No se pudo preparar el PDF (¿sin internet?). Inténtalo de nuevo.')); };
+        document.head.appendChild(sc);
+      });
+    }
+    var p = window.jspdf ? Promise.resolve() : cargar('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
+    return p.then(function(){
+      if (window.jspdf && window.jspdf.jsPDF && window.jspdf.jsPDF.API.autoTable) return;
+      return cargar('https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js');
+    });
+  }
+  function expPDF(hojas, nombre){
+    return expCargarPDF().then(function(){
+      var doc = new window.jspdf.jsPDF({ unit: 'pt', format: 'a4' });
+      var titulo = torneoData.nombre || 'Torneo', fecha = new Date().toLocaleDateString('es-CO', { day: 'numeric', month: 'long', year: 'numeric' });
+      hojas.forEach(function(h, k){
+        var ancho = (h.f[0] || []).length > 6;
+        if (k > 0) doc.addPage('a4', ancho ? 'landscape' : 'portrait');
+        else if (ancho) { doc.deletePage(1); doc.addPage('a4', 'landscape'); }
+        doc.setFont('helvetica', 'bold'); doc.setFontSize(15); doc.text(h.n, 40, 48);
+        doc.setFont('helvetica', 'normal'); doc.setFontSize(9.5); doc.setTextColor(110); doc.text(titulo + ' · ' + fecha, 40, 64); doc.setTextColor(0);
+        var cab = h.f[0] || [], cuerpo = h.f.slice(1);
+        var numCols = cab.map(function(_, c){ return cuerpo.some(function(r){ return typeof r[c] === 'number'; }); });
+        var colStyles = {}; numCols.forEach(function(es, c){ if (es) colStyles[c] = { halign: 'right' }; });
+        doc.autoTable({
+          startY: 78, head: [cab],
+          body: cuerpo.map(function(r){ return r.map(function(v){ return typeof v === 'number' ? money(v) : (v == null ? '' : String(v)); }); }),
+          styles: { fontSize: 9, cellPadding: 5 }, headStyles: { fillColor: [236, 236, 230], textColor: 60, fontStyle: 'bold' },
+          columnStyles: colStyles, margin: { left: 40, right: 40 },
+          didParseCell: function(d){ if (d.section === 'body' && /^total/i.test(String(d.row.raw[0] || ''))) d.cell.styles.fontStyle = 'bold'; }
+        });
+      });
+      doc.save(nombre + '.pdf');
+    });
+  }
   function expNombre(base){ return base + '-' + new Date().toISOString().slice(0, 10); }
   function exportarReporte(formato){
     if (!esPro()) { alert('Exportar es una función PRO de tu cuenta. Actívala para poder descargar tus reportes.'); return; }
@@ -5401,11 +5446,17 @@
     if (!hojas.length) { alert('Marca al menos un reporte para exportar.'); return; }
     var nombre = expNombre((torneoData.nombre || 'torneo').replace(/[^\w\-]+/g, '-') + '-reportes');
     if (formato === 'csv') { expCSV(hojas, nombre); cerrarRepExport(); return; }
+    if (formato === 'pdf') {
+      var bp = byId('btnRepExpPdf'); bp.disabled = true;
+      expPDF(hojas, nombre).then(function(){ cerrarRepExport(); }).catch(function(e){ alert(e.message || 'No se pudo crear el PDF.'); }).then(function(){ bp.disabled = false; });
+      return;
+    }
     var b = byId('btnRepExpXlsx'); b.disabled = true;
     expXLSX(hojas, nombre).then(function(){ cerrarRepExport(); }).catch(function(e){ alert(e.message || 'No se pudo crear el Excel.'); }).then(function(){ b.disabled = false; });
   }
   byId('btnRepExpCsv').addEventListener('click', function(){ exportarReporte('csv'); });
   byId('btnRepExpXlsx').addEventListener('click', function(){ exportarReporte('xlsx'); });
+  byId('btnRepExpPdf').addEventListener('click', function(){ exportarReporte('pdf'); });
   byId('btnExportarJugadores').addEventListener('click', function(){
     if (!jugadoresListos || !jugadoresGlobal.length) { alert('Aún no hay jugadores para exportar.'); return; }
     var f = [['Nombre', 'Teléfono', 'Categorías habituales', 'Torneos jugados']];
