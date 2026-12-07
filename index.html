@@ -1117,6 +1117,10 @@
     [data-view="reportes"] table.datatable:not(.rep-tbl) td:first-child::before, [data-view="reportes"] table.datatable:not(.rep-tbl) td:not([data-l])::before { display: none; }
     [data-view="reportes"] table.datatable:not(.rep-tbl) tr.rep-sec, [data-view="reportes"] table.datatable:not(.rep-tbl) tfoot { display: block; }
     .rep-tbl td { padding: 10px 14px; }
+    /* Cuentas por cobrar: lista de filas (una por jugador), con scroll lateral si no cabe */
+    .cxc-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; background: #fff; border: 1px solid var(--border); border-radius: 12px; margin-top: 10px; }
+    .cxc-wrap table.cxc-tbl { margin-top: 0 !important; font-size: 12.5px; }
+    .cxc-tbl th, .cxc-tbl td { padding: 8px 10px !important; white-space: nowrap; }
     /* Viabilidad: resultado primero, disponibilidad recogida, categorías como filas */
     .viab-top { gap: 12px; }
     .viab-res { order: -1; }
@@ -2365,10 +2369,10 @@
           <div class="panel-title">Cuentas por Cobrar (jugadores con saldo pendiente hoy)</div>
           <span style="font-weight:800; font-size:16px;" id="repCxCTotal">$0</span>
         </div>
-        <table class="datatable" style="margin-top:10px;">
+        <div class="cxc-wrap"><table class="datatable rep-tbl cxc-tbl" style="margin-top:10px;">
           <thead><tr><th>Jugador</th><th>Pareja</th><th>Categoría</th><th style="text-align:right">Le toca</th><th style="text-align:right">Pagó</th><th style="text-align:right">Debe</th></tr></thead>
           <tbody id="repCxCBody"></tbody>
-        </table>
+        </table></div>
       </div>
 
       <div class="panel" data-report-section="presupuesto" data-rep-tab="presupuesto">
@@ -2566,7 +2570,7 @@
 
 <script>
   // VERSIÓN DE LA APP — súbela cada vez que cambie el código (se muestra abajo en el menú lateral).
-  var APP_VERSION = '1.7.6';
+  var APP_VERSION = '1.7.7';
   (function(){ var v = document.getElementById('appVersion'); if (v) v.textContent = 'CourtOS · v' + APP_VERSION; var tv = document.getElementById('tpVersion'); if (tv) tv.textContent = 'CourtOS · v' + APP_VERSION; var c = document.getElementById('cfgVersion'); if (c) c.textContent = 'CourtOS v' + APP_VERSION; })();
 (function(){
   'use strict';
