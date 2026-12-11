@@ -121,12 +121,12 @@
   // ---------- pantallas ----------
   function vistaInicio() {
     var g = ls('cj_torneos') || [];
-    return '<div class="lista"><div class="enc"><h1>TORNEOS</h1></div>' + instalar() +
+    return '<div class="lista"><div class="hero"><img src="ts-logo.png" alt="TS Padel Tour"><h1>Tus torneos</h1><p>Partidos, horarios y resultados en tu celular.</p></div><div class="cuerpo">' + instalar() +
       (S.error ? '<div class="aviso">' + esc(S.error) + '</div>' : '') +
       '<div class="caja"><div class="et">Código del torneo</div><div class="campo"><input id="cod" maxlength="12" placeholder="K7M2QX4P" autocomplete="off" autocapitalize="characters"><button class="btn pri" data-j="abrir">Entrar</button></div></div>' +
       (g.length ? '<div class="et sep">Mis torneos</div>' + g.map(function (t) {
         return '<div class="tcard"><div class="pills"><span class="tag">Torneo</span></div><h2>' + esc(t.nombre) + '</h2>' + (t.fechaInicio ? '<div class="fecha">' + esc(fechaCorta(t.fechaInicio)) + (t.fechaFin && t.fechaFin !== t.fechaInicio ? ' - ' + esc(fechaCorta(t.fechaFin)) : '') + '</div>' : '') + '<div class="fila2"><span class="cod">' + esc(t.codigo) + '</span><button class="btn pri" data-j="abrir-g" data-c="' + esc(t.codigo) + '">Ver torneo</button></div></div>';
-      }).join('') : '<div class="vacio"><b>Aún no has entrado a ningún torneo</b>Pide el código al organizador.</div>') + '</div>';
+      }).join('') : '<div class="vacio"><b>Aún no has entrado a ningún torneo</b>Pide el código al organizador.</div>') + '</div></div>';
   }
   function icono(n) {
     var p = { torneos: '<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/>', torneo: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>', perfil: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>' }[n];
@@ -139,7 +139,7 @@
     if (!listo) cuerpo = '<div class="vacio">Cargando…</div>';
     else if (S.nav === 'perfil') cuerpo = vistaPerfil();
     else cuerpo = (S.tab === 'info' ? vistaInfo() : S.tab === 'inscritos' ? vistaInscritos() : S.tab === 'prog' ? vistaProg() : vistaResultados());
-    return '<header class="bar"><button class="atras" data-j="nav" data-n="torneos" aria-label="Volver">' + '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 5l-7 7 7 7"/></svg></button><h1>' + esc(t.nombre) + '</h1></header>' +
+    return '<header class="bar"><button class="atras" data-j="nav" data-n="torneos" aria-label="Volver">' + '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 5l-7 7 7 7"/></svg></button><h1>' + esc(t.nombre) + '</h1><img src="ts-logo.png" alt=""></header>' +
       (S.nav === 'torneo' ? '<div class="pilltabs">' + tabs.map(function (x) { return '<button class="' + (S.tab === x[0] ? 'on' : '') + '" data-j="tab" data-t="' + x[0] + '">' + x[1] + (x[0] === 'result' && hayVivo() ? '<i class="pto"></i>' : '') + '</button>'; }).join('') + '</div>' : '') +
       '<div class="main">' + cuerpo + '</div>' +
       '<nav class="tabbar">' + [['torneos', 'Torneos'], ['torneo', 'Torneo'], ['perfil', 'Perfil']].map(function (x) { return '<button class="' + (S.nav === x[0] ? 'on' : '') + '" data-j="nav" data-n="' + x[0] + '">' + icono(x[0]) + x[1] + '</button>'; }).join('') + '</nav>';

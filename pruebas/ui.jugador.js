@@ -80,7 +80,7 @@ const leer = f => fs.readFileSync(path.join(root, f), 'utf8');
   t(JJ('.pil.vivo').length >= 1 && /EN VIVO/.test(j.document.body.textContent), 'marcador en vivo aparece');
 
   if (process.env.VISTA) { const vuelca = (n) => fs.writeFileSync(path.join(__dirname, 'vista_jugador_' + n + '.html'), '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>' + leer('jugador.css') + '</style><body>' + j.document.body.innerHTML.replace(/<script[\s\S]*?<\/script>/g, ''));
-    jc(J('[data-j=nav][data-n=torneo]')); jc(J('[data-t=prog]')); vuelca('prog'); jc(J('[data-t=result]')); vuelca('result'); jc(J('[data-t=info]')); vuelca('info'); jc(J('[data-j=nav][data-n=perfil]')); vuelca('perfil'); }
+    jc(J('[data-j=nav][data-n=torneo]')); jc(J('[data-t=prog]')); vuelca('prog'); jc(J('[data-t=result]')); vuelca('result'); jc(J('[data-t=info]')); vuelca('info'); jc(J('[data-j=nav][data-n=perfil]')); vuelca('perfil'); jc(J('[data-j=nav][data-n=torneos]')); vuelca('inicio'); }
   // dejar de publicar
   click($('[data-pub=quitar]')); await esperar(300);
   t(!F.DB.publico[cod] && !F.DB['users/u1/torneos'].t1.publicoCodigo, 'se borra lo publicado');
