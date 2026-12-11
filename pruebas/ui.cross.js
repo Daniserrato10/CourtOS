@@ -9,7 +9,7 @@ const jugarGrupo = (label) => {
     const caja = $$('.cq-gv').find(x => x.querySelector('h3').textContent === 'Grupo ' + label); if (!caja) break;
     const b = caja.querySelectorAll('[data-co=res]');
     const pen = [].slice.call(b).filter(x => /Cargar/.test(x.textContent))[0]; if (!pen) break;
-    click(pen); const f = $('#coForm'); f.querySelector('[name=s1a]').value = 6; f.querySelector('[name=s1b]').value = 3; f.querySelector('[name=s2a]').value = 6; f.querySelector('[name=s2b]').value = 4; click($('[data-co=guardar]'));
+    click(pen); const f = $('#coForm'); f.querySelector('[name=s0a]').value = 6; f.querySelector('[name=s0b]').value = 3; click($('[data-co=guardar]'));
   }
 };
 const r1 = () => Object.values(DB.partidos).filter(m => m.fase === 'elim' && m.ronda === 1);

@@ -15,7 +15,7 @@
       var a = f[m.regA], b = f[m.regB]; a.pj++; b.pj++;
       if (m.ganador === a.id) { a.g++; b.p++; } else { b.g++; a.p++; }
       (m.sets || []).forEach(function (s) {
-        var x = s[0], y = s[1]; a.gamesF += x; a.gamesC += y; b.gamesF += y; b.gamesC += x;
+        var x = s[0], y = s[1]; if (!s[2]) { a.gamesF += x; a.gamesC += y; b.gamesF += y; b.gamesC += x; }
         if (x > y) { a.setsF++; b.setsC++; } else { b.setsF++; a.setsC++; }
       });
     });
@@ -160,15 +160,44 @@
     var a = 0, b = 0; sets.forEach(function (s) { if (s[0] > s[1]) a++; else if (s[1] > s[0]) b++; });
     if (a === b) return null; return a > b ? m.regA : m.regB;
   }
+  // ---- Marcador: reglas del partido ----
+  // reglas = { mejorDe: 1 | 3 | 5, decisivo: 'set' | 'supertb' }. El set decisivo solo se juega si hay empate en sets.
+  // sets = [[a, b], ...]. Devuelve { error } | { sets (con marca de súper tie-break), ganadorLado, pendiente }.
+  function evaluarSets(sets, reglas) {
+    var N = reglas.mejorDe || 3, W = Math.ceil(N / 2), a = 0, b = 0, out = [];
+    for (var i = 0; i < sets.length; i++) {
+      if (a === W || b === W) return { error: 'El partido ya estaba decidido antes del set ' + (i + 1) + '.' };
+      if (i >= N) return { error: 'Son máximo ' + N + ' sets.' };
+      var x = sets[i][0], y = sets[i][1], hi = Math.max(x, y), lo = Math.min(x, y);
+      if (!(x >= 0 && y >= 0) || x !== Math.floor(x) || y !== Math.floor(y)) return { error: 'Marcador inválido en el set ' + (i + 1) + '.' };
+      var dec = N > 1 && i === N - 1, tb = dec && reglas.decisivo !== 'set';
+      if (tb) { if (!(hi >= 10 && hi - lo >= 2)) return { error: 'El súper tie-break se juega a 10 con diferencia de 2.' }; }
+      else {
+        var ok = (hi === 6 && lo <= 4) || (hi === 7 && (lo === 5 || lo === 6)) || (dec && hi > 7 && hi - lo === 2);
+        if (!ok) return { error: 'Set ' + (i + 1) + ' inválido: debe terminar 6-0 a 6-4, 7-5 o 7-6.' };
+      }
+      if (x > y) a++; else b++;
+      out.push(tb ? [x, y, 1] : [x, y]);
+    }
+    return { sets: out, ganadorLado: a === W ? 'A' : b === W ? 'B' : null, pendiente: a < W && b < W, setsA: a, setsB: b };
+  }
+
   // Devuelve { error } o { cambios }. Modifica "mapa" (copia de trabajo).
   function aplicarResultado(mapa, id, res, retirados) {
     var m = mapa[id]; if (!m) return { error: 'No se encontró el partido.' };
     if (!m.regA || !m.regB) return { error: 'Todavía faltan las parejas de este partido.' };
     var ganador, estado = res.tipo === 'walkover' ? 'WO' : res.tipo === 'retiro' ? 'RETIRO' : 'JUGADO', sets = res.sets || [];
     if (estado === 'JUGADO') {
-      if (!sets.length) return { error: 'Escribe al menos un set.' };
-      for (var i = 0; i < sets.length; i++) if (sets[i][0] === sets[i][1]) return { error: 'Un set no puede quedar empatado.' };
-      ganador = ganadorPorSets(m, sets); if (!ganador) return { error: 'El marcador queda empatado: falta un set.' };
+      if (!sets.length) return { error: 'Escribe el marcador.' };
+      if (res.reglas) {
+        var ev = evaluarSets(sets, res.reglas);
+        if (ev.error) return { error: ev.error };
+        if (ev.pendiente) return { error: 'Falta completar el marcador: nadie ha ganado todavía.' };
+        sets = ev.sets; ganador = ev.ganadorLado === 'A' ? m.regA : m.regB;
+      } else {
+        for (var i = 0; i < sets.length; i++) if (sets[i][0] === sets[i][1]) return { error: 'Un set no puede quedar empatado.' };
+        ganador = ganadorPorSets(m, sets); if (!ganador) return { error: 'El marcador queda empatado: falta un set.' };
+      }
     } else {
       ganador = res.ganador; if (ganador !== m.regA && ganador !== m.regB) return { error: 'Elige quién gana.' };
     }
@@ -229,6 +258,6 @@
 
   var API = { ordenBracket: ordenBracket, potenciaDe2: potenciaDe2, clasificar: clasificar, ordenarClasificados: ordenarClasificados, modoAplicable: modoAplicable,
     construir: construir, resolverByes: resolverByes, aplicarResultado: aplicarResultado, retirarPareja: retirarPareja, cerrarGrupos: cerrarGrupos,
-    poblarEliminatoria: poblarEliminatoria, decidido: decidido };
+    poblarEliminatoria: poblarEliminatoria, decidido: decidido, evaluarSets: evaluarSets};
   if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.CompetenciaMotor = API;
 })(typeof window !== 'undefined' ? window : globalThis);

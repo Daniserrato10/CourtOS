@@ -57,7 +57,7 @@ const P = w.CompetenciaProg; t(P.norm(w.Competencia.personas(c)[1]) === P.norm(n
 
 // Cierre de grupos con bye y asignado: jugar todo lo que se pueda
 let n = 0;
-for (let k = 0; k < 20; k++) { const bt = $$('[data-co=res]').filter(x => /Cargar/.test(x.textContent))[0]; if (!bt) break; click(bt); const f = $('#coForm'); f.querySelector('[name=s1a]').value = 6; f.querySelector('[name=s1b]').value = 3; f.querySelector('[name=s2a]').value = 6; f.querySelector('[name=s2b]').value = 4; click($('[data-co=guardar]')); n++; }
+for (let k = 0; k < 20; k++) { const bt = $$('[data-co=res]').filter(x => /Cargar/.test(x.textContent))[0]; if (!bt) break; click(bt); const f = $('#coForm'); f.querySelector('[name=s0a]').value = 6; f.querySelector('[name=s0b]').value = 3; click($('[data-co=guardar]')); n++; }
 t(n > 0, 'se pueden cargar resultados con un bye en el grupo: ' + n);
 setTimeout(() => {
   t(Object.values(DB.cuadros)[0].gruposCerrados === true, 'los grupos cierran aunque haya un bye');

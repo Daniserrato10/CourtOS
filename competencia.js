@@ -3,7 +3,7 @@
 (function () {
   'use strict';
   var M = window.CompetenciaMotor, api = null;
-  var cuadros = [], partidos = [], unsubs = [], catSel = '', faseSel = {}, reemp = null, abierto = null, creando = null;
+  var cuadros = [], partidos = [], unsubs = [], catSel = '', faseSel = {}, editReglas = null, reemp = null, abierto = null, creando = null;
 
   function esc(s) { return api.esc(s); }
   function byId(x) { return document.getElementById(x); }
@@ -19,10 +19,10 @@
     unsubs.push(ref.collection('partidos').onSnapshot(function (s) { partidos = s.docs.map(leer); render(); sincronizar(); }, function (e) { console.error('partidos', e); }));
   }
   function limpiar() { creando = null; reemp = null; unsubs.forEach(function (u) { try { u(); } catch (e) {} }); unsubs = []; cuadros = []; partidos = []; abierto = null; }
-  function leer(d) { var o = d.data(); o.id = d.id; o.sets = (o.sets || []).map(function (s) { return [s.a, s.b]; }); return o; }
+  function leer(d) { var o = d.data(); o.id = d.id; o.sets = (o.sets || []).map(function (s) { return s.tb ? [s.a, s.b, 1] : [s.a, s.b]; }); return o; }
   function guardable(m) {
     var o = {}; Object.keys(m).forEach(function (k) { if (k !== 'id' && k !== 'key' && m[k] !== undefined) o[k] = m[k]; });
-    o.sets = (m.sets || []).map(function (s) { return { a: s[0], b: s[1] }; });
+    o.sets = (m.sets || []).map(function (s) { var x = { a: s[0], b: s[1] }; if (s[2]) x.tb = true; return x; });
     return o;
   }
   function mapaDe(catId) { var o = {}; partidos.filter(function (p) { return p.categoriaId === catId; }).forEach(function (p) { o[p.id] = JSON.parse(JSON.stringify(p)); }); return o; }
@@ -56,9 +56,16 @@
     return api.inscripciones().filter(function (i) { return i.categoriaId === catId && i.estadoIns !== 'CANCELADA'; }).sort(function (a, b) { return (a.fecha || 0) - (b.fecha || 0); });
   }
   // Estado del formulario de creación (se rehace al cambiar de categoría).
+  var REGLA0 = { mejorDe: 3, decisivo: 'supertb' };
+  function reglasDe(cu, fase) { var r = cu && cu.reglas && cu.reglas[fase === 'grupo' ? 'grupo' : 'elim']; return { mejorDe: (r && r.mejorDe) || REGLA0.mejorDe, decisivo: (r && r.decisivo) || REGLA0.decisivo }; }
+  function reglaTxt(r) { return r.mejorDe === 1 ? '1 set' : 'Mejor de ' + r.mejorDe + ' sets · ' + (r.decisivo === 'set' ? 'set completo' : 'súper tie-break') + ' si empatan'; }
+  function selReglas(pref, r) {
+    return '<div class="field"><label>Sets por partido</label><select id="' + pref + 'Sets"><option value="1"' + (r.mejorDe === 1 ? ' selected' : '') + '>1 set</option><option value="3"' + (r.mejorDe === 3 ? ' selected' : '') + '>Mejor de 3 (gana 2)</option><option value="5"' + (r.mejorDe === 5 ? ' selected' : '') + '>Mejor de 5 (gana 3)</option></select></div>' +
+      (r.mejorDe > 1 ? '<div class="field"><label>Si empatan en sets, el decisivo es</label><select id="' + pref + 'Dec"><option value="supertb"' + (r.decisivo === 'supertb' ? ' selected' : '') + '>Súper tie-break (a 10)</option><option value="set"' + (r.decisivo === 'set' ? ' selected' : '') + '>Set completo</option></select></div>' : '<div></div>');
+  }
   function iniciarForm(cat) {
     var lista = elegibles(cat.id), n = lista.length, G = cat.viabGrupos || Math.max(1, Math.round(n / 4));
-    creando = { cat: cat.id, formato: 'GRUPOS', G: G, pp: Math.ceil(n / G), avanzan: 2, modo: 'cross', orden: lista.map(function (i) { return i.id; }), excl: {} };
+    creando = { cat: cat.id, formato: 'GRUPOS', G: G, pp: Math.ceil(n / G), avanzan: 2, modo: 'cross', rg: { mejorDe: 1, decisivo: 'supertb' }, re: { mejorDe: 3, decisivo: 'supertb' }, orden: lista.map(function (i) { return i.id; }), excl: {} };
   }
   function regsForm() { return creando.orden.filter(function (id) { return !creando.excl[id]; }); }
   function problema(c, regs) {
@@ -86,15 +93,18 @@
     if (c.formato !== 'GRUPOS') M.resolverByes(mapa, {});
     Object.keys(mapa).forEach(function (id) { b.set(ref.collection('partidos').doc(id), guardable(mapa[id])); });
     b.set(ref.collection('cuadros').doc(cat.id), { categoriaId: cat.id, categoriaNombre: cat.nombre, formato: c.formato, modoElegido: c.modo, modoReal: r.modoReal, avanzan: A, tamano: r.tamano,
-      grupos: r.grupos, gruposCerrados: false, retirados: {}, creadoEn: Date.now() });
+      grupos: r.grupos, gruposCerrados: false, retirados: {}, reglas: { grupo: c.rg, elim: c.re }, creadoEn: Date.now() });
     b.commit().then(function () { abierto = null; creando = null; }).catch(function (e) { console.error(e); alert('No se pudo crear el cuadro. (' + (e && e.code || e) + ')'); });
   }
 
   // ---------- resultados ----------
   function leerForm(id) {
-    var f = byId('coForm'), sets = [];
-    [1, 2, 3].forEach(function (n) { var a = f.querySelector('[name=s' + n + 'a]').value, b = f.querySelector('[name=s' + n + 'b]').value; if (a !== '' && b !== '') sets.push([+a, +b]); });
-    return { tipo: f.querySelector('[name=tipo]').value, sets: sets, ganador: f.querySelector('[name=ganador]').value };
+    var f = byId('coForm'), sets = [], p = partidos.filter(function (x) { return x.id === id; })[0], r = reglasDe(cuadroDe(p.categoriaId), p.fase), tipo = f.querySelector('[name=tipo]').value;
+    if (tipo !== 'walkover') [].slice.call(f.querySelectorAll('.cq-set[data-i]')).forEach(function (fila, i) {
+      var a = fila.querySelector('input[name$=a]').value, b = fila.querySelector('input[name$=b]').value;
+      if (a !== '' && b !== '') { var st = [+a, +b]; if (tipo !== 'normal' && r.mejorDe > 1 && i === r.mejorDe - 1 && r.decisivo !== 'set') st.push(1); sets.push(st); }
+    });
+    return { tipo: tipo, sets: sets, ganador: f.querySelector('[name=ganador]').value, reglas: r };
   }
   function guardarResultado(id) {
     var p = partidos.filter(function (x) { return x.id === id; })[0]; if (!p) return;
@@ -272,7 +282,7 @@
   // ---------- pantalla ----------
   function tarjeta(m, cu) {
     var dec = M.decidido(m), bye = m.estado === 'BYE', listo = !!m.regA && !!m.regB && !esLugar(m.regA) && !esLugar(m.regB);
-    var setsTxt = function (i) { return (m.sets || []).map(function (s) { return '<span>' + s[i] + '</span>'; }).join(''); };
+    var setsTxt = function (i) { return (m.sets || []).map(function (s) { return '<span>' + (s[2] ? '[' + s[i] + ']' : s[i]) + '</span>'; }).join(''); };
     var fila = function (l, i) {
       var id = m['reg' + l], gana = dec && m.ganador && m.ganador === id, vacio = !id || esLugar(id);
       var asignar = puedeEditar() && m.fase === 'elim' && !id && m['etiqueta' + l] === 'Pendiente' && m.estado === 'PENDIENTE' ? '<button class="logout-btn" data-co="asignar" data-id="' + m.id + '" data-lado="' + l + '">Asignar</button>' : '';
@@ -286,12 +296,50 @@
     return h + '</div>';
   }
   function formulario(m) {
-    var sets = m.sets || [];
-    var filas = [1, 2, 3].map(function (n) { var s = sets[n - 1] || []; return '<span>' + (n === 3 ? 'Súper tie-break' : 'Set ' + n) + '</span><input name="s' + n + 'a" type="number" min="0" max="99" value="' + (s[0] != null ? s[0] : '') + '"><input name="s' + n + 'b" type="number" min="0" max="99" value="' + (s[1] != null ? s[1] : '') + '">'; }).join('');
-    return '<div class="cq-form" id="coForm"><div class="cq-sc"><span></span><b style="text-align:center">A</b><b style="text-align:center">B</b>' + filas + '</div>' +
-      '<div class="cq-grid" style="grid-template-columns:1fr 1fr;gap:8px;"><select name="tipo"><option value="normal">Jugado</option><option value="walkover">W.O.</option><option value="retiro">Retiro</option></select>' +
-      '<select name="ganador"><option value="">Gana (W.O./retiro)</option><option value="' + m.regA + '">' + esc(nombre(m.regA)) + '</option><option value="' + m.regB + '">' + esc(nombre(m.regB)) + '</option></select></div>' +
+    var cu = cuadroDe(m.categoriaId), r = reglasDe(cu, m.fase), N = r.mejorDe, sets = m.sets || [];
+    var filas = '';
+    for (var i = 0; i < N; i++) {
+      var s = sets[i] || [], dec = N > 1 && i === N - 1;
+      var etq = dec ? (r.decisivo === 'set' ? 'Set ' + (i + 1) + ' (decisivo)' : 'Súper tie-break') : 'Set ' + (i + 1);
+      filas += '<div class="cq-set" data-i="' + i + '"><span>' + etq + '</span><input name="s' + i + 'a" type="number" inputmode="numeric" min="0" max="99" value="' + (s[0] != null ? s[0] : '') + '"><input name="s' + i + 'b" type="number" inputmode="numeric" min="0" max="99" value="' + (s[1] != null ? s[1] : '') + '"></div>';
+    }
+    var tipo = m.estado === 'WO' ? 'walkover' : m.estado === 'RETIRO' ? 'retiro' : 'normal';
+    return '<div class="cq-form" id="coForm" data-id="' + m.id + '"><div class="cq-set cq-set-cab"><span></span><span class="cq-set-nom">' + esc(nombre(m.regA)) + '</span><span class="cq-set-nom">' + esc(nombre(m.regB)) + '</span></div>' + filas +
+      '<div class="cq-set-res" id="coRes"></div>' +
+      '<div class="cq-grid" style="grid-template-columns:1fr 1fr;gap:8px;"><select name="tipo"><option value="normal"' + (tipo === 'normal' ? ' selected' : '') + '>Partido jugado</option><option value="walkover"' + (tipo === 'walkover' ? ' selected' : '') + '>W.O. (no se presentó)</option><option value="retiro"' + (tipo === 'retiro' ? ' selected' : '') + '>Retiro durante el partido</option></select>' +
+      '<select name="ganador" style="display:none"><option value="">¿Quién gana?</option><option value="' + m.regA + '"' + (m.ganador === m.regA ? ' selected' : '') + '>' + esc(nombre(m.regA)) + '</option><option value="' + m.regB + '"' + (m.ganador === m.regB ? ' selected' : '') + '>' + esc(nombre(m.regB)) + '</option></select></div>' +
       '<div class="cq-fila"><button class="btn btn-primary" data-co="guardar" data-id="' + m.id + '">Guardar</button><button class="btn" data-co="cancelar">Cancelar</button></div></div>';
+  }
+  // Muestra solo los sets que hacen falta y dice quién gana según lo escrito.
+  function actualizarForm() {
+    var f = byId('coForm'); if (!f) return;
+    var m = partidos.filter(function (x) { return x.id === f.dataset.id; })[0]; if (!m) return;
+    var r = reglasDe(cuadroDe(m.categoriaId), m.fase), N = r.mejorDe, tipo = f.querySelector('[name=tipo]').value, res = byId('coRes'), guardar = f.querySelector('[data-co=guardar]');
+    var val = function (i, l) { var e = f.querySelector('[name=s' + i + l + ']'); return e ? e.value : ''; };
+    f.querySelector('[name=ganador]').style.display = tipo === 'normal' ? 'none' : '';
+    var filas = [].slice.call(f.querySelectorAll('.cq-set[data-i]'));
+    if (tipo === 'walkover') { filas.forEach(function (x) { x.style.display = 'none'; }); res.textContent = 'Elige quién gana.'; res.className = 'cq-set-res'; guardar.disabled = false; return; }
+    var prefijo = [], decidido = false, error = null;
+    filas.forEach(function (fila, i) {
+      var visible = i === 0 || (!decidido && !error && prefijo.length === i);
+      if (tipo === 'normal' && i === N - 1 && N > 1 && i > 0) {
+        var ev0 = M.evaluarSets(prefijo, r); visible = visible && !ev0.error && ev0.setsA === ev0.setsB && ev0.setsA === Math.ceil(N / 2) - 1;
+      }
+      if (tipo === 'retiro') visible = true;
+      fila.style.display = visible ? '' : 'none';
+      if (!visible) { fila.querySelector('input[name$=a]').value = ''; fila.querySelector('input[name$=b]').value = ''; return; }
+      var a = val(i, 'a'), b = val(i, 'b');
+      if (a !== '' && b !== '' && !error && !decidido) {
+        prefijo.push([+a, +b]);
+        if (tipo === 'normal') { var ev = M.evaluarSets(prefijo, r); if (ev.error) error = ev.error; else if (!ev.pendiente) decidido = true; }
+      }
+    });
+    if (tipo === 'retiro') { res.textContent = 'Escribe el marcador hasta donde llegaron (opcional) y elige quién gana.'; res.className = 'cq-set-res'; guardar.disabled = false; return; }
+    if (error) { res.textContent = error; res.className = 'cq-set-res mal'; guardar.disabled = true; return; }
+    if (!prefijo.length) { res.textContent = 'Escribe el marcador del primer set.'; res.className = 'cq-set-res'; guardar.disabled = true; return; }
+    var evf = M.evaluarSets(prefijo, r);
+    if (evf.pendiente) { res.textContent = 'Va ' + evf.setsA + '-' + evf.setsB + ' en sets: escribe el siguiente.'; res.className = 'cq-set-res'; guardar.disabled = true; return; }
+    res.innerHTML = 'Gana <b>' + esc(nombre(evf.ganadorLado === 'A' ? m.regA : m.regB)) + '</b> · ' + evf.setsA + '-' + evf.setsB + ' en sets'; res.className = 'cq-set-res ok'; guardar.disabled = false;
   }
   function nombreRonda(r, total) { var f = total - r; return f === 0 ? 'Final' : f === 1 ? 'Semifinal' : f === 2 ? 'Cuartos de final' : f === 3 ? 'Octavos de final' : 'Ronda ' + r; }
 
@@ -307,7 +355,7 @@
       return '<td>' + (puede ? '<button class="cq-celda-btn" data-co="res" data-id="' + m.id + '">+ Cargar</button>' : '<span class="cq-pend">—</span>') + '</td>';
     }
     var gane = m.ganador === fila, sf = 0, sc = 0, juegos = [];
-    (m.sets || []).forEach(function (st) { var x = propio ? st[0] : st[1], y = propio ? st[1] : st[0]; if (x > y) sf++; else sc++; juegos.push(x + '-' + y); });
+    (m.sets || []).forEach(function (st) { var x = propio ? st[0] : st[1], y = propio ? st[1] : st[0]; if (x > y) sf++; else sc++; juegos.push(st[2] ? '[' + x + '-' + y + ']' : x + '-' + y); });
     var pill = m.estado === 'WO' ? 'W.O.' : m.estado === 'RETIRO' ? 'Retiro' : sf + '-' + sc;
     var cuerpo = '<span class="cq-pill ' + (gane ? 'g' : 'p') + '">' + pill + '</span><span class="cq-juegos">' + juegos.join(' ') + '</span>';
     var corr = puedeEditar() && !cu.gruposCerrados;
@@ -337,6 +385,15 @@
     return h;
   }
 
+  function panelReglas(cat, cu) {
+    var g = reglasDe(cu, 'grupo'), e = reglasDe(cu, 'elim');
+    if (!editReglas) return '<div class="cq-resumen"><span>' + (cu.formato === 'GRUPOS' ? 'Grupos: <b>' + esc(reglaTxt(g)) + '</b> · ' : '') + 'Eliminatoria: <b>' + esc(reglaTxt(e)) + '</b></span>' + (puedeEditar() ? '<button class="logout-btn" data-co="reglas">Cambiar formato</button>' : '') + '</div>';
+    var d = editReglas, sel = function (p, r) { return selReglas(p, r).replace(/id="coRg/g, 'id="' + p).replace(/id="coRe/g, 'id="' + p); };
+    return '<div class="cq-panel" style="margin-bottom:16px;"><div class="panel-title">Formato de los partidos</div><div class="cq-grid">' +
+      (cu.formato === 'GRUPOS' ? '<div class="cq-sec" style="grid-column:1/-1;margin:0;">Fase de grupos</div>' + selReglas('coEdG', d.grupo) : '') +
+      '<div class="cq-sec" style="grid-column:1/-1;margin:0;">' + (cu.formato === 'GRUPOS' ? 'Fase eliminatoria' : 'Eliminación directa') + '</div>' + selReglas('coEdE', d.elim) + '</div>' +
+      '<div class="cq-fila"><button class="btn btn-primary" data-co="reglas-ok">Guardar</button><button class="btn" data-co="reglas-x">Cancelar</button></div></div>';
+  }
   function vistaCuadro(cat, cu) {
     var mias = partidos.filter(function (p) { return p.categoriaId === cat.id; });
     var elim = mias.filter(function (p) { return p.fase === 'elim'; }), grup = mias.filter(function (p) { return p.fase === 'grupo'; });
@@ -346,6 +403,7 @@
       (cu.formato === 'GRUPOS' ? '<span>·</span><span>Avanzan ' + cu.avanzan + ' por grupo · ' + (cu.modoReal === 'cross' ? 'Por llaves' : 'Mejor primero') + '</span>' + (cu.gruposCerrados ? '<span class="cq-chip ok">Grupos cerrados</span>' : '') : '') +
       '<span style="margin-left:auto;display:flex;gap:8px;">' + (puedeEditar() ? '<button class="btn" data-co="reemp">Reemplazar pareja</button>' : '') + (puedeEditar() && cu.gruposCerrados ? '<button class="btn" data-co="reabrir" data-id="' + cat.id + '">Reabrir grupos</button>' : '') +
       (api.esDueno() ? '<button class="btn btn-peligro" data-co="borrar" data-id="' + cat.id + '">Eliminar cuadro</button>' : '') + '</span></div>';
+    h += panelReglas(cat, cu);
     if (reemp && reemp.cat === cat.id) h += panelReemplazo(cat, cu);
     var fase = cu.formato === 'GRUPOS' ? (faseSel[cat.id] || 'grupos') : 'elim';
     if (cu.formato === 'GRUPOS') {
@@ -383,7 +441,7 @@
       '<div class="field"><label>Formato</label><select id="coFormato"><option value="GRUPOS"' + (grupos ? ' selected' : '') + '>Grupos y eliminatoria</option><option value="ELIMINACION"' + (!grupos ? ' selected' : '') + '>Eliminación directa</option></select></div>' +
       (grupos ? '<div class="field"><label>Cantidad de grupos</label>' + num('coGrupos', c.G, 1, 16) + '</div><div class="field"><label>Parejas por grupo</label>' + num('coPP', c.pp, 2, 12) + '</div><div class="field"><label>Avanzan por grupo</label>' + num('coAvanzan', c.avanzan, 1, 8) + '</div>' +
         '<div class="field"><label>Eliminatoria</label><select id="coModo"><option value="seeded"' + (c.modo === 'seeded' ? ' selected' : '') + '>Mejor primero</option><option value="cross"' + (c.modo === 'cross' ? ' selected' : '') + '>Por llaves (1.º contra 2.º del otro grupo)</option></select></div>' : '') +
-      '</div>' + (err ? '<div class="cq-chip am" style="align-self:flex-start;font-size:12px;padding:6px 10px;">' + esc(err) + '</div>' : '') + prev +
+      '</div><div class="cq-sec" style="margin:0">Formato de los partidos</div><div class="cq-grid">' + (grupos ? '<div class="cq-sec" style="grid-column:1/-1;margin:0;">Fase de grupos</div>' + selReglas('coRg', c.rg) : '') + '<div class="cq-sec" style="grid-column:1/-1;margin:0;">' + (grupos ? 'Fase eliminatoria' : 'Eliminación directa') + '</div>' + selReglas('coRe', c.re) + '</div>' + (err ? '<div class="cq-chip am" style="align-self:flex-start;font-size:12px;padding:6px 10px;">' + esc(err) + '</div>' : '') + prev +
       '<div><div class="cq-fila" style="justify-content:space-between;margin-bottom:8px;"><div class="cq-sec" style="margin:0">Parejas y orden de siembra (' + n + ')</div><span class="cq-fila"><button class="btn" data-co="sorteo">Sortear orden</button><button class="btn" data-co="porfecha">Orden de inscripción</button></span></div>' +
       '<div class="cq-lista" style="padding:0;">' + c.orden.map(function (id, k) {
         var out = !!c.excl[id], pos = out ? '–' : (regs.indexOf(id) + 1);
@@ -408,6 +466,7 @@
     if (f) { vals = {}; [].slice.call(f.querySelectorAll('input,select')).forEach(function (e) { vals[e.name] = e.value; }); }
     root.innerHTML = h;
     var nf = byId('coForm'); if (nf && vals) [].slice.call(nf.querySelectorAll('input,select')).forEach(function (e) { if (vals[e.name] != null && vals[e.name] !== '') e.value = vals[e.name]; });
+    if (nf) actualizarForm();
   }
 
   function click(e) {
@@ -432,6 +491,9 @@
       if (reemp.slot) { var sl = reemp.slot; api.confirmar({ titulo: 'Asignar pareja', texto: nombre(nv) + ' ocupa el lugar pendiente.', ok: 'Asignar' }, function () { asignarLado(cc, sl.id, sl.lado, nv); }); }
       else { var vj = reemp.viejo; api.confirmar({ titulo: esPend(vj) ? 'Asignar pareja' : 'Reemplazar pareja', texto: (esPend(vj) ? '' : nombre(vj) + ' sale y entra ') + nombre(nv) + (esPend(vj) ? ' ocupa el lugar pendiente.' : '. Los partidos, horarios y canchas se quedan igual.'), ok: 'Confirmar' }, function () { reemplazarPareja(cc, vj, nv, 'pareja'); }); }
     }
+    else if (a === 'reglas') { var cu0 = cuadroDe(catSel); editReglas = { grupo: reglasDe(cu0, 'grupo'), elim: reglasDe(cu0, 'elim') }; render(); }
+    else if (a === 'reglas-x') { editReglas = null; render(); }
+    else if (a === 'reglas-ok') { var nr = { grupo: editReglas.grupo, elim: editReglas.elim }; editReglas = null; escribir(catSel, mapaDe(catSel), {}, { reglas: nr }); }
     else if (a === 'crear') crearCuadro(cat);
     else if (a === 'sorteo') { var o = creando.orden.slice(); for (var i = o.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), x = o[i]; o[i] = o[j]; o[j] = x; } creando.orden = o; render(); }
     else if (a === 'porfecha') { creando.orden = elegibles(creando.cat).map(function (i) { return i.id; }); render(); }
@@ -444,11 +506,19 @@
     else if (a === 'borrar') api.confirmar({ titulo: 'Eliminar cuadro', texto: 'Se borran el cuadro y todos sus resultados. Esto no se puede deshacer.', ok: 'Eliminar', peligro: true }, function () { borrarCuadro(b.dataset.id); });
   }
   function entrada(e) {
+    if (e.target.closest && e.target.closest('#coForm')) { actualizarForm(); return; }
     if (e.target.id !== 'coRq' || !reemp) return;
     var pos = e.target.selectionStart; reemp.q = e.target.value; render();
     var n = byId('coRq'); if (n) { n.focus(); n.setSelectionRange(pos, pos); }
   }
   function cambio(e) {
+    if (e.target.closest && e.target.closest('#coForm')) { actualizarForm(); return; }
+    if (editReglas && /^coEd/.test(e.target.id)) {
+      var k = e.target.id, d = editReglas;
+      if (k === 'coEdGSets') d.grupo.mejorDe = +e.target.value; else if (k === 'coEdGDec') d.grupo.decisivo = e.target.value;
+      else if (k === 'coEdESets') d.elim.mejorDe = +e.target.value; else if (k === 'coEdEDec') d.elim.decisivo = e.target.value;
+      render(); return;
+    }
     var c = creando, id = e.target.id; if (!c) return;
     var n = regsForm().length, v = Math.max(+e.target.value || 0, 0);
     if (id === 'coFormato') c.formato = e.target.value;
@@ -456,6 +526,10 @@
     else if (id === 'coPP') { c.pp = Math.max(v, 2); c.G = Math.max(1, Math.ceil(n / c.pp)); }
     else if (id === 'coAvanzan') c.avanzan = v;
     else if (id === 'coModo') c.modo = e.target.value;
+    else if (id === 'coRgSets') { c.rg.mejorDe = +e.target.value; }
+    else if (id === 'coRgDec') c.rg.decisivo = e.target.value;
+    else if (id === 'coReSets') { c.re.mejorDe = +e.target.value; }
+    else if (id === 'coReDec') c.re.decisivo = e.target.value;
     else if (e.target.dataset.coIns) { c.excl[e.target.dataset.coIns] = !e.target.checked; var m = regsForm().length; c.G = Math.max(1, Math.min(c.G, Math.floor(m / 2))); c.pp = Math.ceil(m / c.G); }
     else return;
     render();
