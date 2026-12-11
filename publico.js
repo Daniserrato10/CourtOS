@@ -37,6 +37,12 @@
     CO.partidos().forEach(function (m) { docs['partidos/' + m.id] = limpio(CO.guardable(m)); });
     var t0 = info(), w0 = t0 && t0.data && t0.data.webPublica;
     if (w0) docs['config/web'] = limpio({ titulo: w0.titulo || null, descripcion: w0.descripcion || null, sede: w0.sede || null, ciudad: w0.ciudad || null, color: w0.color == null ? null : w0.color, portada: w0.portada || null });
+    var pl = t0 && t0.data && t0.data.pagoLinea;
+    if (pl && pl.activo && api.precioActual) {
+      var pr = {}, tf = api.tarifaActual();
+      cats.forEach(function (c) { var v = api.precioActual(c); if (v > 0) pr[c.id] = v; });
+      docs['config/pago'] = limpio({ activo: true, qr: pl.qr || null, datos: pl.datos || null, minimo: pl.minimo || 0, limite: pl.limite || null, tarifaId: tf.id, tarifaNombre: tf.nombre, precios: pr });
+    }
     if (prog) docs['config/prog'] = limpio({ canchas: prog.canchas || [], dias: prog.dias || [], duracion: prog.duracion, inicio: prog.inicio, fin: prog.fin, intervalo: prog.intervalo });
     return docs;
   }

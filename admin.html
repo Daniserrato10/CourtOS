@@ -2057,6 +2057,7 @@
         </div>
         <div class="actions">
           <button class="btn" id="btnAbrirCategorias" data-toggle-form="categorias" style="display:none;">Categorías</button>
+          <button class="btn" id="btnPagoLinea" style="display:none;">Inscripción en línea</button>
           <button class="btn" id="btnImportarIns" data-w="inscripciones">Importar Excel / CSV</button>
           <button class="btn btn-primary" data-w="inscripciones" data-toggle-form="inscripcion">+ Nueva Inscripción</button>
         </div>
@@ -2643,10 +2644,11 @@
 <script src="competencia.js"></script>
 <script src="programacion.js"></script>
 <script src="publico.js"></script>
+<script src="inscripcion-linea.js"></script>
 <script src="ranking.js"></script>
 <script>
   // VERSIÓN DE LA APP — súbela cada vez que cambie el código (se muestra abajo en el menú lateral).
-  var APP_VERSION = '1.21.0';
+  var APP_VERSION = '1.22.0';
   (function(){ var v = document.getElementById('appVersion'); if (v) v.textContent = 'CourtOS · v' + APP_VERSION; var tv = document.getElementById('tpVersion'); if (tv) tv.textContent = 'CourtOS · v' + APP_VERSION; var c = document.getElementById('cfgVersion'); if (c) c.textContent = 'CourtOS v' + APP_VERSION; })();
 (function(){
   'use strict';
@@ -6775,11 +6777,14 @@
   window.CourtOSAPI = {
     torneoRef: function(){ return torneoRef; }, categorias: function(){ return categorias; }, inscripciones: function(){ return inscripciones; }, jugadores: function(){ return jugadoresGlobal || []; },
     puedeVer: puedeVer, puedeEditar: puedeEditar, esDueno: esDueno, esc: esc, confirmar: confirmar,
-    torneo: function(){ return { id: torneoId, ownerUid: torneoOwnerUid, data: torneoData || {} }; }
+    torneo: function(){ return { id: torneoId, ownerUid: torneoOwnerUid, data: torneoData || {} }; },
+    cuentas: function(){ return cuentas; }, usuario: function(){ return currentUserEmail; }, sincronizarJugador: sincronizarJugador,
+    precioActual: function(cat){ return precioCategoria(cat, tarifaActivaId()); }, tarifaActual: function(){ var t = tarifaById(tarifaActivaId()); return { id: t.id, nombre: t.nombre }; }
   };
   if (window.Competencia) Competencia.conectar(window.CourtOSAPI);
   if (window.CompetenciaProgUI) CompetenciaProgUI.conectar(window.CourtOSAPI, window.Competencia);
   if (window.CompetenciaPublico) CompetenciaPublico.conectar(window.CourtOSAPI, window.Competencia, window.CompetenciaProgUI);
+  if (window.InscripcionLinea) InscripcionLinea.conectar(window.CourtOSAPI);
   if (window.CourtRanking) CourtRanking.conectar({ db: fsdb, esc: esc, confirmar: confirmar });
 
   function renderAll(){
@@ -6802,6 +6807,7 @@
     if (window.Competencia) Competencia.render();
     if (window.CompetenciaProgUI) CompetenciaProgUI.render();
     if (window.CompetenciaPublico) CompetenciaPublico.render();
+    if (window.InscripcionLinea) InscripcionLinea.render();
     aplicarPermisos();
   }
 
@@ -8644,6 +8650,7 @@
     if (window.Competencia) Competencia.iniciar();
     if (window.CompetenciaProgUI) CompetenciaProgUI.iniciar();
     if (window.CompetenciaPublico) CompetenciaPublico.iniciar();
+    if (window.InscripcionLinea) InscripcionLinea.iniciar();
     renderAll();
   }
 
@@ -8697,6 +8704,7 @@
     if (window.Competencia) Competencia.limpiar();
     if (window.CompetenciaProgUI) CompetenciaProgUI.limpiar();
     if (window.CompetenciaPublico) CompetenciaPublico.limpiar();
+    if (window.InscripcionLinea) InscripcionLinea.limpiar();
   }
 
   function teardownTorneoList(){

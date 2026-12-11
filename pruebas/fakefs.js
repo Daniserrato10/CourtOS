@@ -27,9 +27,12 @@ function crear() {
     r.ref = r;
     return r;
   }
-  function colec(p) {
-    return { _p: p, doc: id => docref(p, id || 'd' + (++seq)), add: d => { const r = docref(p, 'd' + (++seq)); return r.set(d).then(() => r); }, get: () => Promise.resolve(snap(p)),
-      onSnapshot: cb => { (ESC[p] = ESC[p] || []).push(cb); cb(snap(p)); return () => { ESC[p] = ESC[p].filter(x => x !== cb); }; } };
+  function colec(p, fil) {
+    fil = fil || [];
+    const vista = () => { const q = snap(p); q.docs = q.docs.filter(d => fil.every(([c, v]) => d.data()[c] === v)); return q; };
+    return { _p: p, doc: id => docref(p, id || 'd' + (++seq)), add: d => { const r = docref(p, 'd' + (++seq)); return r.set(d).then(() => r); }, get: () => Promise.resolve(vista()),
+      where: (c, op, v) => colec(p, fil.concat([[c, v]])),
+      onSnapshot: cb => { const f = () => cb(vista()); f.cb = cb; (ESC[p] = ESC[p] || []).push(f); f(); return () => { ESC[p] = ESC[p].filter(x => x !== f); }; } };
   }
   const fs = { collection: p => colec(p), batch: () => { const ops = [], tocados = [];
     const marca = r => tocados.push([r._p, r.id]);
