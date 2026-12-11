@@ -32,4 +32,9 @@ const js = `<script data-keep>var module={exports:{}};</script><script data-keep
 </script>`;
 a = a.replace(/<body[^>]*>/, m => m + css).replace('</body>', js + '</body>');
 fs.writeFileSync(path.join(__dirname, 'vista_ranking.html'), a);
+// vista del menú lateral dentro de un torneo
+let b = fs.readFileSync(path.join(root, 'admin.html'), 'utf8').replace(/<script(?![^>]*data-keep)/g, '<script type="text/plain"');
+const css2 = '<style>body>*:not(#appShell){display:none!important} #appShell{display:block!important} #appShell *{animation:none!important} .view[data-view=dashboard]{display:block!important}</style><script data-keep>document.addEventListener("DOMContentLoaded",function(){var n=document.querySelector(".navitem[data-view=cuadros]");if(n)n.classList.add("active");document.getElementById("brandName").textContent="Santander Open 2026";});</script>';
+b = b.replace(/<body[^>]*>/, m => m + css2);
+fs.writeFileSync(path.join(__dirname, 'vista_app.html'), b);
 console.log('ok');
