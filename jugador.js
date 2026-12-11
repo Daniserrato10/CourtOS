@@ -91,7 +91,8 @@
   // ---------- pantallas ----------
   function vistaInicio() {
     var g = ls('cj_torneos') || [];
-    return '<div class="inicio"><div><h1>Court OS</h1><p>Cuadros, horarios y resultados de tu torneo.</p></div>' +
+    return '<div class="inicio"><div><div class="logo">C</div><h1>Tu torneo,<br><span>en tu bolsillo.</span></h1><p>Partidos, cuadros y marcadores en vivo.</p></div>' +
+      instalar() +
       (S.error ? '<div class="aviso">' + esc(S.error) + '</div>' : '') +
       '<div><div class="sec" style="margin-top:0">Código del torneo</div><div class="campo"><input id="cod" maxlength="12" placeholder="Ej. K7M2QX4P" autocomplete="off" autocapitalize="characters"><button class="btn pri" data-j="abrir">Entrar</button></div></div>' +
       (g.length ? '<div><div class="sec" style="margin-top:0">Tus torneos</div><div class="lista-t">' + g.map(function (t) { return '<button data-j="abrir-g" data-c="' + esc(t.codigo) + '">' + esc(t.nombre) + '<span>' + esc(t.codigo) + '</span></button>'; }).join('') + '</div></div>' : '') + '</div>';
@@ -100,11 +101,28 @@
     var p = { mis: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>', cuadros: '<path d="M3 5h5v5H3zM3 14h5v5H3zM16 9.5h5v5h-5z"/><path d="M8 7.5h3v9H8M11 12h5"/>', horarios: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>', vivo: '<circle cx="12" cy="12" r="3"/><path d="M6 6a8 8 0 0 0 0 12M18 6a8 8 0 0 1 0 12"/>' }[n];
     return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' + p + '</svg>';
   }
+  function faltaTxt(m) {
+    if (!m.dia || !m.hora) return 'El organizador aún no lo programa';
+    var h = hoy();
+    if (m.dia === h) { var d = (+m.hora.slice(0, 2)) * 60 + (+m.hora.slice(3)) - ahoraMin(); if (d <= 0) return 'Hoy · ya te toca'; return 'Hoy · en ' + (d >= 60 ? Math.floor(d / 60) + ' h ' + (d % 60 ? d % 60 + ' min' : '') : d + ' min'); }
+    var dias = Math.round((new Date(m.dia + 'T12:00:00Z') - new Date(h + 'T12:00:00Z')) / 86400000);
+    return dias === 1 ? 'Mañana' : dias > 1 ? diaTxt(m.dia, true) : diaTxt(m.dia, true);
+  }
+  // Instalación: en Android usa el aviso del navegador; en iPhone explica cómo añadirla.
+  var avisoInst = null;
+  window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); avisoInst = e; render(); });
+  function instalada() { return (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true; }
+  function instalar() {
+    if (instalada() || ls('cj_noinst')) return '';
+    var ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
+    if (!avisoInst && !ios) return '';
+    return '<div class="instala"><span class="ic">C</span><span class="tx">Instala la app<small>' + (avisoInst ? 'Ábrela como una app, sin buscar el enlace' : 'Toca Compartir y luego "Añadir a pantalla de inicio"') + '</small></span>' + (avisoInst ? '<button class="btn pri" data-j="instalar">Instalar</button>' : '') + '<button class="x" data-j="noinst" aria-label="Cerrar">×</button></div>';
+  }
   function hayVivo() { return S.partidos.some(function (m) { return m.vivo && !decidido(m); }); }
   function vistaTorneo() {
     var t = S.torneo, tabs = [['mis', 'Mis partidos'], ['cuadros', 'Cuadros'], ['horarios', 'Horarios'], ['vivo', 'En vivo']];
     var cuerpo = !S.cargo.partidos || !S.cargo.parejas ? '<div class="vacio">Cargando…</div>' : S.tab === 'mis' ? vistaMis() : S.tab === 'cuadros' ? vistaCuadros() : S.tab === 'horarios' ? vistaHorarios() : vistaVivo();
-    return '<div class="top"><div style="flex:1;min-width:0"><h1>' + esc(t.nombre) + '</h1><small>Código ' + esc(S.codigo) + '</small></div><button data-j="salir">Mis torneos</button></div><div class="main">' + cuerpo + '</div>' +
+    return '<div class="top"><div class="fila"><span class="marca">Court OS</span><button data-j="salir">Mis torneos</button></div><h1>' + esc(t.nombre) + '</h1><small>' + (t.fechaInicio ? esc(diaTxt(t.fechaInicio, true)) + ' · ' : '') + 'Código ' + esc(S.codigo) + '</small></div>' + instalar() + '<div class="main">' + cuerpo + '</div>' +
       '<nav class="tabbar">' + tabs.map(function (x) { return '<button class="' + (S.tab === x[0] ? 'on' : '') + '" data-j="tab" data-t="' + x[0] + '">' + icono(x[0]) + x[1] + (x[0] === 'vivo' && hayVivo() ? '<i class="pto"></i>' : '') + '</button>'; }).join('') + '</nav>';
   }
 
@@ -127,7 +145,7 @@
     var prox = pend.filter(function (m) { return m.regA && m.regB && !esBye(m.regA) && !esBye(m.regB) && !esPend(m.regA) && !esPend(m.regB); })[0] || pend[0];
     if (prox) {
       var rival = esMia(prox.regA) ? lado(prox, 'B') : lado(prox, 'A');
-      h += '<div class="proximo"><small>Tu próximo partido</small><div class="cuando">' + (prox.dia && prox.hora ? esc(diaTxt(prox.dia, true)) + ' · ' + esc(hora12(prox.hora)) : 'Horario por definir') + '</div><div class="vs">vs ' + esc(rival) + '</div>' + (prox.canchaId ? '<span class="donde">' + esc(canchaNombre(prox.canchaId)) + '</span>' : '') + '</div>';
+      h += '<div class="proximo"><small>Tu próximo partido</small><div class="cuando">' + (prox.dia && prox.hora ? esc(hora12(prox.hora)) : 'Por definir') + '</div><div class="falta">' + esc(faltaTxt(prox)) + '</div><div class="vs"><i>VS</i>' + esc(rival) + '</div>' + (prox.canchaId ? '<span class="donde">' + esc(canchaNombre(prox.canchaId)) + '</span>' : '') + '</div>';
     }
     if (pend.length) h += '<div class="sec">Por jugar</div>' + pend.map(function (m) { return tarjeta(m, { cat: true }); }).join('');
     if (jug.length) h += '<div class="sec">Jugados</div>' + jug.reverse().map(function (m) { return tarjeta(m, { cat: true }); }).join('');
@@ -198,7 +216,9 @@
   }
   function click(e) {
     var b = e.target.closest('[data-j]'); if (!b) return; var a = b.dataset.j;
-    if (a === 'abrir') abrir(($('#cod') || {}).value);
+    if (a === 'instalar') { if (avisoInst) { avisoInst.prompt(); avisoInst = null; render(); } }
+    else if (a === 'noinst') { ls('cj_noinst', 1); render(); }
+    else if (a === 'abrir') abrir(($('#cod') || {}).value);
     else if (a === 'abrir-g') abrir(b.dataset.c);
     else if (a === 'salir') { cerrar(); S.estado = 'inicio'; S.error = ''; try { history.replaceState(null, '', location.pathname); } catch (x) {} render(); }
     else if (a === 'tab') { S.tab = b.dataset.t; window.scrollTo(0, 0); render(); }
