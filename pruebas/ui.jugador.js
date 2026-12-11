@@ -52,7 +52,7 @@ const leer = f => fs.readFileSync(path.join(root, f), 'utf8');
   t(JSON.stringify(F.DB[base + '/partidos']) !== antes, 'el resultado se copió a lo publicado');
 
   // ---- jugador ----
-  const jug = new JSDOM(leer('jugador.html').replace(/<script[^>]*src="https[^>]*><\/script>/g, '').replace(/<script src="[^"]*"><\/script>/g, ''), { runScripts: 'outside-only', pretendToBeVisual: true, url: 'https://ejemplo.github.io/CourtOS/jugador.html?t=' + cod });
+  const jug = new JSDOM(leer('index.html').replace(/<script[^>]*src="https[^>]*><\/script>/g, '').replace(/<script src="[^"]*"><\/script>/g, ''), { runScripts: 'outside-only', pretendToBeVisual: true, url: 'https://ejemplo.github.io/CourtOS/jugador.html?t=' + cod });
   const j = jug.window; j.firebase = F.firebase; j.eval(leer('competencia-motor.js')); j.eval(leer('jugador.js'));
   await esperar(300);
   const J = s => j.document.querySelector(s), JJ = s => [].slice.call(j.document.querySelectorAll(s)), jc = el => el.dispatchEvent(new j.MouseEvent('click', { bubbles: true }));

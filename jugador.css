@@ -1,12 +1,12 @@
 /* Web de jugadores de Court OS: estilo editorial claro. Blanco, tinta negra, un azul de acento y líneas finas. */
 :root {
   box-sizing: border-box;
-  --bg: #FFFFFF; --soft: #F4F6FB; --ink: #111111; --mut: #6F7380; --line: #E7E8EC; --line2: #E4E8F4;
-  --ac: #2B59FF; --acs: #EAF0FF; --live: #E4402B; --lives: #FFF0ED; --ok: #1E8E4F; --oks: #E8F6EE;
+  --bg: #FFFFFF; --soft: #F8F7F4; --ink: #191919; --mut: #787569; --line: #E9E8E3; --line2: #E1E6EE;
+  --ac: #2A5D95; --acs: #DCE9F9; --live: #C4554D; --lives: #FFE2DD; --ok: #2F7C31; --oks: #DBEDDB;
   --sab: env(safe-area-inset-bottom, 0px);
 }
 *, *::before, *::after { box-sizing: inherit; }
-html, body { margin: 0; background: var(--bg); color: var(--ink); font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; font-size: 15px; line-height: 1.4; -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; background: var(--bg); color: var(--ink); font-family: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif; font-size: 15px; line-height: 1.4; -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
 button { font: inherit; color: inherit; cursor: pointer; border: 0; background: none; }
 input { font: inherit; color: inherit; }
 h1, h2, h3, h4, p { margin: 0; }
@@ -243,7 +243,7 @@ h1, h2, h3, h4, p { margin: 0; }
 
 /* Portada */
 .yo-b.crear { background: var(--ink); color: #fff; border-color: var(--ink); padding: 8px 18px; }
-.hh { position: relative; overflow: hidden; background: linear-gradient(180deg, #F4F6FB 0%, #fff 100%); border-bottom: 1px solid var(--line); }
+.hh { position: relative; overflow: hidden; background: linear-gradient(180deg, #F8F7F4 0%, #fff 100%); border-bottom: 1px solid var(--line); }
 .hh-in { display: grid; gap: 30px; padding-top: 52px; padding-bottom: 54px; }
 @media (min-width: 900px) { .hh-in { grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); align-items: center; padding-top: 74px; padding-bottom: 80px; } }
 .hh .fch { color: var(--ac); font-weight: 800; letter-spacing: .14em; text-transform: uppercase; font-size: 13px; }
@@ -256,7 +256,7 @@ h1, h2, h3, h4, p { margin: 0; }
 .busca input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; font-size: 18px; font-weight: 600; padding: 12px 4px; }
 .fil { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 18px; }
 .fil .chip { padding: 9px 18px; }
-.hh-art { position: relative; aspect-ratio: 5 / 3.4; border-radius: 20px; background: linear-gradient(135deg, var(--ac), #7A4DFF); color: rgba(255,255,255,.55); overflow: hidden; box-shadow: 0 30px 60px -20px rgba(43,89,255,.5); transform: rotate(1.5deg); }
+.hh-art { position: relative; aspect-ratio: 5 / 3.4; border-radius: 20px; background: linear-gradient(135deg, #2A5D95, #1B3F66); color: rgba(255,255,255,.55); overflow: hidden; box-shadow: 0 30px 60px -20px rgba(42,93,149,.45); transform: rotate(1.5deg); }
 .hh-art .lin { position: absolute; inset: 0; width: 100%; height: 100%; }
 .bola { position: absolute; border-radius: 50%; background: #D8FF3D; box-shadow: inset -6px -6px 0 rgba(0,0,0,.12); }
 .b1 { width: 54px; height: 54px; right: 12%; top: 16%; animation: rebota 3.2s ease-in-out infinite; }
@@ -265,7 +265,7 @@ h1, h2, h3, h4, p { margin: 0; }
 .lin { color: inherit; }
 
 /* Destacado y tarjetas */
-.dest { position: relative; display: block; width: 100%; text-align: left; overflow: hidden; color: #fff; background: linear-gradient(120deg, #111 0%, #1d2540 60%, #2B59FF 140%); border-radius: 22px; padding: 34px 32px; margin: 36px 0 8px; min-height: 230px; transition: transform .15s; }
+.dest { position: relative; display: block; width: 100%; text-align: left; overflow: hidden; color: #fff; background: linear-gradient(120deg, #191919 0%, #1f3a5a 62%, #2A5D95 150%); border-radius: 22px; padding: 34px 32px; margin: 36px 0 8px; min-height: 230px; transition: transform .15s; }
 .dest:hover { transform: translateY(-3px); }
 .dest .lin { position: absolute; right: -30px; top: -10px; height: 130%; width: 62%; color: rgba(255,255,255,.14); }
 .dest .di { position: relative; display: block; max-width: 620px; }
@@ -303,3 +303,13 @@ h1, h2, h3, h4, p { margin: 0; }
 .mbtn .pri { flex: 1; }
 .tc2, .dest { padding: 0; }
 .dest { padding: 34px 32px; }
+
+/* Identidad compartida con Court OS */
+.wm { font-family: 'Unbounded', 'Plus Jakarta Sans', sans-serif; font-weight: 600; font-size: 20px; letter-spacing: -.03em; color: var(--ink); }
+.wm .os { color: var(--ac); font-weight: 300; letter-spacing: -.02em; }
+.marca { font-size: 20px; }
+.adm-b { border: 1px solid var(--line); border-radius: 99px; padding: 8px 16px; font-weight: 700; font-size: 14px; color: var(--ink); text-decoration: none; transition: border-color .15s; }
+.adm-b:hover { border-color: var(--ink); }
+.adm-b .c { display: none; }
+@media (max-width: 520px) { .adm-b .l { display: none; } .adm-b .c { display: inline; } .adm-b { padding: 8px 12px; } }
+.foot a { color: var(--ink); font-weight: 700; }

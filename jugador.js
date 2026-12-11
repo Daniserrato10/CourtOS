@@ -6,7 +6,7 @@
     apiKey: "AIzaSyBdKlceeV0RMyIajOlvvkKjKjsVBOtcF0I", authDomain: "courtos-e6762.firebaseapp.com", projectId: "courtos-e6762",
     storageBucket: "courtos-e6762.firebasestorage.app", messagingSenderId: "31452491361", appId: "1:31452491361:web:8196fcf96b1caed8cbc420"
   };
-  var TONOS = ['#2B59FF', '#111111', '#E4402B', '#7A4DFF', '#0F9D8A', '#D9861A', '#C2347A', '#4A5568'];
+  var TONOS = ['#2A5D95', '#191919', '#C4554D', '#2F7C31', '#9F6702', '#43413C', '#4F86C6', '#787569'];
   var db = null, app = null;
   var S = { codigo: '', torneo: null, estado: 'inicio', lista: null, q: '', f: '*', modal: false, perfil: ls('cj_perfil'), cats: [], parejas: {}, cuadros: {}, partidos: [], prog: null,
     nav: 'info', seg: 'vivo', sub: 'pos', catR: '', catP: '*', catI: '', dia: '', solo: false, yo: null, unsubs: [], cargo: {}, error: '' };
@@ -131,7 +131,7 @@
     }, function (e) { console.error('publico', e); S.lista = []; S.error = S.error || 'No se pudo cargar la lista de torneos.'; if (S.estado === 'inicio') render(); });
   }
   function fase(t) { var h = hoy(); if (t.fechaFin && t.fechaFin < h) return 2; if (t.fechaInicio && t.fechaInicio > h) return 1; return t.fechaInicio ? 0 : 1; }
-  var PALETAS = [['#2B59FF', '#7A4DFF'], ['#111111', '#3B4256'], ['#E4402B', '#FF8A5B'], ['#0F9D8A', '#2B59FF'], ['#7A4DFF', '#C2347A'], ['#D9861A', '#E4402B']];
+  var PALETAS = [['#2A5D95', '#4F86C6'], ['#191919', '#43413C'], ['#2F7C31', '#5DA05E'], ['#9F6702', '#E8A317'], ['#C4554D', '#E07B5F'], ['#2A5D95', '#191919']];
   function paleta(n) { var h = 0; for (var i = 0; i < n.length; i++) h = (h * 31 + n.charCodeAt(i)) >>> 0; return PALETAS[h % PALETAS.length]; }
   var LINEAS = '<svg class="lin" viewBox="0 0 200 120" preserveAspectRatio="xMidYMid slice" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="14" y="10" width="172" height="100" rx="3"/><path d="M100 10v100M14 60h172M44 10v100M156 10v100"/><circle cx="150" cy="34" r="9" fill="currentColor" stroke="none"/></svg>';
   function etq(t) { var f = fase(t); return '<span class="fb f' + f + '">' + (f === 0 ? '<i></i>' : '') + ['En curso', 'Próximo', 'Finalizado'][f] + '</span>'; }
@@ -159,13 +159,13 @@
   var LUPA = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>';
   function vistaEntrada() {
     var fil = [['*', 'Todos'], ['0', 'En curso'], ['1', 'Próximos'], ['2', 'Finalizados']];
-    return '<header class="site"><div class="wrap"><span class="marca"><span class="lg">C</span>Court OS</span><span class="sp"></span>' + botonPerfil() + '</div></header>' +
+    return '<header class="site"><div class="wrap"><span class="marca"><span class="wm">Court<span class="os">OS</span></span></span><span class="sp"></span>' + acciones() + '</div></header>' +
       '<section class="hh"><div class="wrap hh-in"><div class="hh-t"><div class="fch">Pádel</div><h1>Todos los torneos.<br><span>En vivo.</span></h1><p class="sub">Cuadros, horarios y marcadores de cada torneo.</p>' +
       '<label class="busca">' + LUPA + '<input id="tq" autocomplete="off" placeholder="Buscar torneo" value="' + esc(S.q || '') + '"></label>' +
       '<div class="fil">' + fil.map(function (x) { return '<button class="chip' + (S.f === x[0] ? ' on' : '') + '" data-j="ftor" data-c="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div></div>' +
       '<div class="hh-art" aria-hidden="true">' + LINEAS + '<span class="bola b1"></span><span class="bola b2"></span></div></div></section>' +
       '<main class="wrap" style="padding-bottom:60px">' + instalar() + (S.error ? '<div class="aviso">' + esc(S.error) + '</div>' : '') + '<div id="tl">' + listaT() + '</div></main>' +
-      '<footer class="foot"><div class="wrap"><span class="marca"><span class="lg">C</span>Court OS</span><span>Resultados de torneos de pádel</span></div></footer>';
+      '<footer class="foot"><div class="wrap"><span class="marca"><span class="wm">Court<span class="os">OS</span></span></span><span>Resultados de torneos de pádel · <a href="/admin">Administrar torneos</a></span></div></footer>';
   }
   function icono(n) {
     var p = { inicio: '<path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>', partidos: '<rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 8h8M8 12h8M8 16h5"/>', cuadros: '<path d="M3 5h5v5H3zM3 14h5v5H3zM16 9.5h5v5h-5z"/><path d="M8 7.5h3v9H8M11 12h5"/>', perfil: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>' }[n];
@@ -182,8 +182,8 @@
     else cuerpo = ({ info: vistaInfo, cuadros: vistaCuadros, prog: vistaProg, partidos: vistaPartidos, jugadores: vistaJugadores, perfil: vistaPerfil }[S.nav] || vistaInfo)();
     var tabs = [['info', 'Información'], ['cuadros', 'Cuadros'], ['prog', 'Programación'], ['partidos', 'Partidos'], ['jugadores', 'Jugadores'], ['perfil', 'Mi perfil']];
     var vivos = S.partidos.filter(enVivo).length;
-    return '<header class="site"><div class="wrap"><button class="marca" data-j="nav" data-n="torneos"><span class="lg">C</span>Court OS</button><span class="sp"></span>' +
-      botonPerfil() + '</div></header>' +
+    return '<header class="site"><div class="wrap"><button class="marca" data-j="nav" data-n="torneos"><span class="wm">Court<span class="os">OS</span></span></button><span class="sp"></span>' +
+      acciones() + '</div></header>' +
       '<section class="hero"><div class="wrap"><div class="fch">' + esc(fechasTxt(t)) + '</div><h1>' + esc(t.nombre) + '</h1>' +
       '<div class="hstats">' + stat(Object.keys(S.parejas).length, 'Parejas') + stat(S.cats.length, 'Categorías') + stat(reales.filter(decidido).length + '/' + reales.length, 'Partidos jugados') + (vivos ? stat(vivos, 'En vivo') : '') + '</div></div></section>' +
       '<nav class="tabs"><div class="wrap">' + tabs.map(function (x) { return '<button class="' + (S.nav === x[0] ? 'on' : '') + '" data-j="nav" data-n="' + x[0] + '">' + x[1] + (x[0] === 'partidos' && vivos ? '<i></i>' : '') + '</button>'; }).join('') + '</div></nav>' +
@@ -191,6 +191,7 @@
   }
   function cabecera(titulo) { return '<h2 class="vt">' + titulo + '</h2>'; }
 
+  function acciones() { return '<a class="adm-b" href="/admin"><span class="l">Administrar</span><span class="c">Admin</span></a>' + botonPerfil(); }
   function botonPerfil() {
     return S.perfil ? '<button class="yo-b" data-j="perfil-abrir"><span>' + esc(S.perfil.nombre.charAt(0).toUpperCase()) + '</span>' + esc(S.perfil.nombre.split(' ')[0]) + '</button>' : '<button class="yo-b crear" data-j="perfil-abrir">Crear perfil</button>';
   }

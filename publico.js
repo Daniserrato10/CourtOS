@@ -1,4 +1,4 @@
-// Publicación para jugadores: copia de solo lectura del torneo en publico/{código}, que lee la app de jugadores (jugador.html).
+// Publicación para jugadores: copia de solo lectura del torneo en publico/{código}, que lee la app de jugadores (la portada pública).
 // Solo el dueño publica. Se copian nombres, cuadros, partidos y horarios; nunca teléfonos, pagos ni notas.
 (function () {
   'use strict';
@@ -17,7 +17,7 @@
     for (var i = 0; i < 8; i++) c += abc[a[i] % abc.length];
     return c;
   }
-  function enlace(c) { return location.href.split('#')[0].split('?')[0].replace(/[^\/]*$/, '') + 'jugador.html?t=' + c; }
+  function enlace(c) { return location.origin + '/?t=' + c; }
 
   // ---------- lo que se publica ----------
   function limpio(o) { var r = {}; Object.keys(o).forEach(function (k) { if (o[k] !== undefined) r[k] = o[k]; }); return r; }
