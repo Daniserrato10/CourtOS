@@ -177,16 +177,24 @@
   }
 
   // ---------- pantalla ----------
+  function renderCfg() {
+    var w = byId('coWebCfg'); if (!w || !api) return;
+    if (!api.esDueno()) { w.innerHTML = ''; return; }
+    if (!w._pub) { w._pub = true; w.addEventListener('click', click); }
+    var t = info(), d = (t && t.data && t.data.webPublica) || {};
+    w.innerHTML = '<div class="cfg-sec">Web de jugadores</div><div class="card cfg-card" style="flex-direction:row;align-items:center;gap:16px;flex-wrap:wrap;padding:16px 22px !important;"><div style="flex:1;min-width:200px;"><div class="cfg-titulo" style="font-size:15px;">' + api.esc(d.titulo || (t && t.data && t.data.nombre) || 'Torneo') + '</div><div class="cfg-sub">Nombre, foto, descripción y color que ven los jugadores.</div></div><button class="btn" data-pub="web">Personalizar web</button></div>';
+  }
   function render() {
+    renderCfg();
     var el = byId('coPub'); if (!el || !api) return;
     if (!api.esDueno()) { el.innerHTML = ''; return; }
     var c = codigo(), esc = api.esc;
     if (!c) {
-      el.innerHTML = '<div class="cq-resumen" style="justify-content:space-between;background:#fff;border:1px solid var(--border);border-radius:12px;padding:12px 16px;"><span><b>App de jugadores</b> · Publica cuadros, horarios y resultados para que los jugadores los vean en su celular.</span><span style="display:flex;gap:8px;"><button class="btn" data-pub="web">Personalizar web</button><button class="btn btn-primary" data-pub="publicar">Publicar</button></span></div>';
+      el.innerHTML = '<div class="cq-resumen" style="justify-content:space-between;background:#fff;border:1px solid var(--border);border-radius:12px;padding:12px 16px;"><span><b>App de jugadores</b> · Publica cuadros, horarios y resultados para que los jugadores los vean en su celular.</span><button class="btn btn-primary" data-pub="publicar">Publicar</button></div>';
       return;
     }
     el.innerHTML = '<div class="cq-resumen" style="background:#fff;border:1px solid var(--border);border-radius:12px;padding:12px 16px;gap:12px;"><span><b>Publicado para jugadores</b> · Código <b style="letter-spacing:.08em">' + esc(c) + '</b></span>' +
-      '<span style="margin-left:auto;display:flex;gap:8px;flex-wrap:wrap;"><button class="btn" data-pub="web">Personalizar web</button><button class="btn" data-pub="copiar">Copiar enlace</button><a class="btn" href="' + esc(enlace(c)) + '" target="_blank" rel="noopener">Abrir</a><button class="btn btn-peligro" data-pub="quitar">Dejar de publicar</button></span>' +
+      '<span style="margin-left:auto;display:flex;gap:8px;flex-wrap:wrap;"><button class="btn" data-pub="copiar">Copiar enlace</button><a class="btn" href="' + esc(enlace(c)) + '" target="_blank" rel="noopener">Abrir</a><button class="btn btn-peligro" data-pub="quitar">Dejar de publicar</button></span>' +
       (mensaje ? '<span class="cq-chip' + (/^No se/.test(mensaje) ? ' am' : ' ok') + '" style="flex-basis:100%;word-break:break-all;">' + esc(mensaje) + '</span>' : '') + '</div>';
   }
   function click(e) {
