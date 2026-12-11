@@ -51,20 +51,20 @@
     var quitadas = c.canchas.slice(n).map(function (x) { return x.id; });
     if (partidos().some(function (m) { return quitadas.indexOf(m.canchaId) >= 0; })) { alert('Hay partidos programados en las canchas que quieres quitar. Muévelos antes.'); return; }
     var d = { canchas: canchas, duracion: Math.max(15, +g('pgDur') || 60), intervalo: +g('pgInt') || 30, descanso: Math.max(0, +g('pgDes') || 0), inicio: g('pgIni') || '08:00', fin: g('pgFin') || '21:00', dias: c.dias };
-    col().doc('config').set(d).catch(function (e) { console.error(e); alert('No se pudo guardar.'); });
+    col().doc('config').set(d).catch(function (e) { console.error(e); alert('No se pudo guardar. (' + (e && e.code || e) + ')'); });
   }
   function agregarDia() {
-    var v = byId('pgNuevoDia').value; if (!v) return; var c = conf(); if (c.dias.indexOf(v) >= 0) return;
-    col().doc('config').set(Object.assign(c, { dias: c.dias.concat(v).sort() })).catch(function (e) { console.error(e); });
+    var v = byId('pgNuevoDia').value; if (!v) { alert('Elige primero la fecha.'); return; } var c = conf(); if (c.dias.indexOf(v) >= 0) return;
+    col().doc('config').set(Object.assign(c, { dias: c.dias.concat(v).sort() })).catch(function (e) { console.error(e); alert('No se pudo guardar. (' + (e && e.code || e) + ')'); });
   }
   function quitarDia(dia) {
     if (partidos().some(function (m) { return m.dia === dia && m.canchaId; })) { alert('Ese día tiene partidos programados. Muévelos antes.'); return; }
-    var c = conf(); col().doc('config').set(Object.assign(c, { dias: c.dias.filter(function (x) { return x !== dia; }) }));
+    var c = conf(); col().doc('config').set(Object.assign(c, { dias: c.dias.filter(function (x) { return x !== dia; }) })).catch(function (e) { alert('No se pudo guardar. (' + (e && e.code || e) + ')'); });
   }
   function programar(id, canchaId, dia, hora) {
     var m = partidos().filter(function (x) { return x.id === id; })[0]; if (!m) return;
     var err = P.validar(ctx(), m, canchaId, dia, hora); if (err) { alert(err); return; }
-    api.torneoRef().collection('partidos').doc(id).update({ canchaId: canchaId, dia: dia, hora: hora, auto: false }).catch(function (e) { console.error(e); alert('No se pudo guardar.'); });
+    api.torneoRef().collection('partidos').doc(id).update({ canchaId: canchaId, dia: dia, hora: hora, auto: false }).catch(function (e) { console.error(e); alert('No se pudo guardar. (' + (e && e.code || e) + ')'); });
     sel = null;
   }
   function desprogramar(id) { api.torneoRef().collection('partidos').doc(id).update({ canchaId: null, dia: null, hora: null, auto: false }); }
@@ -76,7 +76,7 @@
     if (!r.colocados.length) { alert(r.sinLugar.length ? 'No hay lugar disponible con las canchas, días y restricciones actuales.' : 'No hay partidos por programar.'); return; }
     var b = fire().batch(), ref = api.torneoRef();
     r.colocados.forEach(function (x) { b.update(ref.collection('partidos').doc(x.id), { canchaId: x.canchaId, dia: x.dia, hora: x.hora, auto: true }); });
-    b.commit().then(function () { if (r.sinLugar.length) setTimeout(function () { alert(r.colocados.length + ' partidos programados · ' + r.sinLugar.length + ' sin lugar.'); }, 50); }).catch(function (e) { console.error(e); alert('No se pudo guardar.'); });
+    b.commit().then(function () { if (r.sinLugar.length) setTimeout(function () { alert(r.colocados.length + ' partidos programados · ' + r.sinLugar.length + ' sin lugar.'); }, 50); }).catch(function (e) { console.error(e); alert('No se pudo guardar. (' + (e && e.code || e) + ')'); });
   }
   function deshacerAuto() {
     var lista = partidos().filter(function (m) { return m.auto && m.canchaId && !M.decidido(m) && (!filtro || m.categoriaId === filtro); });
@@ -100,7 +100,7 @@
     for (var i = 0; i < filas.length; i++) if (filas[i].desde && filas[i].hasta && filas[i].desde >= filas[i].hasta) { alert('En cada restricción, "desde" debe ser antes que "hasta".'); return; }
     var b = fire().batch();
     filas.forEach(function (f) { b.set(col().doc(), { tipo: 'bloqueo', persona: bl.persona.key, nombre: bl.persona.nombre, dia: f.dia, desde: f.desde, hasta: f.hasta }); });
-    b.commit().then(function () { bl = { persona: null, consulta: '', filas: [{}] }; abrirDisp = true; render(); }).catch(function (e) { console.error(e); alert('No se pudo guardar.'); });
+    b.commit().then(function () { bl = { persona: null, consulta: '', filas: [{}] }; abrirDisp = true; render(); }).catch(function (e) { console.error(e); alert('No se pudo guardar. (' + (e && e.code || e) + ')'); });
   }
   function textoBloqueo(b) {
     var rango = b.desde && b.hasta ? b.desde + ' a ' + b.hasta : b.hasta ? 'antes de las ' + b.hasta : b.desde ? 'desde las ' + b.desde : 'todo el día';

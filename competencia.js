@@ -30,7 +30,7 @@
     var b = firebase.firestore().batch(), ref = api.torneoRef();
     Object.keys(cambios).forEach(function (id) { b.set(ref.collection('partidos').doc(id), guardable(mapa[id])); });
     if (extraCuadro) b.update(ref.collection('cuadros').doc(catId), extraCuadro);
-    return b.commit().catch(function (e) { console.error(e); alert('No se pudo guardar. Revisa tu conexión e inténtalo de nuevo.'); });
+    return b.commit().catch(function (e) { console.error(e); alert('No se pudo guardar. (' + (e && e.code || e) + ')'); });
   }
 
   // ---------- nombres ----------
