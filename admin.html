@@ -457,6 +457,10 @@
   .tab-btn.active { background: #fff; color: var(--ink); font-weight: 600; box-shadow: 0 1px 2px rgba(24,24,15,0.08); }
 
   /* Viabilidad de canchas */
+  .viab-wrap { margin-top: 18px; padding: 0 !important; } .viab-wrap > summary { list-style: none; cursor: pointer; padding: 16px 20px; display: flex; align-items: center; justify-content: space-between; gap: 12px; } .viab-wrap > summary::-webkit-details-marker { display: none; }
+  .viab-wrap > summary span { display: flex; flex-direction: column; gap: 2px; } .viab-wrap > summary b { font-size: 15px; } .viab-wrap > summary small { color: var(--gray-500); font-size: 13px; }
+  .viab-wrap > summary::after { content: "›"; font-size: 22px; color: var(--gray-500); transition: transform .2s; } .viab-wrap[open] > summary::after { transform: rotate(90deg); } .viab-wrap[open] > summary { border-bottom: 1px solid var(--border); }
+  .viab-body { padding: 18px 20px 20px; display: flex; flex-direction: column; gap: 18px; } .viab-body .card { box-shadow: none; }
   .viab-top { display: grid; grid-template-columns: 400px minmax(0, 1fr); gap: 18px; align-items: stretch; }
   .viab-disp { padding: 20px; display: flex; flex-direction: column; gap: 12px; }
   .viab-sec { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--gray-500); }
@@ -1177,7 +1181,7 @@
     .viab-disp:not(.abierta) > :not(.viab-sec):not(.viab-sum) { display: none; }
     .viab-disp.abierta .viab-sum { display: none; }
     .viab-sum { font-size: 12.5px; color: var(--gray-500); margin-top: -4px; }
-    .view[data-view="viabilidad"] .viab-tabla { border: 0; background: none; box-shadow: none; overflow: visible; }
+    .view[data-view="programacion"] .viab-tabla { border: 0; background: none; box-shadow: none; overflow: visible; }
     .viab-tabla table.datatable, .viab-tabla tbody { display: block; min-width: 0; width: 100%; }
     .viab-tabla thead { display: none; }
     #v_catBody tr:not(.empty-row) { display: grid; grid-template-columns: 1fr auto; gap: 8px 10px; align-items: center; padding: 12px 2px; border-bottom: 1px solid var(--border); }
@@ -1900,6 +1904,10 @@
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="5" rx="1.5"/><rect x="13" y="10" width="8" height="11" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/></svg>
           Resumen
         </button>
+        <button class="navitem" data-view="notas">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M9 3h6l4 4v13a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Z"/><path d="M9 12h6M9 16h4"/></svg>
+          Notas
+        </button>
 
         <div class="navgroup-label">Participantes</div>
         <button class="navitem" data-view="inscripciones">
@@ -1933,16 +1941,6 @@
         <button class="navitem" data-view="reportes">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4M9 12h6M9 16h6"/></svg>
           Reportes
-        </button>
-
-        <div class="navgroup-label">Planeación</div>
-        <button class="navitem" data-view="viabilidad">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="5" y="2.5" width="14" height="19" rx="2"/><path d="M8.5 7h7M8.5 11h2M13 11h2.5M8.5 15h2M13 15h2.5"/></svg>
-          Viabilidad de Canchas
-        </button>
-        <button class="navitem" data-view="notas">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M9 3h6l4 4v13a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Z"/><path d="M9 12h6M9 16h4"/></svg>
-          Notas
         </button>
 
       </nav>
@@ -2011,7 +2009,37 @@
 
     <!-- CUADROS -->
     <section class="view" data-view="cuadros"><div id="coPub" style="margin-bottom:14px"></div><div id="coCuadros"></div></section>
-    <section class="view" data-view="programacion"><div id="coProg"></div></section>
+    <section class="view" data-view="programacion"><div id="coProg"></div>
+      <details class="card viab-wrap" id="viabWrap">
+        <summary><span><b>Viabilidad de canchas</b><small>¿Alcanzan las canchas y el tiempo para jugar todos los partidos?</small></span></summary>
+        <div class="viab-body">
+<div class="viab-top">
+        <div class="card viab-disp">
+          <div class="viab-sec" id="v_dispTog">Disponibilidad</div>
+          <div class="viab-sum mob-only" id="v_dispSum"></div>
+          <div class="formgrid" style="grid-template-columns:1fr 1fr;">
+            <div class="field"><label>Canchas disponibles</label><input id="v_canchas" type="number" value="3"></div>
+            <div class="field"><label>Min. por partido</label><input id="v_duracion" type="number" value="75"></div>
+          </div>
+          <div class="field"><label>Días que se juega</label><div class="viab-chips" id="v_diasChips"></div></div>
+          <div id="v_diasSemana" style="display:flex;flex-direction:column;gap:8px;"></div>
+          <div class="muted" style="font-size:12px;" id="v_horasResumen"></div>
+        </div>
+        <div class="viab-res">
+          <div class="banner" id="v_banner"></div>
+          <div class="kpi-grid viab-kpis" id="v_kpis"></div>
+        </div>
+      </div>
+
+      <div class="card table-wrap viab-tabla">
+        <table class="datatable">
+          <thead><tr><th style="width:24%">Categoría</th><th id="vThUnidad" style="text-align:center;width:16%">Parejas</th><th style="width:30%">Formato</th><th style="text-align:right;width:15%">Partidos</th><th style="text-align:right;width:15%">Horas</th></tr></thead>
+          <tbody id="v_catBody"></tbody>
+        </table>
+      </div>
+        </div>
+      </details>
+    </section>
 
     <!-- INSCRIPCIONES -->
     <section class="view" data-view="inscripciones">
@@ -2455,39 +2483,7 @@
     </section>
 
     <!-- VIABILIDAD -->
-    <section class="view" data-view="viabilidad">
-      <div class="page-head">
-        <div>
-          <div class="page-title">Viabilidad de canchas</div>
-          <div class="page-sub">¿Alcanzan las canchas y el tiempo para jugar todos los partidos?</div>
-        </div>
-      </div>
 
-      <div class="viab-top">
-        <div class="card viab-disp">
-          <div class="viab-sec" id="v_dispTog">Disponibilidad</div>
-          <div class="viab-sum mob-only" id="v_dispSum"></div>
-          <div class="formgrid" style="grid-template-columns:1fr 1fr;">
-            <div class="field"><label>Canchas disponibles</label><input id="v_canchas" type="number" value="3"></div>
-            <div class="field"><label>Min. por partido</label><input id="v_duracion" type="number" value="75"></div>
-          </div>
-          <div class="field"><label>Días que se juega</label><div class="viab-chips" id="v_diasChips"></div></div>
-          <div id="v_diasSemana" style="display:flex;flex-direction:column;gap:8px;"></div>
-          <div class="muted" style="font-size:12px;" id="v_horasResumen"></div>
-        </div>
-        <div class="viab-res">
-          <div class="banner" id="v_banner"></div>
-          <div class="kpi-grid viab-kpis" id="v_kpis"></div>
-        </div>
-      </div>
-
-      <div class="card table-wrap viab-tabla">
-        <table class="datatable">
-          <thead><tr><th style="width:24%">Categoría</th><th id="vThUnidad" style="text-align:center;width:16%">Parejas</th><th style="width:30%">Formato</th><th style="text-align:right;width:15%">Partidos</th><th style="text-align:right;width:15%">Horas</th></tr></thead>
-          <tbody id="v_catBody"></tbody>
-        </table>
-      </div>
-    </section>
 
     <!-- JUGADORES (nivel de cuenta — persiste entre torneos) -->
     <section class="view" data-view="jugadores">
@@ -2644,7 +2640,7 @@
 <script src="ranking.js"></script>
 <script>
   // VERSIÓN DE LA APP — súbela cada vez que cambie el código (se muestra abajo en el menú lateral).
-  var APP_VERSION = '1.16.1';
+  var APP_VERSION = '1.17.0';
   (function(){ var v = document.getElementById('appVersion'); if (v) v.textContent = 'CourtOS · v' + APP_VERSION; var tv = document.getElementById('tpVersion'); if (tv) tv.textContent = 'CourtOS · v' + APP_VERSION; var c = document.getElementById('cfgVersion'); if (c) c.textContent = 'CourtOS v' + APP_VERSION; })();
 (function(){
   'use strict';
