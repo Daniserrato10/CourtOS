@@ -28,7 +28,7 @@ function crear() {
     return r;
   }
   function colec(p) {
-    return { _p: p, doc: id => docref(p, id || 'd' + (++seq)), get: () => Promise.resolve(snap(p)),
+    return { _p: p, doc: id => docref(p, id || 'd' + (++seq)), add: d => { const r = docref(p, 'd' + (++seq)); return r.set(d).then(() => r); }, get: () => Promise.resolve(snap(p)),
       onSnapshot: cb => { (ESC[p] = ESC[p] || []).push(cb); cb(snap(p)); return () => { ESC[p] = ESC[p].filter(x => x !== cb); }; } };
   }
   const fs = { collection: p => colec(p), batch: () => { const ops = [], tocados = [];
