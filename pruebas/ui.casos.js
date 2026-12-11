@@ -28,6 +28,21 @@ t($$('.cq-gv').length === 2 && $$('.cq-fases .tab-btn').length === 2, 'se ven lo
 click($$('[data-co=fase]')[1]); t($$('.cq-ronda').length >= 2 && $$('.cq-gv').length === 0, 'pestaña eliminatoria');
 click($$('[data-co=fase]')[0]); t($$('.cq-gv').length === 2, 'vuelve a grupos');
 
+// Reemplazar una pareja por otra: conserva horario y cancha, cambia solo la pareja
+{
+  const viejo = cu.grupos[0].regs[0];
+  const [idm, mm] = Object.entries(DB.partidos).find(([, m]) => m.fase === 'grupo' && (m.regA === viejo || m.regB === viejo));
+  { const bt = w.firebase.firestore().batch(); bt.update({ _c: 'partidos', id: idm }, { canchaId: 'k1', dia: '2026-12-12', hora: '10:00' }); bt.commit(); }
+  click($(`[data-co=reemp][data-reg="${viejo}"]`)); t($('#coRq'), 'abre el reemplazo');
+  const cands = $$('[data-co=reemp-nuevo]'); t(cands.length === 1 && cands[0].dataset.reg === 'i9', 'solo ofrece la pareja que no está en el cuadro');
+  click(cands[0]);
+  const m2 = DB.partidos[idm];
+  t(m2.regA !== viejo && m2.regB !== viejo && (m2.regA === 'i9' || m2.regB === 'i9'), 'la pareja nueva ocupa el lugar');
+  t(m2.canchaId === 'k1' && m2.dia === '2026-12-12' && m2.hora === '10:00', 'el horario se conserva');
+  t(!JSON.stringify(Object.values(DB.partidos)).includes('"' + viejo + '"'), 'la pareja vieja ya no aparece en ningún partido');
+  t(Object.values(DB.cuadros)[0].grupos.every(g => !g.regs.includes(viejo)), 'tabla del grupo actualizada');
+  { const bt = w.firebase.firestore().batch(); bt.update({ _c: 'partidos', id: idm }, { canchaId: null, dia: null, hora: null }); bt.commit(); }
+}
 let guardados = 0;
 for (let k = 0; k < 16; k++) {
   const b = $$('[data-co=res]').filter(x => /Cargar/.test(x.textContent))[0]; if (!b) break; click(b); const f = $('#coForm');

@@ -3,7 +3,7 @@
 (function () {
   'use strict';
   var M = window.CompetenciaMotor, api = null;
-  var cuadros = [], partidos = [], unsubs = [], catSel = '', faseSel = {}, abierto = null, creando = null;
+  var cuadros = [], partidos = [], unsubs = [], catSel = '', faseSel = {}, reemp = null, abierto = null, creando = null;
 
   function esc(s) { return api.esc(s); }
   function byId(x) { return document.getElementById(x); }
@@ -18,7 +18,7 @@
     unsubs.push(ref.collection('cuadros').onSnapshot(function (s) { cuadros = s.docs.map(function (d) { var o = d.data(); o.id = d.id; return o; }); render(); }, function (e) { console.error('cuadros', e); }));
     unsubs.push(ref.collection('partidos').onSnapshot(function (s) { partidos = s.docs.map(leer); render(); }, function (e) { console.error('partidos', e); }));
   }
-  function limpiar() { creando = null; unsubs.forEach(function (u) { try { u(); } catch (e) {} }); unsubs = []; cuadros = []; partidos = []; abierto = null; }
+  function limpiar() { creando = null; reemp = null; unsubs.forEach(function (u) { try { u(); } catch (e) {} }); unsubs = []; cuadros = []; partidos = []; abierto = null; }
   function leer(d) { var o = d.data(); o.id = d.id; o.sets = (o.sets || []).map(function (s) { return [s.a, s.b]; }); return o; }
   function guardable(m) {
     var o = {}; Object.keys(m).forEach(function (k) { if (k !== 'id' && k !== 'key' && m[k] !== undefined) o[k] = m[k]; });
@@ -133,6 +133,44 @@
   }
   function cuadroDe(catId) { return cuadros.filter(function (c) { return c.id === catId; })[0]; }
 
+  // ---------- reemplazar una pareja por otra (el horario y los cruces se quedan) ----------
+  function norm(x) { return String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim(); }
+  function enCuadro(catId) {
+    var cu = cuadroDe(catId), set = {};
+    (cu ? cu.grupos : []).forEach(function (g) { g.regs.forEach(function (id) { set[id] = true; }); });
+    partidos.filter(function (p) { return p.categoriaId === catId; }).forEach(function (p) { if (p.regA) set[p.regA] = true; if (p.regB) set[p.regB] = true; });
+    return set;
+  }
+  function jugoAlgo(catId, regId) {
+    return partidos.some(function (p) { return p.categoriaId === catId && (p.regA === regId || p.regB === regId) && M.decidido(p); });
+  }
+  function reemplazarPareja(catId, viejo, nuevo) {
+    var cu = cuadroDe(catId), mapa = mapaDe(catId), cambios = {};
+    Object.keys(mapa).forEach(function (id) {
+      var m = mapa[id];
+      if (m.regA === viejo) { m.regA = nuevo; cambios[id] = true; }
+      if (m.regB === viejo) { m.regB = nuevo; cambios[id] = true; }
+    });
+    var grupos = (cu.grupos || []).map(function (g) { return { label: g.label, regs: g.regs.map(function (id) { return id === viejo ? nuevo : id; }) }; });
+    var ret = JSON.parse(JSON.stringify(cu.retirados || {})); delete ret[viejo];
+    reemp = null;
+    escribir(catId, mapa, cambios, { grupos: grupos, retirados: ret });
+  }
+  function panelReemplazo(cat, cu) {
+    var q = norm(reemp.q), h = '<div class="cq-panel" style="margin-bottom:18px;"><div class="cq-fila" style="justify-content:space-between;"><div class="panel-title">Reemplazar pareja</div><button class="btn" data-co="reemp-x">Cancelar</button></div>';
+    if (!reemp.viejo) {
+      var dentro = enCuadro(cat.id), lista = Object.keys(dentro).filter(function (id) { return !jugoAlgo(cat.id, id) && (!q || norm(nombre(id)).indexOf(q) >= 0); }).slice(0, 8);
+      h += '<div class="field"><label>Pareja que sale</label><input id="coRq" autocomplete="off" placeholder="Escribe el nombre o apellido" value="' + esc(reemp.q) + '"></div><div class="cq-lista" style="padding:0;">' +
+        lista.map(function (id) { return '<button class="btn" style="justify-content:flex-start;" data-co="reemp-viejo" data-reg="' + id + '">' + esc(nombre(id)) + '</button>'; }).join('') + (lista.length ? '' : '<div class="cq-vacio" style="padding:12px;">Sin parejas disponibles. Las que ya jugaron no se pueden reemplazar.</div>') + '</div>';
+    } else {
+      var dentro2 = enCuadro(cat.id), cand = api.inscripciones().filter(function (i) { return i.categoriaId === cat.id && i.estadoIns !== 'CANCELADA' && !dentro2[i.id] && (!q || norm(nombre(i.id)).indexOf(q) >= 0); }).slice(0, 8);
+      h += '<div class="cq-resumen" style="margin:0;"><span>Sale: <b>' + esc(nombre(reemp.viejo)) + '</b></span><button class="logout-btn" data-co="reemp-cambiar">Cambiar</button></div>' +
+        '<div class="field"><label>Pareja que entra</label><input id="coRq" autocomplete="off" placeholder="Escribe el nombre o apellido" value="' + esc(reemp.q) + '"></div><div class="cq-lista" style="padding:0;">' +
+        cand.map(function (i) { return '<button class="btn" style="justify-content:flex-start;" data-co="reemp-nuevo" data-reg="' + i.id + '">' + esc(nombre(i.id)) + '</button>'; }).join('') + (cand.length ? '' : '<div class="cq-vacio" style="padding:12px;">No hay otras parejas inscritas en esta categoría.</div>') + '</div>';
+    }
+    return h + '</div>';
+  }
+
   // ---------- pantalla ----------
   function tarjeta(m, cu) {
     var dec = M.decidido(m), bye = m.estado === 'BYE', listo = !!m.regA && !!m.regB;
@@ -165,8 +203,9 @@
     var ret = cu.retirados || {};
     var h = '<div class="cq-resumen"><b>' + (cu.formato === 'GRUPOS' ? 'Grupos y eliminatoria' : 'Eliminación directa') + '</b><span>·</span><span>' + jugados + ' de ' + mias.length + ' partidos</span>' +
       (cu.formato === 'GRUPOS' ? '<span>·</span><span>Avanzan ' + cu.avanzan + ' por grupo · ' + (cu.modoReal === 'cross' ? 'Por llaves' : 'Mejor primero') + '</span>' + (cu.gruposCerrados ? '<span class="cq-chip ok">Grupos cerrados</span>' : '') : '') +
-      '<span style="margin-left:auto;display:flex;gap:8px;">' + (puedeEditar() && cu.gruposCerrados ? '<button class="btn" data-co="reabrir" data-id="' + cat.id + '">Reabrir grupos</button>' : '') +
+      '<span style="margin-left:auto;display:flex;gap:8px;">' + (puedeEditar() ? '<button class="btn" data-co="reemp">Reemplazar pareja</button>' : '') + (puedeEditar() && cu.gruposCerrados ? '<button class="btn" data-co="reabrir" data-id="' + cat.id + '">Reabrir grupos</button>' : '') +
       (api.esDueno() ? '<button class="btn btn-peligro" data-co="borrar" data-id="' + cat.id + '">Eliminar cuadro</button>' : '') + '</span></div>';
+    if (reemp && reemp.cat === cat.id) h += panelReemplazo(cat, cu);
     var fase = cu.formato === 'GRUPOS' ? (faseSel[cat.id] || 'grupos') : 'elim';
     if (cu.formato === 'GRUPOS') {
       h += '<div class="tabs cq-fases"><button class="tab-btn' + (fase === 'grupos' ? ' active' : '') + '" data-co="fase" data-f="grupos">Fase de grupos</button><button class="tab-btn' + (fase === 'elim' ? ' active' : '') + '" data-co="fase" data-f="elim">Fase eliminatoria' + (cu.gruposCerrados ? '' : ' <span class="cq-chip">Pendiente</span>') + '</button></div>';
@@ -178,7 +217,7 @@
         return '<div class="cq-gv"><div class="cq-gv-cab"><h3>Grupo ' + g.label + '</h3><span>' + jug + ' de ' + tot + ' partidos</span></div><div class="cq-gv-cuerpo"><div class="cq-gv-tabla"><table class="cq-tabla"><thead><tr><th>#</th><th>Pareja</th><th>PJ</th><th>G</th><th>P</th><th>Sets</th><th></th></tr></thead><tbody>' +
           tabla.map(function (f) {
             return '<tr class="' + (f.posicion <= cu.avanzan ? 'cla' : '') + (ret[f.id] ? ' ret' : '') + '"><td>' + f.posicion + '</td><td>' + esc(nombre(f.id)) + (f.empate && f.posicion <= cu.avanzan ? ' <span class="cq-chip am">empate</span>' : '') + '</td><td>' + f.pj + '</td><td>' + f.g + '</td><td>' + f.p + '</td><td>' + f.setsF + '-' + f.setsC + '</td><td>' +
-              (puedeEditar() && !ret[f.id] ? '<button class="logout-btn" data-co="retirar" data-cat="' + cat.id + '" data-reg="' + f.id + '" title="Retirar pareja">Retirar</button>' : '') + '</td></tr>';
+              (puedeEditar() && !ret[f.id] && !jugoAlgo(cat.id, f.id) ? '<button class="logout-btn" data-co="reemp" data-reg="' + f.id + '" title="Reemplazar pareja">Reemplazar</button> ' : '') + (puedeEditar() && !ret[f.id] ? '<button class="logout-btn" data-co="retirar" data-cat="' + cat.id + '" data-reg="' + f.id + '" title="Retirar pareja">Retirar</button>' : '') + '</td></tr>';
           }).join('') + '</tbody></table></div><div class="cq-gv-partidos">' +
           grup.filter(function (p) { return p.grupo === g.label; }).map(function (m) { return tarjeta(m, cu); }).join('') + '</div></div></div>';
       }).join('') + '</div>';
@@ -244,6 +283,11 @@
     var a = b.dataset.co, cat = api.categorias().filter(function (c) { return c.id === catSel; })[0];
     if (a === 'cat') { catSel = b.dataset.id; abierto = null; render(); }
     else if (a === 'fase') { faseSel[catSel] = b.dataset.f; abierto = null; render(); }
+    else if (a === 'reemp') { reemp = { cat: catSel, viejo: b.dataset.reg || null, q: '' }; render(); }
+    else if (a === 'reemp-x') { reemp = null; render(); }
+    else if (a === 'reemp-viejo') { reemp.viejo = b.dataset.reg; reemp.q = ''; render(); }
+    else if (a === 'reemp-cambiar') { reemp.viejo = null; reemp.q = ''; render(); }
+    else if (a === 'reemp-nuevo') { var vj = reemp.viejo, nv = b.dataset.reg, cc = catSel; api.confirmar({ titulo: 'Reemplazar pareja', texto: nombre(vj) + ' sale y entra ' + nombre(nv) + '. Los partidos, horarios y canchas se quedan igual.', ok: 'Reemplazar' }, function () { reemplazarPareja(cc, vj, nv); }); }
     else if (a === 'crear') crearCuadro(cat);
     else if (a === 'sorteo') { var o = creando.orden.slice(); for (var i = o.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), x = o[i]; o[i] = o[j]; o[j] = x; } creando.orden = o; render(); }
     else if (a === 'porfecha') { creando.orden = elegibles(creando.cat).map(function (i) { return i.id; }); render(); }
@@ -254,6 +298,11 @@
     else if (a === 'retirar') api.confirmar({ titulo: 'Retirar pareja', texto: nombre(b.dataset.reg) + ' sale del torneo. Sus partidos pendientes se dan por ganados al rival y el cuadro no se regenera.', ok: 'Retirar', peligro: true }, function () { retirar(b.dataset.cat, b.dataset.reg); });
     else if (a === 'reabrir') api.confirmar({ titulo: 'Reabrir grupos', texto: 'Se vacía la eliminatoria y vuelve a llenarse al cerrar los grupos de nuevo.', ok: 'Reabrir' }, function () { reabrirGrupos(b.dataset.id); });
     else if (a === 'borrar') api.confirmar({ titulo: 'Eliminar cuadro', texto: 'Se borran el cuadro y todos sus resultados. Esto no se puede deshacer.', ok: 'Eliminar', peligro: true }, function () { borrarCuadro(b.dataset.id); });
+  }
+  function entrada(e) {
+    if (e.target.id !== 'coRq' || !reemp) return;
+    var pos = e.target.selectionStart; reemp.q = e.target.value; render();
+    var n = byId('coRq'); if (n) { n.focus(); n.setSelectionRange(pos, pos); }
   }
   function cambio(e) {
     var c = creando, id = e.target.id; if (!c) return;
@@ -269,7 +318,7 @@
   }
 
   window.Competencia = {
-    conectar: function (a) { api = a; var r = byId('coCuadros'); if (r && !r._co) { r._co = true; r.addEventListener('click', click); r.addEventListener('change', cambio); } },
+    conectar: function (a) { api = a; var r = byId('coCuadros'); if (r && !r._co) { r._co = true; r.addEventListener('click', click); r.addEventListener('change', cambio); r.addEventListener('input', entrada); } },
     iniciar: iniciar, limpiar: limpiar, render: render,
     partidos: function () { return partidos; }, cuadros: function () { return cuadros; }, lado: lado
   };
