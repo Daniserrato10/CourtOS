@@ -8,13 +8,14 @@ const alertas = []; w.alert = m => alertas.push(m);
 const DB = {}, ESC = {}; let seq = 0;
 function revisar(v, p) { if (v === undefined) throw new Error('undefined en ' + p); if (Array.isArray(v)) v.forEach(x => { if (Array.isArray(x)) throw new Error('lista anidada en ' + p); revisar(x, p); }); else if (v && typeof v === 'object') Object.keys(v).forEach(k => revisar(v[k], p + '.' + k)); }
 const snap = n => ({ docs: Object.keys(DB[n] || {}).map(id => ({ id, data: () => JSON.parse(JSON.stringify(DB[n][id])) })) });
-const avisar = () => Object.keys(ESC).forEach(n => ESC[n].forEach(cb => cb(snap(n))));
-const colec = n => ({ doc: id => { const r = { id: id || 'd' + (++seq), _c: n }; r.set = d => { revisar(d, n); (DB[n] = DB[n] || {})[r.id] = JSON.parse(JSON.stringify(d)); avisar(); return Promise.resolve(); }; r.update = d => { revisar(d, n); Object.assign(DB[n][r.id], d); avisar(); return Promise.resolve(); }; r.delete = () => { delete DB[n][r.id]; avisar(); return Promise.resolve(); }; return r; }, onSnapshot: cb => { (ESC[n] = ESC[n] || []).push(cb); cb(snap(n)); return () => {}; } });
-w.firebase = { firestore: () => ({ batch: () => { const ops = []; return {
-  set: (r, d) => { revisar(d, r._c); ops.push(() => { (DB[r._c] = DB[r._c] || {})[r.id] = JSON.parse(JSON.stringify(d)); }); },
-  update: (r, d) => { revisar(d, r._c); ops.push(() => Object.assign(DB[r._c][r.id], d)); },
-  delete: r => ops.push(() => { delete DB[r._c][r.id]; }),
-  commit: () => { ops.forEach(o => o()); avisar(); return Promise.resolve(); } }; } }) };
+// Como el Firestore real: solo avisa a quien escucha la colección que cambió.
+const avisar = (cols) => Object.keys(ESC).filter(n => !cols || cols.indexOf(n) >= 0).forEach(n => ESC[n].forEach(cb => cb(snap(n))));
+const colec = n => ({ doc: id => { const r = { id: id || 'd' + (++seq), _c: n }; r.set = d => { revisar(d, n); (DB[n] = DB[n] || {})[r.id] = JSON.parse(JSON.stringify(d)); avisar([n]); return Promise.resolve(); }; r.update = d => { revisar(d, n); Object.assign(DB[n][r.id], d); avisar([n]); return Promise.resolve(); }; r.delete = () => { delete DB[n][r.id]; avisar([n]); return Promise.resolve(); }; return r; }, onSnapshot: cb => { (ESC[n] = ESC[n] || []).push(cb); cb(snap(n)); return () => {}; } });
+w.firebase = { firestore: () => ({ batch: () => { const ops = [], tocadas = []; const marca = r => { if (tocadas.indexOf(r._c) < 0) tocadas.push(r._c); }; return {
+  set: (r, d) => { marca(r); revisar(d, r._c); ops.push(() => { (DB[r._c] = DB[r._c] || {})[r.id] = JSON.parse(JSON.stringify(d)); }); },
+  update: (r, d) => { marca(r); revisar(d, r._c); ops.push(() => Object.assign(DB[r._c][r.id], d)); },
+  delete: r => marca(r) || ops.push(() => { delete DB[r._c][r.id]; }),
+  commit: () => { ops.forEach(o => o()); avisar(tocadas); return Promise.resolve(); } }; } }) };
 const cats = [{ id: 'c1', nombre: 'Tercera', viabGrupos: 2 }];
 const nombres = 'Serrato/Díaz,Sarmiento/Toloza,Monsalve/Benavides,Galvis/Castiblanco,Pedraza/Saenz,Jaimes/Peña,Gil/Prada,Rueda/Linares,Molina/Ruidiaz,Herazo/Torres'.split(',');
 const inscs = nombres.map((x, i) => ({ id: 'i' + i, categoriaId: 'c1', j1Nombre: x.split('/')[0], j2Nombre: x.split('/')[1], estadoIns: 'CONFIRMADA', fecha: i }));

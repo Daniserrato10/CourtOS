@@ -158,8 +158,17 @@
       h += '<div class="pg-pend"><h3><span>Por programar (' + pend.length + ')</span><span style="text-transform:none;letter-spacing:0;font-weight:500">' + (sel ? 'Toca una celda libre para colocarlo' : 'Arrástralos o tócalos para elegir') + '</span></h3><div class="pg-pend-lista" data-pg="lista">' + (pend.length ? pend.map(item).join('') : '<div class="cq-vacio" style="padding:18px"><b>No hay partidos por programar</b></div>') + '</div></div>';
       h += '<div class="pg-leyenda">' + cs.map(function (x) { return '<span><i style="background:' + colorCat(x.id) + '"></i>' + esc(x.nombre) + '</span>'; }).join('') + '</div>' + tablero(c);
     }
+    // Al refrescar se conserva dónde estaba el usuario: scroll de la lista, de cada día y los días plegados.
+    var guarda = { lista: 0, dias: [], abiertos: [], ventana: window.pageYOffset };
+    var l0 = root.querySelector('.pg-pend-lista'); if (l0) guarda.lista = l0.scrollTop;
+    [].forEach.call(root.querySelectorAll('.pg-dia'), function (d) { var sc = d.querySelector('.pg-scroll'); guarda.dias.push(sc ? [sc.scrollLeft, sc.scrollTop] : [0, 0]); guarda.abiertos.push(d.open); });
+    var det0 = [].map.call(root.querySelectorAll('.pg-det'), function (d) { return d.open; });
     root.innerHTML = h;
     root.classList.toggle('pg-pant', pantalla);
+    var l1 = root.querySelector('.pg-pend-lista'); if (l1) l1.scrollTop = guarda.lista;
+    [].forEach.call(root.querySelectorAll('.pg-dia'), function (d, i) { if (guarda.abiertos[i] === false) d.open = false; var sc = d.querySelector('.pg-scroll'); if (sc && guarda.dias[i]) { sc.scrollLeft = guarda.dias[i][0]; sc.scrollTop = guarda.dias[i][1]; } });
+    [].forEach.call(root.querySelectorAll('.pg-det'), function (d, i) { if (det0[i]) d.open = true; });
+    if (guarda.ventana && window.pageYOffset !== guarda.ventana) window.scrollTo(0, guarda.ventana);
   }
   function disponibilidad() {
     var c = conf(), grupos = {};

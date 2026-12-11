@@ -15,8 +15,8 @@
     limpiar();
     var ref = api.torneoRef();
     if (!ref || !api.puedeVer('competencia')) return;
-    unsubs.push(ref.collection('cuadros').onSnapshot(function (s) { cuadros = s.docs.map(function (d) { var o = d.data(); o.id = d.id; return o; }); render(); sincronizar(); }, function (e) { console.error('cuadros', e); }));
-    unsubs.push(ref.collection('partidos').onSnapshot(function (s) { partidos = s.docs.map(leer); render(); sincronizar(); }, function (e) { console.error('partidos', e); }));
+    unsubs.push(ref.collection('cuadros').onSnapshot(function (s) { cuadros = s.docs.map(function (d) { var o = d.data(); o.id = d.id; return o; }); render(); if (window.CompetenciaProgUI) CompetenciaProgUI.render(); sincronizar(); }, function (e) { console.error('cuadros', e); }));
+    unsubs.push(ref.collection('partidos').onSnapshot(function (s) { partidos = s.docs.map(leer); render(); if (window.CompetenciaProgUI) CompetenciaProgUI.render(); sincronizar(); }, function (e) { console.error('partidos', e); }));
   }
   function limpiar() { creando = null; reemp = null; unsubs.forEach(function (u) { try { u(); } catch (e) {} }); unsubs = []; cuadros = []; partidos = []; abierto = null; }
   function leer(d) { var o = d.data(); o.id = d.id; o.sets = (o.sets || []).map(function (s) { return s.tb ? [s.a, s.b, 1] : [s.a, s.b]; }); return o; }
