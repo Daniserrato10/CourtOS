@@ -4,7 +4,7 @@
   'use strict';
   var db = null, uid = null, host = null, api = null;
   var R = { lista: null, sel: null, d: null, tab: 'ranking', cat: '', q: '', msg: '', form: null, prev: null, torneos: null };
-  var REGLAS0 = { campeon: 1000, finalista: 750, semifinal: 500, cuartos: 250, octavos: 150, rrGana: 100, rrNo: 50, ascensoPct: 35, clasifican: 12, descarte: 0 };
+  var REGLAS0 = { campeon: 1000, finalista: 750, semifinal: 500, cuartos: 250, octavos: 150, rrGana: 100, rrNo: 50, ascensoPct: 35, descarte: 0 };
   var CAT0 = ['Sexta', 'Quinta', 'Cuarta', 'Tercera'];
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -165,6 +165,25 @@
     var ops = [function (b) { b.update(r.collection('jugadores').doc(j.did), { categoria: a, base: despues, desde: fecha }); }, function (b) { b.set(r.collection('ascensos').doc(), { key: j.key, nombre: j.nombre, de: j.categoria, a: a, fecha: fecha, pct: pct, antes: antes, despues: despues }); }];
     lotes(ops).then(function () { R.form = null; R.msg = j.nombre + ' asciende a ' + a + ' con ' + despues + ' pts.'; return recargar(); }).catch(fallo);
   }
+  function guardarJugador() {
+    var j = R.d.jugadores.filter(function (x) { return x.did === R.ej; })[0]; if (!j) return;
+    var nom = (val('ejNom') || '').trim(); if (!nom) return;
+    var p = puntosDe(j, R.d.paradas, Object.assign({}, REGLAS0, R.d.r.reglas)), suma = p.total - (j.base || 0), cat = val('ejCat') || j.categoria, pts = Math.max(0, num(val('ejPts'), p.total));
+    var upd = { nombre: nom, categoria: cat, base: norm(cat) === norm(j.categoria) ? pts - suma : pts };
+    if (norm(cat) !== norm(j.categoria)) upd.desde = hoyISO();
+    ref().collection('jugadores').doc(j.did).update(upd).then(function () { R.form = null; R.msg = 'Jugador actualizado.'; return recargar(); }).catch(fallo);
+  }
+  function eliminarJugador() {
+    var j = R.d.jugadores.filter(function (x) { return x.did === R.ej; })[0]; if (!j) return;
+    api.confirmar({ titulo: 'Eliminar jugador', texto: j.nombre + ' sale del ranking de ' + j.categoria + '.', ok: 'Eliminar', peligro: true }, function () {
+      ref().collection('jugadores').doc(j.did).delete().then(function () { R.form = null; return recargar(); }).catch(fallo);
+    });
+  }
+  function editarTorneo(tid) {
+    var t = R.torneos.filter(function (x) { return x.id === tid; })[0]; if (!t || !window.CompetenciaPublico || !CompetenciaPublico.editarTorneo) return;
+    var tr = db.collection('users').doc(uid).collection('torneos').doc(tid);
+    CompetenciaPublico.editarTorneo({ id: tid, ownerUid: uid, data: t }, tr, function () { R.torneos = null; R.msg = 'Torneo actualizado.'; render(); });
+  }
   function importar() {
     var lineas = (val('imTxt') || '').split('\n').map(function (l) { return l.trim(); }).filter(Boolean), ops = [], r = ref(), cats = (R.d.r.categorias || []).slice(), n = 0;
     lineas.forEach(function (l) {
@@ -208,12 +227,12 @@
     var d = R.d, cats = d.r.categorias || [], rg = Object.assign({}, REGLAS0, d.r.reglas), filas = tabla(d, R.cat), q = norm(R.q);
     var h = '<div class="rk-bar"><div class="rk-chips">' + cats.map(function (c) { var n = d.jugadores.filter(function (j) { return norm(j.categoria) === norm(c); }).length; return '<button class="' + (R.cat === c ? 'on' : '') + '" data-rk="cat" data-c="' + esc(c) + '">' + esc(c) + '<i>' + n + '</i></button>'; }).join('') + '</div><div style="display:flex;gap:8px"><input id="rkQ" class="rk-q" placeholder="Buscar jugador" value="' + esc(R.q) + '"><button class="btn" data-rk="importar">Importar</button></div></div>';
     if (R.form === 'importar') h += '<div class="card rk-card"><div class="muted" style="margin-bottom:6px">Una línea por jugador: Nombre; Categoría; Puntos</div><textarea id="imTxt" rows="7" placeholder="Wilson Nuñez; Sexta; 1350"></textarea><div class="rk-act"><button class="btn" data-rk="cancelar">Cancelar</button><button class="btn btn-primary" data-rk="importar-ok">Importar</button></div></div>';
+    if (R.form === 'jug') { var ej = filas.filter(function (f) { return f.j.did === R.ej; })[0] || (function () { var jj = d.jugadores.filter(function (x) { return x.did === R.ej; })[0]; return jj ? { j: jj, total: puntosDe(jj, d.paradas, rg).total } : null; })();
+      if (ej) h += '<div class="card rk-card"><div class="rk-g3">' + campo('ejNom', 'Jugador', ej.j.nombre) + '<label class="rk-f">Categoría<select id="ejCat">' + cats.map(function (c) { return '<option' + (norm(c) === norm(ej.j.categoria) ? ' selected' : '') + '>' + esc(c) + '</option>'; }).join('') + '</select></label>' + campo('ejPts', 'Puntos', ej.total, '', 'number') + '</div><div class="rk-act"><button class="btn btn-peligro" data-rk="eliminar-j">Eliminar jugador</button><button class="btn" data-rk="cancelar">Cancelar</button><button class="btn btn-primary" data-rk="guardar-j">Guardar</button></div></div>'; }
     if (!filas.length) return h + '<div class="card rk-card muted">Sin jugadores en esta categoría. Agrega una parada o importa tu clasificación.</div>';
     h += '<div class="card rk-tabla"><div class="rk-th"><span>#</span><span>Jugador</span><span>Puntos</span><span>Paradas</span><span>Prom.</span></div>' + filas.filter(function (f) { return !q || norm(f.j.nombre).indexOf(q) >= 0; }).map(function (f) {
-      var fin = rg.clasifican && f.pos <= rg.clasifican;
-      return '<div class="rk-tr' + (fin ? ' fin' : '') + '"><span class="n' + (f.pos <= 3 ? ' m' + f.pos : '') + '"><em>' + f.pos + '</em></span><span class="nm">' + esc(f.j.nombre) + (fin ? '<u>Final</u>' : '') + '</span><span class="p">' + f.total.toLocaleString('es-CO') + '</span><span class="d">' + (f.paradas ? f.paradas : '—') + '</span><span class="d">' + (f.paradas ? f.prom.toLocaleString('es-CO') : '—') + '</span></div>';
+      return '<div class="rk-tr clic" data-rk="editj" data-id="' + esc(f.j.did) + '"><span class="n' + (f.pos <= 3 ? ' m' + f.pos : '') + '"><em>' + f.pos + '</em></span><span class="nm">' + esc(f.j.nombre) + '</span><span class="p">' + f.total.toLocaleString('es-CO') + '</span><span class="d">' + (f.paradas ? f.paradas : '—') + '</span><span class="d">' + (f.paradas ? f.prom.toLocaleString('es-CO') : '—') + '</span></div>';
     }).join('') + '</div>';
-    if (rg.clasifican) h += '<div class="muted" style="margin-top:8px">Los ' + rg.clasifican + ' primeros de cada categoría clasifican a la final.</div>';
     return h;
   }
   function tabParadas() {
@@ -239,7 +258,7 @@
     if (!R.torneos) { cargarTorneos().then(render); return '<div class="muted">Cargando torneos…</div>'; }
     var mios = R.torneos.filter(function (t) { return t.organizacionId === R.sel; }), libres = R.torneos.filter(function (t) { return !t.organizacionId; });
     var h = '<div class="rk-bar"><div class="muted">' + mios.length + (mios.length === 1 ? ' torneo' : ' torneos') + ' en la organización</div>' + (libres.length ? '<div style="display:flex;gap:8px"><select id="vcTorneo" class="rk-q" style="width:240px">' + libres.map(function (t) { return '<option value="' + esc(t.id) + '">' + esc(t.nombre || 'Torneo') + '</option>'; }).join('') + '</select><button class="btn btn-primary" data-rk="vincular">Agregar torneo</button></div>' : '') + '</div>';
-    h += mios.length ? '<div class="card rk-tabla">' + mios.map(function (t) { return '<div class="rk-tr par"><span class="nm"><b>' + esc(t.nombre || 'Torneo') + '</b><small>' + fechaTxt(t.fechaInicio) + (t.ciudad ? ' · ' + esc(t.ciudad) : '') + '</small></span><span></span><button class="btn" data-rk="desvincular" data-id="' + esc(t.id) + '">Quitar</button></div>'; }).join('') + '</div>' : '<div class="card rk-card muted">Esta organización todavía no tiene torneos.</div>';
+    h += mios.length ? '<div class="card rk-tabla">' + mios.map(function (t) { return '<div class="rk-tr par"><span class="nm"><b>' + esc(t.nombre || 'Torneo') + '</b><small>' + fechaTxt(t.fechaInicio) + (t.ciudad ? ' · ' + esc(t.ciudad) : '') + '</small></span><span></span><span style="display:flex;gap:6px;justify-content:flex-end"><button class="btn" data-rk="editt" data-id="' + esc(t.id) + '">Editar</button><button class="btn" data-rk="desvincular" data-id="' + esc(t.id) + '">Quitar</button></span></div>'; }).join('') + '</div>' : '<div class="card rk-card muted">Esta organización todavía no tiene torneos.</div>';
     return h + '<div class="muted" style="font-size:13px">Los torneos sin organización son independientes y no tienen ranking.</div>';
   }
   function tabAscensos() {
@@ -255,7 +274,7 @@
     var et = [['campeon', 'Campeón'], ['finalista', 'Finalista'], ['semifinal', 'Semifinal'], ['cuartos', 'Cuartos de final'], ['octavos', 'Octavos de final'], ['rrGana', 'Round robin · ganó un partido'], ['rrNo', 'Round robin · sin ganar']];
     return '<div class="card rk-card"><div class="rk-g3">' + campo('rgNombre', 'Nombre', r.nombre) + campo('rgTemp', 'Temporada', r.temporada || '') + '</div>' +
       '<div class="rk-sec">Puntos por posición</div><div class="rk-g4">' + et.map(function (e) { return campo('rg_' + e[0], e[1], rg[e[0]], '', 'number'); }).join('') + '</div>' +
-      '<div class="rk-sec">Ascensos y final</div><div class="rk-g4">' + campo('rg_ascensoPct', '% que conserva al ascender', rg.ascensoPct, '', 'number') + campo('rg_clasifican', 'Clasifican a la final (0 = sin final)', rg.clasifican, '', 'number') + campo('rg_descarte', 'Mejores resultados que cuentan (0 = todos)', rg.descarte, '', 'number') + '</div>' +
+      '<div class="rk-sec">Ascensos</div><div class="rk-g4">' + campo('rg_ascensoPct', '% que conserva al ascender', rg.ascensoPct, '', 'number') + campo('rg_descarte', 'Mejores resultados que cuentan (0 = todos)', rg.descarte, '', 'number') + '</div>' +
       '<div class="rk-sec">Categorías</div><textarea id="rgCats" rows="6">' + esc((r.categorias || []).join('\n')) + '</textarea>' +
       '<div class="rk-act"><button class="btn btn-peligro" data-rk="eliminar">Eliminar organización</button><button class="btn btn-primary" data-rk="guardar-reglas">Guardar reglas</button></div></div>';
   }
@@ -269,6 +288,8 @@
     else if (a === 'importar') R.form = R.form === 'importar' ? null : 'importar'; else if (a === 'importar-ok') { importar(); return; }
     else if (a === 'vincular') { vincular(val('vcTorneo'), true); return; } else if (a === 'desvincular') { vincular(b.dataset.id, false); return; }
     else if (a === 'nueva-parada') { R.form = 'parada'; R.prev = null; } else if (a === 'calcular') { previsualizar(); return; } else if (a === 'confirmar-parada') { confirmarParada(); return; }
+    else if (a === 'editj') { R.form = 'jug'; R.ej = b.dataset.id; } else if (a === 'guardar-j') { guardarJugador(); return; } else if (a === 'eliminar-j') { eliminarJugador(); return; }
+    else if (a === 'editt') { editarTorneo(b.dataset.id); return; }
     else if (a === 'quitar-parada') { quitarParada(b.dataset.id); return; }
     else if (a === 'nuevo-asc') R.form = 'ascenso'; else if (a === 'ascender') { ascender(); return; }
     else if (a === 'guardar-reglas') { guardarReglas(); return; } else if (a === 'eliminar') { eliminarRanking(); return; }

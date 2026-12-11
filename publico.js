@@ -131,8 +131,8 @@
     upd.webPublica = obj && Object.keys(obj).length ? obj : firebase.firestore.FieldValue.delete();
     return api.torneoRef().update(upd).then(function () { render(); cambio(); });
   }
-  function abrirEditor() {
-    var t = info(); if (!t) return;
+  function abrirEditor(tt, refT, fin) {
+    var t = tt || info(); if (!t) return; var ext = !!tt;
     var w = (t.data && t.data.webPublica) || {}, esc = api.esc;
     edit = { portada: w.portada || null, miniatura: w.miniatura || null, color: w.color == null ? null : w.color };
     var m = byId('coWebModal'); if (m) m.remove();
@@ -140,8 +140,13 @@
     m.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(25,25,25,.5);display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto;';
     var campo = function (id, et, val, ph, max) { return '<label style="display:block;margin-bottom:12px;font-size:12px;font-weight:600;color:var(--gray-500);">' + et + '<input id="' + id + '" maxlength="' + max + '" value="' + esc(val || '') + '" placeholder="' + esc(ph || '') + '" style="display:block;width:100%;margin-top:4px;padding:10px 12px;border:1px solid var(--border);border-radius:8px;font:inherit;font-size:14px;color:var(--ink);"></label>'; };
     m.innerHTML = '<div style="background:#fff;border-radius:14px;max-width:560px;width:100%;padding:22px;box-shadow:0 20px 60px rgba(0,0,0,.25);max-height:92vh;overflow:auto;">' +
-      '<div style="font-size:18px;font-weight:700;margin-bottom:2px;">Personalizar la web del torneo</div>' +
-      '<div style="font-size:13px;color:var(--gray-500);margin-bottom:16px;">Esto es lo que ven los jugadores. El nombre interno de tu torneo no cambia.</div>' +
+      '<div style="font-size:18px;font-weight:700;margin-bottom:2px;">' + (ext ? 'Editar torneo' : 'Personalizar la web del torneo') + '</div>' +
+      '<div style="font-size:13px;color:var(--gray-500);margin-bottom:16px;">' + (ext ? 'Lo de arriba solo lo ves tú. Lo de abajo es lo que ven los jugadores.' : 'Esto es lo que ven los jugadores.') + '</div>' +
+      (ext ? '<div style="font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--gray-500);margin-bottom:8px;">Datos del torneo</div>' +
+        campo('ixNombre', 'Nombre', t.data.nombre, 'Nombre del torneo', 80) +
+        '<div style="display:flex;gap:10px;"><div style="flex:1;">' + campo('ixCiudad', 'Ciudad', t.data.ciudad, '', 40) + '</div><div style="flex:1;">' + campo('ixClub', 'Club / Sede', t.data.club, '', 80) + '</div></div>' +
+        '<div style="display:flex;gap:10px;"><div style="flex:1;"><label style="display:block;margin-bottom:12px;font-size:12px;font-weight:600;color:var(--gray-500);">Fecha inicio<input id="ixIni" type="date" value="' + esc(t.data.fechaInicio || '') + '" style="display:block;width:100%;margin-top:4px;padding:10px 12px;border:1px solid var(--border);border-radius:8px;font:inherit;font-size:14px;"></label></div><div style="flex:1;"><label style="display:block;margin-bottom:12px;font-size:12px;font-weight:600;color:var(--gray-500);">Fecha fin<input id="ixFin" type="date" value="' + esc(t.data.fechaFin || '') + '" style="display:block;width:100%;margin-top:4px;padding:10px 12px;border:1px solid var(--border);border-radius:8px;font:inherit;font-size:14px;"></label></div></div>' +
+        '<div style="font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--gray-500);margin:6px 0 8px;">Web de jugadores</div>' : '') +
       '<div id="wbPrev" style="height:120px;border-radius:10px;margin-bottom:10px;background-size:cover;background-position:center;"></div>' +
       '<div style="display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap;"><label class="btn" style="cursor:pointer;">Subir foto de portada<input id="wbFoto" type="file" accept="image/*" style="display:none;"></label><button class="btn" data-wb="quitarfoto" type="button">Quitar foto</button></div>' +
       '<div style="font-size:12px;font-weight:600;color:var(--gray-500);margin-bottom:6px;">Color del torneo</div><div id="wbColores" style="display:flex;gap:8px;margin-bottom:14px;"></div>' +
@@ -161,6 +166,14 @@
         var v = function (id) { return (byId(id).value || '').trim(); };
         var o = limpio({ titulo: v('wbTitulo') || undefined, descripcion: v('wbDesc') || undefined, sede: v('wbSede') || undefined, ciudad: v('wbCiudad') || undefined, color: edit.color == null ? undefined : edit.color, portada: edit.portada || undefined, miniatura: edit.miniatura || undefined });
         b.disabled = true;
+        if (ext) {
+          var nom = v('ixNombre'); if (!nom) { b.disabled = false; alert('El torneo necesita un nombre.'); return; }
+          var datos = { nombre: nom, ciudad: v('ixCiudad'), club: v('ixClub'), fechaInicio: byId('ixIni').value, fechaFin: byId('ixFin').value, webPublica: Object.keys(o).length ? o : firebase.firestore.FieldValue.delete() };
+          var nuevo = { id: t.id, ownerUid: t.ownerUid, data: Object.assign({}, t.data, datos, { webPublica: o }) };
+          refT.set(datos, { merge: true }).then(function () { var c = t.data.publicoCodigo; return c ? raiz(c).set(docRaiz(nuevo)) : null; })
+            .then(function () { m.remove(); if (fin) fin(); }).catch(function (er) { console.error(er); b.disabled = false; alert('No se pudo guardar. (' + (er && er.code || er) + ')'); });
+          return;
+        }
         guardarWeb(o).then(function () { m.remove(); mensaje = 'Web actualizada.'; render(); }).catch(function (er) { console.error(er); b.disabled = false; alert('No se pudo guardar. (' + (er && er.code || er) + ')'); });
       }
     });
@@ -177,15 +190,7 @@
   }
 
   // ---------- pantalla ----------
-  function renderCfg() {
-    var w = byId('coWebCfg'); if (!w || !api) return;
-    if (!api.esDueno()) { w.innerHTML = ''; return; }
-    if (!w._pub) { w._pub = true; w.addEventListener('click', click); }
-    var t = info(), d = (t && t.data && t.data.webPublica) || {};
-    w.innerHTML = '<div class="cfg-sec">Web de jugadores</div><div class="card cfg-card" style="flex-direction:row;align-items:center;gap:16px;flex-wrap:wrap;padding:16px 22px !important;"><div style="flex:1;min-width:200px;"><div class="cfg-titulo" style="font-size:15px;">' + api.esc(d.titulo || (t && t.data && t.data.nombre) || 'Torneo') + '</div><div class="cfg-sub">Nombre, foto, descripción y color que ven los jugadores.</div></div><button class="btn" data-pub="web">Personalizar web</button></div>';
-  }
   function render() {
-    renderCfg();
     var el = byId('coPub'); if (!el || !api) return;
     if (!api.esDueno()) { el.innerHTML = ''; return; }
     var c = codigo(), esc = api.esc;
@@ -199,7 +204,7 @@
   }
   function click(e) {
     var b = e.target.closest('[data-pub]'); if (!b) return;
-    var a = b.dataset.pub; if (a === 'publicar') publicar(); else if (a === 'copiar') copiar(); else if (a === 'quitar') despublicar(); else if (a === 'web') abrirEditor();
+    var a = b.dataset.pub; if (a === 'publicar') publicar(); else if (a === 'copiar') copiar(); else if (a === 'quitar') despublicar(); 
   }
 
   window.CompetenciaPublico = {
@@ -208,6 +213,7 @@
     limpiar: function () { if (timer) clearTimeout(timer); ultimo = {}; primera = true; },
     render: function () { render(); cambio(); },
     cambio: cambio,
-    guardarWeb: guardarWeb
+    guardarWeb: guardarWeb,
+    editarTorneo: function (t, ref, fin) { abrirEditor(t, ref, fin); }
   };
 })();

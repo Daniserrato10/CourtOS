@@ -87,6 +87,11 @@ const leer = f => fs.readFileSync(path.join(root, f), 'utf8');
   await w.CompetenciaPublico.guardarWeb(web); await esperar(2500);
   t(F.DB.publico[cod].titulo === 'Gran Copa Pádel' && F.DB.publico[cod].miniatura && F.DB.publico[cod].nombre === 'Copa Prueba', 'el nombre público va aparte del interno');
   t(F.DB[base + '/config'].web && F.DB[base + '/config'].web.descripcion === 'Premios y reglas.\nBienvenidos.', 'descripción publicada');
+  // edición completa desde la organización (datos internos + web)
+  w.CompetenciaPublico.editarTorneo({ id: 't1', ownerUid: 'u1', data: Object.assign({}, F.DB['users/u1/torneos'].t1, { publicoCodigo: cod }) }, torneo, () => {});
+  const md = w.document.getElementById('coWebModal'); t(md && md.querySelector('#ixNombre') && md.querySelector('#wbTitulo'), 'editor con datos internos y web');
+  md.querySelector('#ixNombre').value = 'Copa Prueba 2'; md.querySelector('#ixCiudad').value = 'Floridablanca'; md.querySelector('[data-wb=guardar]').click(); await esperar(400);
+  t(F.DB['users/u1/torneos'].t1.nombre === 'Copa Prueba 2' && F.DB['users/u1/torneos'].t1.ciudad === 'Floridablanca' && F.DB.publico[cod].nombre === 'Copa Prueba 2' && F.DB.publico[cod].titulo === 'Gran Copa Pádel', 'guardar torneo: interno, web y copia pública');
   await esperar(300); jc(J('[data-j=nav][data-n=info]'));
   t(/Gran Copa Pádel/.test(J('.hero h1').textContent) && /Club Campestre/.test(j.document.body.textContent) && /Bienvenidos/.test(j.document.body.textContent) && /Bucaramanga/.test(J('.hero .fch').textContent), 'la web muestra nombre público, sede y descripción');
   t(/BBBB|AAAA/.test(J('.hero').getAttribute('style') || ''), 'la portada usa la foto del torneo');

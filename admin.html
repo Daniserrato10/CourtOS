@@ -872,7 +872,7 @@
   .rk-chips button i { font-style: normal; opacity: .55; margin-left: 6px; font-weight: 700; font-size: 12px; } .rk-chips button.on i { opacity: .7; }
   .rk-tr .n em { font-style: normal; } .rk-tr .n.m1 em, .rk-tr .n.m2 em, .rk-tr .n.m3 em { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; color: #fff; font-size: 13px; } .rk-tr .n.m1 em { background: #C9971C; } .rk-tr .n.m2 em { background: #8C9096; } .rk-tr .n.m3 em { background: #A8683A; }
   .rk-tr .nm { font-weight: 600; display: flex; align-items: center; gap: 8px; min-width: 0; } .rk-tr .nm u { text-decoration: none; font-size: 10.5px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--accent); background: rgba(42,93,149,.1); border-radius: 99px; padding: 2px 8px; } .rk-tr .d { color: var(--gray-500); font-variant-numeric: tabular-nums; }
-  .rk-tr:hover { background: #FAF9F6; } .rk-tr.fin:hover { background: rgba(42,93,149,.1); } .rk-th span:nth-child(n+3), .rk-tr span:nth-child(n+3) { text-align: right; }
+  .rk-tr:hover { background: #FAF9F6; } .rk-tr.clic { cursor: pointer; } .rk-tr.fin:hover { background: rgba(42,93,149,.1); } .rk-th span:nth-child(n+3), .rk-tr span:nth-child(n+3) { text-align: right; }
   .rk-av { width: 38px; height: 38px; border-radius: 10px; background: var(--ink); color: #fff; display: grid; place-items: center; font-style: normal; font-weight: 800; font-size: 17px; margin-bottom: 10px; } .rk-tarj { transition: transform .15s, box-shadow .15s; } .rk-tarj:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(25,25,25,.08); }
   .rk-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
   .rk-tarj { text-align: left; padding: 18px 20px !important; display: flex; flex-direction: column; gap: 4px; cursor: pointer; font: inherit; } .rk-tarj b { font-size: 17px; } .rk-tarj span { color: var(--gray-500); font-size: 13px; } .rk-tarj i { font-style: normal; font-weight: 700; font-size: 13px; margin-top: 8px; color: var(--accent); }
@@ -2576,7 +2576,6 @@
         <div class="cfg-datos" id="cfgDatos"></div>
       </div>
 
-      <div id="coWebCfg"></div>
 
       <div class="cfg-sec" id="cfgSecEquipo">Equipo</div>
       <div class="card cfg-card" id="compartirCard" style="display:none;padding:0 !important;gap:0;overflow:hidden;">
@@ -2639,7 +2638,7 @@
 <script src="ranking.js"></script>
 <script>
   // VERSIÓN DE LA APP — súbela cada vez que cambie el código (se muestra abajo en el menú lateral).
-  var APP_VERSION = '1.18.2';
+  var APP_VERSION = '1.19.0';
   (function(){ var v = document.getElementById('appVersion'); if (v) v.textContent = 'CourtOS · v' + APP_VERSION; var tv = document.getElementById('tpVersion'); if (tv) tv.textContent = 'CourtOS · v' + APP_VERSION; var c = document.getElementById('cfgVersion'); if (c) c.textContent = 'CourtOS v' + APP_VERSION; })();
 (function(){
   'use strict';
