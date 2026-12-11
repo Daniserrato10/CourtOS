@@ -43,8 +43,6 @@
     var h = hoyCO(); return c.dias.filter(function (d) { return d >= h; })[0] || c.dias[c.dias.length - 1];
   }
   function etiquetaDia(d) {
-    var h = hoyCO(), man = new Date(new Date(h + 'T12:00:00Z').getTime() + 86400000).toISOString().slice(0, 10);
-    if (d === h) return 'Hoy'; if (d === man) return 'Mañana';
     return new Date(d + 'T12:00:00Z').toLocaleDateString('es-CO', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }).replace('.', '').replace('.', '');
   }
   function fechaLarga(d) { return new Date(d + 'T12:00:00Z').toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }); }
@@ -187,7 +185,7 @@
     if (!c.canchas.length || !c.dias.length) { h += '<div class="cq-vacio"><b>Falta configurar</b>Define las canchas y agrega los días del torneo para usar el tablero.</div>'; }
     else {
       h += '<div class="pg-pend"><h3><span>Por programar (' + pend.length + ')</span><span style="text-transform:none;letter-spacing:0;font-weight:500">' + (sel ? 'Toca una celda libre para colocarlo' : 'Arrástralos o tócalos para elegir') + '</span></h3><div class="pg-pend-lista" data-pg="lista">' + (pend.length ? pend.map(item).join('') : '<div class="cq-vacio" style="padding:18px"><b>No hay partidos por programar</b></div>') + '</div></div>';
-      h += '<div class="pg-leyenda">' + cs.map(function (x) { return '<span><i style="background:' + colorCat(x.id) + '"></i>' + esc(x.nombre) + '</span>'; }).join('') + '</div>' + tablero(c);
+      h += tablero(c);
     }
     // Al refrescar se conserva dónde estaba el usuario: scroll de la lista, de cada día y los días plegados.
     var guarda = { lista: 0, dias: [], abiertos: [], ventana: window.pageYOffset };
