@@ -106,11 +106,33 @@
     abierto = null;
     escribir(p.categoriaId, mapa, cambios, extra);
   }
+  // Por llaves: apenas termina un grupo, sus clasificados ocupan su lugar en la eliminatoria, sin esperar a los demás.
+  function colocarGruposTerminados(cu, mapa, ret, cambios, delGrupo) {
+    var aviso = '';
+    cu.grupos.forEach(function (g) {
+      var mios = delGrupo.filter(function (m) { return m.grupo === g.label; });
+      if (!mios.length || mios.some(function (m) { return !M.decidido(m) && m.estado !== 'BYE'; })) return;
+      var tabla = M.clasificar(g.regs.filter(function (id) { return !/^bye_/.test(id); }).map(function (id, i) { return { id: id, orden: i }; }), mios);
+      if (tabla.some(function (f) { return f.posicion <= cu.avanzan && f.empate; })) { aviso = 'Grupo ' + g.label + ': hay un empate sin resolver entre parejas que clasifican.'; return; }
+      Object.keys(mapa).forEach(function (k) {
+        var m = mapa[k]; if (m.fase !== 'elim' || m.ronda !== 1 || m.estado !== 'PENDIENTE') return;
+        ['A', 'B'].forEach(function (l) {
+          var origen = m['origen' + l] || m['etiqueta' + l], mt = origen && /^(\d+)\.º Grupo (.+)$/.exec(origen);
+          if (!mt || mt[2] !== g.label || m['bye' + l]) return;
+          var f = tabla[+mt[1] - 1]; if (!f || m['reg' + l] === f.id) return;
+          m['reg' + l] = f.id; m['etiqueta' + l] = null; m['origen' + l] = origen; cambios[m.id] = true;
+        });
+      });
+    });
+    var extra = M.resolverByes(mapa, ret); Object.keys(extra).forEach(function (k) { cambios[k] = true; });
+    return aviso;
+  }
   function intentarCierre(cu, mapa, ret, cambios) {
     if (cu.formato !== 'GRUPOS' || cu.gruposCerrados) return {};
     var delGrupo = Object.keys(mapa).map(function (k) { return mapa[k]; }).filter(function (m) { return m.fase === 'grupo'; });
+    var avisoGrupo = cu.modoReal === 'cross' ? colocarGruposTerminados(cu, mapa, ret, cambios, delGrupo) : '';
     var r = M.cerrarGrupos({ grupos: cu.grupos, avanzan: cu.avanzan, modoReal: cu.modoReal, tamano: cu.tamano }, delGrupo);
-    if (r.espera) return {};
+    if (r.espera) return { aviso: avisoGrupo };
     if (r.error) return { aviso: r.error };
     var c2 = M.poblarEliminatoria(mapa, r.clasificados, ret);
     Object.keys(c2).forEach(function (k) { cambios[k] = true; });
@@ -314,7 +336,7 @@
       h += '<div class="cq-gv-lista">' + cu.grupos.map(function (g) { return vistaGrupo(cat, cu, g, grup, ret); }).join('') + '</div>';
     } else {
       var total = elim.length ? elim[0].totalRondas : 0;
-      if (cu.formato === 'GRUPOS' && !cu.gruposCerrados) h += '<div class="cq-resumen"><span class="cq-chip am">Los grupos siguen abiertos: los cruces se completan solos al terminar el último partido de grupo.</span></div>';
+      if (cu.formato === 'GRUPOS' && !cu.gruposCerrados) h += '<div class="cq-resumen"><span class="cq-chip am">' + (cu.modoReal === 'cross' ? 'Cada grupo coloca a sus clasificados apenas termina.' : 'Los cruces se arman al terminar todos los grupos (mejor primero).') + '</span></div>';
       var rondas = {}; elim.forEach(function (m) { (rondas[m.ronda] = rondas[m.ronda] || []).push(m); });
       h += '<div class="cq-llave">' + Object.keys(rondas).sort(function (a, b) { return a - b; }).map(function (r) {
         return '<div class="cq-ronda"><h3>' + nombreRonda(+r, total) + '</h3><div class="cq-ronda-lista">' + rondas[r].sort(function (a, b) { return a.pos - b.pos; }).map(function (m) { return tarjeta(m, cu); }).join('') + '</div></div>';

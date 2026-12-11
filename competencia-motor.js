@@ -115,7 +115,7 @@
       [['A', sa], ['B', sb]].forEach(function (par) {
         var lado = par[0], seed = par[1];
         if (seed > q) { m['bye' + lado] = true; return; }
-        if (regs) m['reg' + lado] = regs[seed - 1]; else m['etiqueta' + lado] = etiquetaDe(seed);
+        if (regs) m['reg' + lado] = regs[seed - 1]; else { m['etiqueta' + lado] = etiquetaDe(seed); m['origen' + lado] = m['etiqueta' + lado]; }
       });
     });
     crear.forEach(function (m) { partidos.push(m); });
