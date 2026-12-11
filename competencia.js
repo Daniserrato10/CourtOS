@@ -3,7 +3,7 @@
 (function () {
   'use strict';
   var M = window.CompetenciaMotor, api = null;
-  var cuadros = [], partidos = [], unsubs = [], catSel = '', abierto = null, creando = { formato: 'GRUPOS' };
+  var cuadros = [], partidos = [], unsubs = [], catSel = '', abierto = null, creando = null;
 
   function esc(s) { return api.esc(s); }
   function byId(x) { return document.getElementById(x); }
@@ -18,7 +18,7 @@
     unsubs.push(ref.collection('cuadros').onSnapshot(function (s) { cuadros = s.docs.map(function (d) { var o = d.data(); o.id = d.id; return o; }); render(); }, function (e) { console.error('cuadros', e); }));
     unsubs.push(ref.collection('partidos').onSnapshot(function (s) { partidos = s.docs.map(leer); render(); }, function (e) { console.error('partidos', e); }));
   }
-  function limpiar() { unsubs.forEach(function (u) { try { u(); } catch (e) {} }); unsubs = []; cuadros = []; partidos = []; abierto = null; }
+  function limpiar() { creando = null; unsubs.forEach(function (u) { try { u(); } catch (e) {} }); unsubs = []; cuadros = []; partidos = []; abierto = null; }
   function leer(d) { var o = d.data(); o.id = d.id; o.sets = (o.sets || []).map(function (s) { return [s.a, s.b]; }); return o; }
   function guardable(m) {
     var o = {}; Object.keys(m).forEach(function (k) { if (k !== 'id' && k !== 'key' && m[k] !== undefined) o[k] = m[k]; });
@@ -42,28 +42,39 @@
   function elegibles(catId) {
     return api.inscripciones().filter(function (i) { return i.categoriaId === catId && i.estadoIns !== 'CANCELADA'; }).sort(function (a, b) { return (a.fecha || 0) - (b.fecha || 0); });
   }
+  // Estado del formulario de creación (se rehace al cambiar de categoría).
+  function iniciarForm(cat) {
+    var lista = elegibles(cat.id), n = lista.length, G = cat.viabGrupos || Math.max(1, Math.round(n / 4));
+    creando = { cat: cat.id, formato: 'GRUPOS', G: G, pp: Math.ceil(n / G), avanzan: 2, modo: 'cross', orden: lista.map(function (i) { return i.id; }), excl: {} };
+  }
+  function regsForm() { return creando.orden.filter(function (id) { return !creando.excl[id]; }); }
+  function problema(c, regs) {
+    var n = regs.length;
+    if (n < 2) return 'Se necesitan al menos 2 parejas.';
+    if (c.formato !== 'GRUPOS') return '';
+    if (c.G < 1) return 'Indica cuántos grupos.';
+    if (n < c.G * 2) return 'Hay muy pocas parejas para ' + c.G + ' grupos (mínimo 2 por grupo).';
+    var minimo = Math.floor(n / c.G);
+    if (c.avanzan < 1) return 'Indica cuántas parejas avanzan por grupo.';
+    if (c.avanzan >= minimo) return 'Avanzan demasiadas: el grupo más chico tiene ' + minimo + ' parejas y deben quedar eliminadas al menos una.';
+    return '';
+  }
   function crearCuadro(cat) {
-    var panel = byId('coCuadros'), q = function (s) { return panel.querySelector(s); };
-    var regs = [].slice.call(panel.querySelectorAll('[data-co-ins]:checked')).map(function (c) { return c.dataset.coIns; });
-    var formato = q('#coFormato').value, G = +(q('#coGrupos') || {}).value || 0, A = +(q('#coAvanzan') || {}).value || 0, modo = (q('#coModo') || {}).value || 'seeded';
-    if (regs.length < 2) { alert('Se necesitan al menos 2 parejas.'); return; }
-    if (formato === 'GRUPOS') {
-      if (G < 1 || A < 1) { alert('Indica cuántos grupos y cuántas parejas avanzan por grupo.'); return; }
-      if (regs.length < G * 2) { alert('Hay muy pocas parejas para ' + G + ' grupos.'); return; }
-      if (A >= Math.floor(regs.length / G)) { alert('No pueden avanzar tantas parejas por grupo.'); return; }
-    }
-    var c = M.construir({ formato: formato, regs: regs, grupos: G, avanzan: A, modo: modo });
+    var c = creando, regs = regsForm(), err = problema(c, regs);
+    if (err) { alert(err); return; }
+    var G = c.formato === 'GRUPOS' ? c.G : 0, A = c.formato === 'GRUPOS' ? c.avanzan : 0;
+    var r = M.construir({ formato: c.formato, regs: regs, grupos: G, avanzan: A, modo: c.modo });
     var ref = api.torneoRef(), b = firebase.firestore().batch(), ids = {}, mapa = {};
-    c.partidos.forEach(function (p) { ids[p.key] = ref.collection('partidos').doc().id; });
-    c.partidos.forEach(function (p) {
+    r.partidos.forEach(function (p) { ids[p.key] = ref.collection('partidos').doc().id; });
+    r.partidos.forEach(function (p) {
       var m = JSON.parse(JSON.stringify(p)); m.id = ids[p.key]; m.sigKey = p.sigKey ? ids[p.sigKey] : null; delete m.key;
       m.categoriaId = cat.id; m.sets = []; m.ganador = null; mapa[m.id] = m;
     });
-    if (formato !== 'GRUPOS') M.resolverByes(mapa, {});
+    if (c.formato !== 'GRUPOS') M.resolverByes(mapa, {});
     Object.keys(mapa).forEach(function (id) { b.set(ref.collection('partidos').doc(id), guardable(mapa[id])); });
-    b.set(ref.collection('cuadros').doc(cat.id), { categoriaId: cat.id, categoriaNombre: cat.nombre, formato: formato, modoElegido: modo, modoReal: c.modoReal, avanzan: A, tamano: c.tamano,
-      grupos: c.grupos, gruposCerrados: false, retirados: {}, creadoEn: Date.now() });
-    b.commit().then(function () { abierto = null; }).catch(function (e) { console.error(e); alert('No se pudo crear el cuadro.'); });
+    b.set(ref.collection('cuadros').doc(cat.id), { categoriaId: cat.id, categoriaNombre: cat.nombre, formato: c.formato, modoElegido: c.modo, modoReal: r.modoReal, avanzan: A, tamano: r.tamano,
+      grupos: r.grupos, gruposCerrados: false, retirados: {}, creadoEn: Date.now() });
+    b.commit().then(function () { abierto = null; creando = null; }).catch(function (e) { console.error(e); alert('No se pudo crear el cuadro. (' + (e && e.code || e) + ')'); });
   }
 
   // ---------- resultados ----------
@@ -178,15 +189,31 @@
   }
 
   function formCrear(cat) {
-    var lista = elegibles(cat.id), f = creando.formato || 'GRUPOS';
+    var lista = elegibles(cat.id);
     if (lista.length < 2) return '<div class="cq-vacio"><b>Faltan parejas</b>Esta categoría necesita al menos 2 inscripciones para crear el cuadro.</div>';
-    var g = cat.viabGrupos || Math.max(1, Math.round(lista.length / 4)), a = 2;
+    if (!creando || creando.cat !== cat.id) iniciarForm(cat);
+    var c = creando, regs = regsForm(), n = regs.length, grupos = c.formato === 'GRUPOS', err = problema(c, regs), prev = '';
+    if (!err) {
+      var r = M.construir({ formato: c.formato, regs: regs, grupos: grupos ? c.G : 0, avanzan: grupos ? c.avanzan : 0, modo: c.modo });
+      if (grupos) {
+        prev = '<div class="cq-sec">Así quedarían los grupos</div><div class="cq-grupos" style="margin-bottom:6px;">' + r.grupos.map(function (g) {
+          return '<div class="cq-grupo"><h3>Grupo ' + g.label + ' · ' + g.regs.length + ' parejas</h3><div class="cq-lista">' + g.regs.map(function (id, k) { return '<div class="cq-lado" style="font-size:13px;"><span class="nom">' + esc(nombre(id)) + '</span><span class="cq-chip">' + (regs.indexOf(id) + 1) + '</span></div>'; }).join('') + '</div></div>';
+        }).join('') + '</div><div class="cq-resumen"><span>Pasan <b>' + r.clasifican + '</b> parejas a una eliminatoria de <b>' + r.tamano + '</b>' + (r.tamano > r.clasifican ? ' (' + (r.tamano - r.clasifican) + ' pasan libres)' : '') + '</span><span>·</span><span>' + (r.modoReal === 'cross' ? 'Por llaves' : 'Mejor primero') + '</span>' +
+          (c.modo === 'cross' && r.modoReal !== 'cross' ? '<span class="cq-chip am">Por llaves necesita grupos pares, 2 que avanzan y eliminatoria sin libres; se usa mejor primero</span>' : '') + '</div>';
+      } else prev = '<div class="cq-resumen"><span>Eliminatoria de <b>' + r.tamano + '</b> con <b>' + n + '</b> parejas' + (r.tamano > n ? ' · ' + (r.tamano - n) + ' pasan libres a la siguiente ronda' : '') + '</span></div>';
+    }
+    var num = function (id, v, min, max) { return '<input id="' + id + '" type="number" min="' + min + '" max="' + max + '" value="' + v + '">'; };
     return '<div class="cq-panel"><div class="panel-title">Crear cuadro de ' + esc(cat.nombre) + '</div><div class="cq-grid">' +
-      '<div class="field"><label>Formato</label><select id="coFormato"><option value="GRUPOS"' + (f === 'GRUPOS' ? ' selected' : '') + '>Grupos y eliminatoria</option><option value="ELIMINACION"' + (f === 'ELIMINACION' ? ' selected' : '') + '>Eliminación directa</option></select></div>' +
-      (f === 'GRUPOS' ? '<div class="field"><label>Grupos</label><input id="coGrupos" type="number" min="1" max="16" value="' + g + '"></div><div class="field"><label>Avanzan por grupo</label><input id="coAvanzan" type="number" min="1" max="4" value="' + a + '"></div>' +
-        '<div class="field"><label>Eliminatoria</label><select id="coModo"><option value="seeded">Mejor primero</option><option value="cross">Por llaves (1.º contra 2.º del otro grupo)</option></select></div>' : '') +
-      '</div><div><div class="cq-sec">Parejas (en orden de inscripción)</div><div class="cq-grid" style="gap:6px 14px;">' +
-      lista.map(function (i, k) { return '<label class="cq-fila" style="font-size:13px;"><input type="checkbox" data-co-ins="' + i.id + '" checked> ' + (k + 1) + '. ' + esc(nombre(i.id)) + '</label>'; }).join('') + '</div></div>' +
+      '<div class="field"><label>Formato</label><select id="coFormato"><option value="GRUPOS"' + (grupos ? ' selected' : '') + '>Grupos y eliminatoria</option><option value="ELIMINACION"' + (!grupos ? ' selected' : '') + '>Eliminación directa</option></select></div>' +
+      (grupos ? '<div class="field"><label>Cantidad de grupos</label>' + num('coGrupos', c.G, 1, 16) + '</div><div class="field"><label>Parejas por grupo</label>' + num('coPP', c.pp, 2, 12) + '</div><div class="field"><label>Avanzan por grupo</label>' + num('coAvanzan', c.avanzan, 1, 8) + '</div>' +
+        '<div class="field"><label>Eliminatoria</label><select id="coModo"><option value="seeded"' + (c.modo === 'seeded' ? ' selected' : '') + '>Mejor primero</option><option value="cross"' + (c.modo === 'cross' ? ' selected' : '') + '>Por llaves (1.º contra 2.º del otro grupo)</option></select></div>' : '') +
+      '</div>' + (err ? '<div class="cq-chip am" style="align-self:flex-start;font-size:12px;padding:6px 10px;">' + esc(err) + '</div>' : '') + prev +
+      '<div><div class="cq-fila" style="justify-content:space-between;margin-bottom:8px;"><div class="cq-sec" style="margin:0">Parejas y orden de siembra (' + n + ')</div><span class="cq-fila"><button class="btn" data-co="sorteo">Sortear orden</button><button class="btn" data-co="porfecha">Orden de inscripción</button></span></div>' +
+      '<div class="cq-lista" style="padding:0;">' + c.orden.map(function (id, k) {
+        var out = !!c.excl[id], pos = out ? '–' : (regs.indexOf(id) + 1);
+        return '<div class="cq-lado" style="border:1px solid var(--border);border-radius:8px;' + (out ? 'opacity:.5;' : '') + '"><span class="cq-fila" style="gap:8px;min-width:0;"><input type="checkbox" data-co-ins="' + id + '"' + (out ? '' : ' checked') + '><span class="cq-chip">' + pos + '</span><span class="nom">' + esc(nombre(id)) + '</span></span>' +
+          '<span class="cq-fila" style="gap:2px;"><button class="logout-btn" data-co="subir" data-id="' + id + '"' + (k === 0 ? ' disabled' : '') + ' title="Subir">↑</button><button class="logout-btn" data-co="bajar" data-id="' + id + '"' + (k === c.orden.length - 1 ? ' disabled' : '') + ' title="Bajar">↓</button></span></div>';
+      }).join('') + '</div></div>' +
       '<div class="cq-fila"><button class="btn btn-primary" data-co="crear">Crear cuadro</button></div></div>';
   }
 
@@ -212,6 +239,9 @@
     var a = b.dataset.co, cat = api.categorias().filter(function (c) { return c.id === catSel; })[0];
     if (a === 'cat') { catSel = b.dataset.id; abierto = null; render(); }
     else if (a === 'crear') crearCuadro(cat);
+    else if (a === 'sorteo') { var o = creando.orden.slice(); for (var i = o.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), x = o[i]; o[i] = o[j]; o[j] = x; } creando.orden = o; render(); }
+    else if (a === 'porfecha') { creando.orden = elegibles(creando.cat).map(function (i) { return i.id; }); render(); }
+    else if (a === 'subir' || a === 'bajar') { var k = creando.orden.indexOf(b.dataset.id), d = a === 'subir' ? -1 : 1, z = k + d; if (z >= 0 && z < creando.orden.length) { var t = creando.orden[k]; creando.orden[k] = creando.orden[z]; creando.orden[z] = t; render(); } }
     else if (a === 'res') { abierto = b.dataset.id; render(); }
     else if (a === 'cancelar') { abierto = null; render(); }
     else if (a === 'guardar') guardarResultado(b.dataset.id);
@@ -219,7 +249,18 @@
     else if (a === 'reabrir') api.confirmar({ titulo: 'Reabrir grupos', texto: 'Se vacía la eliminatoria y vuelve a llenarse al cerrar los grupos de nuevo.', ok: 'Reabrir' }, function () { reabrirGrupos(b.dataset.id); });
     else if (a === 'borrar') api.confirmar({ titulo: 'Eliminar cuadro', texto: 'Se borran el cuadro y todos sus resultados. Esto no se puede deshacer.', ok: 'Eliminar', peligro: true }, function () { borrarCuadro(b.dataset.id); });
   }
-  function cambio(e) { if (e.target.id === 'coFormato') { creando.formato = e.target.value; render(); } }
+  function cambio(e) {
+    var c = creando, id = e.target.id; if (!c) return;
+    var n = regsForm().length, v = Math.max(+e.target.value || 0, 0);
+    if (id === 'coFormato') c.formato = e.target.value;
+    else if (id === 'coGrupos') { c.G = Math.max(v, 1); c.pp = Math.ceil(n / c.G); }
+    else if (id === 'coPP') { c.pp = Math.max(v, 2); c.G = Math.max(1, Math.ceil(n / c.pp)); }
+    else if (id === 'coAvanzan') c.avanzan = v;
+    else if (id === 'coModo') c.modo = e.target.value;
+    else if (e.target.dataset.coIns) { c.excl[e.target.dataset.coIns] = !e.target.checked; var m = regsForm().length; c.G = Math.max(1, Math.min(c.G, Math.floor(m / 2))); c.pp = Math.ceil(m / c.G); }
+    else return;
+    render();
+  }
 
   window.Competencia = {
     conectar: function (a) { api = a; var r = byId('coCuadros'); if (r && !r._co) { r._co = true; r.addEventListener('click', click); r.addEventListener('change', cambio); } },
