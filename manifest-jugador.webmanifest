@@ -1,17 +1,17 @@
 {
-  "name": "TS Padel Tour",
-  "short_name": "TS Padel",
+  "name": "Court OS Jugadores",
+  "short_name": "Jugadores",
   "description": "Cuadros, horarios y resultados de tu torneo.",
   "lang": "es",
   "start_url": "jugador.html",
   "scope": ".",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#0A2540",
-  "theme_color": "#0A2540",
+  "background_color": "#FFFFFF",
+  "theme_color": "#FFFFFF",
   "icons": [
-    { "src": "icon-ts-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "icon-ts-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "icon-ts-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ]
 }

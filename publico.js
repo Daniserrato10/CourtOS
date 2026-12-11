@@ -78,7 +78,7 @@
   function publicar() {
     var t = info(); if (!t || !api.esDueno()) return;
     var c = nuevoCodigo();
-    api.confirmar({ titulo: 'Publicar para jugadores', texto: 'Se publican los nombres de las parejas, cuadros, resultados y horarios. Cualquiera con el enlace podrá verlos. No se publican teléfonos, pagos ni notas.', ok: 'Publicar' }, function () {
+    api.confirmar({ titulo: 'Publicar para jugadores', texto: 'Se publican los nombres de las parejas, cuadros, resultados y horarios. El torneo aparecerá en la lista pública de torneos y cualquiera podrá verlo. No se publican teléfonos, pagos ni notas.', ok: 'Publicar' }, function () {
       raiz(c).set({ ownerUid: t.ownerUid, torneoId: t.id, nombre: (t.data && t.data.nombre) || 'Torneo', activo: true, actualizado: Date.now() })
         .then(function () { return api.torneoRef().update({ publicoCodigo: c }); })
         .then(function () { forzado = c; primera = true; ultimo = {}; render(); sincronizar(); })

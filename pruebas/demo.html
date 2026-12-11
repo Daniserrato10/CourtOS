@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Court OS · Demo con datos de ejemplo</title>
+<link rel="stylesheet" href="../jugador.css">
+</head><body>
+<div id="app"></div>
+<script>var module = { exports: {} };</script>
+<script src="fakefs.js"></script>
+<script>var crearFs = module.exports.crear;</script>
+<script src="../competencia-motor.js"></script>
+<script>
+// Datos de ejemplo: nada de esto toca Firebase. Solo sirve para ver la web con torneos.
+(function () {
+  var F = crearFs(), DB = F.DB; window.firebase = F.firebase;
+  function dia(n) { var d = new Date(Date.now() + n * 86400000); return d.toLocaleDateString('en-CA', { timeZone: 'America/Bogota' }); }
+  var AP = ['Serrato', 'Díaz', 'Pedraza', 'Saenz', 'Rueda', 'Linares', 'Galvis', 'Castiblanco', 'Gil', 'Prada', 'Jaimes', 'Peña', 'Sarmiento', 'Toloza', 'Monsalve', 'Benavides', 'Rojas', 'León', 'Mora', 'Pico', 'Ruiz', 'Vega', 'Arias', 'Cruz', 'Ortiz', 'Mena', 'Luna', 'Soto', 'Pérez', 'Gómez', 'Ríos', 'Herrera'];
+  var NOM = ['Daniel', 'Camilo', 'Andrés', 'Felipe', 'Juan', 'Santiago', 'Mateo', 'Sebastián', 'Nicolás', 'Carlos', 'Julián', 'Esteban'];
+  var k = 0;
+  function put(p, id, d) { (DB[p] = DB[p] || {})[id] = d; }
+  function torneo(code, nombre, ini, fin, cats, jugados) {
+    var base = 'publico/' + code, canchas = [1, 2, 3, 4].map(function (n) { return { id: 'k' + n, nombre: 'Cancha ' + n }; });
+    put('publico', code, { ownerUid: 'demo', torneoId: code, nombre: nombre, fechaInicio: dia(ini), fechaFin: dia(fin), activo: true, actualizado: Date.now() });
+    put(base + '/config', 'prog', { canchas: canchas, duracion: 60, intervalo: 30, inicio: '08:00', fin: '20:00' });
+    var slot = 0, vivoPuesto = false;
+    cats.forEach(function (c, ci) {
+      var cid = 'c' + ci, ids = [];
+      put(base + '/categorias', cid, { nombre: c[0], orden: ci });
+      for (var i = 0; i < c[1]; i++) { var id = code + cid + 'p' + i; ids.push(id); put(base + '/parejas', id, { categoriaId: cid, nombres: [NOM[(k + i) % NOM.length] + ' ' + AP[(k * 2) % AP.length], NOM[(k + i + 5) % NOM.length] + ' ' + AP[(k * 2 + 1) % AP.length]] }); k++; }
+      var grupos = [], ng = Math.ceil(c[1] / 4);
+      for (var g = 0; g < ng; g++) grupos.push({ label: 'ABCD'[g], regs: ids.filter(function (_, i) { return i % ng === g; }) });
+      put(base + '/cuadros', cid, { formato: 'GRUPOS', grupos: grupos, avanzan: 2 });
+      grupos.forEach(function (gr) {
+        for (var a = 0; a < gr.regs.length; a++) for (var b = a + 1; b < gr.regs.length; b++) {
+          var h = 8 * 60 + Math.floor(slot / 4) * 60, cancha = canchas[slot % 4].id, hh = ('0' + Math.floor(h / 60)).slice(-2) + ':00', hecho = slot < jugados;
+          var m = { categoriaId: cid, fase: 'grupo', grupo: gr.label, regA: gr.regs[a], regB: gr.regs[b], estado: 'PENDIENTE', dia: dia(ini + Math.floor(h / 60 / 12)), hora: hh, canchaId: cancha };
+          if (hecho) { var gana = slot % 3 !== 0; m.estado = 'JUGADO'; m.sets = gana ? [{ a: 6, b: 2 + slot % 3 }, { a: 6, b: 3 }] : [{ a: 3, b: 6 }, { a: 4, b: 6 }]; m.ganador = gana ? m.regA : m.regB; }
+          else if (jugados && !vivoPuesto) { vivoPuesto = true; m.vivo = { sets: [{ a: 6, b: 4 }, { a: 2, b: 3 }], puntos: { a: '30', b: '15' } }; }
+          put(base + '/partidos', 'm' + slot, m); slot++;
+        }
+      });
+    });
+  }
+  torneo('COPA2026', 'Copa Santander Pádel', -1, 1, [['Tercera', 8], ['Cuarta', 8], ['Quinta', 4]], 9);
+  torneo('FLORI026', 'Open Floridablanca 2026', 12, 14, [['Tercera', 8], ['Cuarta', 4]], 0);
+  torneo('FINAL026', 'Finales Bucaramanga', 30, 33, [['Primera', 8], ['Segunda', 8]], 0);
+  torneo('ELEG2026', 'Eleganza Cup', -25, -23, [['Séptima', 4], ['Sexta', 8]], 99);
+  torneo('MARZ2026', 'Copa Marzo', -80, -78, [['Tercera', 8]], 99);
+})();
+</script>
+<script src="../jugador.js"></script>
+</body></html>
