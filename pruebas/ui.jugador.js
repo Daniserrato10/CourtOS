@@ -22,6 +22,7 @@ const leer = f => fs.readFileSync(path.join(root, f), 'utf8');
   ['competencia-motor.js', 'competencia-prog.js', 'competencia.js', 'programacion.js', 'publico.js'].forEach(f => w.eval(leer(f)));
   w.Competencia.conectar(api); w.CompetenciaProgUI.conectar(api, w.Competencia); w.CompetenciaPublico.conectar(api, w.Competencia, w.CompetenciaProgUI);
   w.Competencia.iniciar(); w.CompetenciaProgUI.iniciar(); w.CompetenciaPublico.iniciar(); w.Competencia.render(); w.CompetenciaProgUI.render();
+  const $$all = s => [...w.document.querySelectorAll(s)];
   const $ = s => w.document.querySelector(s), click = el => el.dispatchEvent(new w.MouseEvent('click', { bubbles: true }));
   const set = (s, v) => { const e = $(s); e.value = v; e.dispatchEvent(new w.Event('input', { bubbles: true })); e.dispatchEvent(new w.Event('change', { bubbles: true })); };
 
@@ -30,6 +31,8 @@ const leer = f => fs.readFileSync(path.join(root, f), 'utf8');
   set('#pgNuevoDia', '2026-12-12'); click($('[data-pg=agdia]'));
   set('#pgCanchas', 2); click($('[data-pg=cfg]'));
   click($('[data-pg=auto]'));
+  t($('.pg-viab') && /Partidos/.test($('.pg-viab').textContent) && $('.pg-vb'), 'viabilidad simple arriba de Programación');
+  t($$all('.pg-dtabs button').length === 1 && $('.pg-dia .pg-grid'), 'una pestaña por día y solo la grilla del día activo');
   click($('[data-pub=publicar]'));
   await esperar(3500);
   const cod = F.DB['users/u1/torneos'].t1.publicoCodigo;

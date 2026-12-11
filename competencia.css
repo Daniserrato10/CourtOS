@@ -169,3 +169,26 @@
 .pg-card b { margin-bottom: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pg-card .eq { font-size: 12px; font-weight: 600; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pg-card .vs { font-size: 9.5px; color: var(--gray-500); text-transform: uppercase; letter-spacing: .06em; }
+
+/* Programación: configuración alineada, viabilidad simple y días por pestañas */
+.pg-cfg { align-items: end; }
+.pg-cfg .field { display: flex; flex-direction: column; justify-content: flex-end; margin: 0; }
+.pg-cfg .field label { min-height: 2.5em; display: flex; align-items: flex-end; margin-bottom: 4px; line-height: 1.2; }
+.pg-cfg .field input, .pg-cfg .field select { height: 42px; box-sizing: border-box; width: 100%; }
+.pg-viab { background: #fff; border: 1px solid var(--border); border-radius: 14px; padding: 16px 20px; display: grid; gap: 12px; }
+.pg-viab.vacia { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; color: var(--gray-500); font-size: 14px; } .pg-viab.vacia b { color: var(--ink); }
+.pg-vh { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.pg-vb { font-weight: 800; font-size: 14px; padding: 5px 14px; border-radius: 99px; }
+.pg-viab.ok .pg-vb { background: #E4F2E5; color: #2F7C31; } .pg-viab.justo .pg-vb { background: #FBEFD5; color: #9F6702; } .pg-viab.no .pg-vb { background: #F9E1DE; color: #B23B31; }
+.pg-vs { color: var(--gray-700); font-size: 14px; font-weight: 600; }
+.pg-vk { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; } .pg-vk div { display: flex; flex-direction: column; }
+.pg-vk b { font-size: 26px; letter-spacing: -.03em; line-height: 1.1; } .pg-vk small { color: var(--gray-500); font-size: 12px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; }
+.pg-vbar { height: 8px; border-radius: 8px; background: var(--gray-200); overflow: hidden; } .pg-vbar i { display: block; height: 100%; border-radius: 8px; }
+.pg-viab.ok .pg-vbar i { background: #2F7C31; } .pg-viab.justo .pg-vbar i { background: #E8A317; } .pg-viab.no .pg-vbar i { background: #C4554D; }
+.pg-vcs { display: flex; flex-wrap: wrap; gap: 6px; } .pg-vc { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 600; background: var(--gray-200); border-radius: 99px; padding: 4px 11px 4px 9px; }
+.pg-vc i { width: 8px; height: 8px; border-radius: 3px; } .pg-vc b { color: var(--gray-500); font-weight: 700; }
+.pg-dtabs { display: flex; gap: 6px; flex-wrap: wrap; margin: 4px 0 12px; }
+.pg-dtabs button { border: 1px solid var(--border); background: #fff; border-radius: 99px; padding: 8px 16px; font: inherit; font-weight: 700; font-size: 14px; cursor: pointer; }
+.pg-dtabs button i { font-style: normal; margin-left: 8px; font-size: 12px; opacity: .55; } .pg-dtabs button.on { background: var(--ink); color: #fff; border-color: var(--ink); } .pg-dtabs button.on i { opacity: .7; }
+.pg-dia-h { padding: 12px 18px; font-weight: 700; font-size: 14px; background: var(--gray-200); text-transform: capitalize; }
+@media (max-width: 640px) { .pg-vk { grid-template-columns: repeat(2, 1fr); } }

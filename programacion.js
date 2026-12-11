@@ -36,6 +36,17 @@
     var o = {}; bloqueos.forEach(function (b) { (o[b.persona] = o[b.persona] || []).push({ dia: b.dia || null, desde: b.desde || null, hasta: b.hasta || null }); }); return o;
   }
   function ctx() { var c = conf(); return { partidos: partidos(), duracion: c.duracion, descanso: c.descanso, jugadores: jugadoresMapa(), bloqueos: bloqueosMapa() }; }
+  var diaSel = null;
+  function hoyCO() { return new Date().toLocaleDateString('en-CA', { timeZone: 'America/Bogota' }); }
+  function diaActivo(c) {
+    if (diaSel && c.dias.indexOf(diaSel) >= 0) return diaSel;
+    var h = hoyCO(); return c.dias.filter(function (d) { return d >= h; })[0] || c.dias[c.dias.length - 1];
+  }
+  function etiquetaDia(d) {
+    var h = hoyCO(), man = new Date(new Date(h + 'T12:00:00Z').getTime() + 86400000).toISOString().slice(0, 10);
+    if (d === h) return 'Hoy'; if (d === man) return 'Mañana';
+    return new Date(d + 'T12:00:00Z').toLocaleDateString('es-CO', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }).replace('.', '').replace('.', '');
+  }
   function fechaLarga(d) { return new Date(d + 'T12:00:00Z').toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }); }
   function faseTxt(m) {
     if (m.fase === 'grupo') return 'Grupo ' + m.grupo;
@@ -116,18 +127,36 @@
     var hs = []; for (var t = P.aMin(c.inicio); t + c.duracion <= P.aMin(c.fin); t += c.intervalo) hs.push(t);
     var vis = function (m) { return !filtro || m.categoriaId === filtro; };
     var puestos = {}; partidos().forEach(function (m) { if (m.canchaId && m.dia && m.hora && vis(m)) puestos[m.canchaId + '|' + m.dia + '|' + m.hora] = m; });
-    return c.dias.map(function (d) {
-      var mios = partidos().filter(function (m) { return m.dia === d && m.canchaId && vis(m); }).length;
-      return '<details class="pg-dia" open><summary>' + esc(fechaLarga(d)) + ' · ' + mios + ' partidos</summary><div class="pg-scroll"><table class="pg-grid"><thead><tr><th></th>' + c.canchas.map(function (k) { return '<th>' + esc(k.nombre) + '</th>'; }).join('') + '</tr></thead><tbody>' +
-        hs.map(function (t) {
-          var h = P.hhmm(t);
-          return '<tr><td class="h">' + h + '</td>' + c.canchas.map(function (k) {
-            var m = puestos[k.id + '|' + d + '|' + h];
-            if (m) return '<td data-pg="celda" data-cancha="' + k.id + '" data-dia="' + d + '" data-hora="' + h + '"><div class="pg-card" draggable="' + puedeEditar() + '" data-pg="puesto" data-id="' + m.id + '" style="--c:' + colorCat(m.categoriaId) + '"><b>' + esc(catNombre(m.categoriaId)) + ' · ' + esc(faseTxt(m)) + '</b><span class="eq">' + esc(CO.lado(m, 'A')) + '</span><span class="vs">vs</span><span class="eq">' + esc(CO.lado(m, 'B')) + '</span>' + (puedeEditar() ? '<button class="x" data-pg="quitar" data-id="' + m.id + '" title="Quitar">✕</button>' : '') + '</div></td>';
-            return '<td class="libre" data-pg="celda" data-cancha="' + k.id + '" data-dia="' + d + '" data-hora="' + h + '"></td>';
-          }).join('') + '</tr>';
-        }).join('') + '</tbody></table></div></details>';
-    }).join('');
+    var d = diaActivo(c);
+    var tabs = '<div class="pg-dtabs">' + c.dias.map(function (x) { var n = partidos().filter(function (m) { return m.dia === x && m.canchaId && vis(m); }).length; return '<button class="' + (x === d ? 'on' : '') + '" data-pg="verdia" data-dia="' + x + '">' + esc(etiquetaDia(x)) + '<i>' + n + '</i></button>'; }).join('') + '</div>';
+    var mios = partidos().filter(function (m) { return m.dia === d && m.canchaId && vis(m); }).length;
+    return tabs + '<div class="pg-dia"><div class="pg-dia-h">' + esc(fechaLarga(d)) + ' · ' + mios + (mios === 1 ? ' partido' : ' partidos') + '</div><div class="pg-scroll"><table class="pg-grid"><thead><tr><th></th>' + c.canchas.map(function (k) { return '<th>' + esc(k.nombre) + '</th>'; }).join('') + '</tr></thead><tbody>' +
+      hs.map(function (t) {
+        var h = P.hhmm(t);
+        return '<tr><td class="h">' + h + '</td>' + c.canchas.map(function (k) {
+          var m = puestos[k.id + '|' + d + '|' + h];
+          if (m) return '<td data-pg="celda" data-cancha="' + k.id + '" data-dia="' + d + '" data-hora="' + h + '"><div class="pg-card" draggable="' + puedeEditar() + '" data-pg="puesto" data-id="' + m.id + '" style="--c:' + colorCat(m.categoriaId) + '"><b>' + esc(catNombre(m.categoriaId)) + ' · ' + esc(faseTxt(m)) + '</b><span class="eq">' + esc(CO.lado(m, 'A')) + '</span><span class="vs">vs</span><span class="eq">' + esc(CO.lado(m, 'B')) + '</span>' + (puedeEditar() ? '<button class="x" data-pg="quitar" data-id="' + m.id + '" title="Quitar">✕</button>' : '') + '</div></td>';
+          return '<td class="libre" data-pg="celda" data-cancha="' + k.id + '" data-dia="' + d + '" data-hora="' + h + '"></td>';
+        }).join('') + '</tr>';
+      }).join('') + '</tbody></table></div></div>';
+  }
+
+  // ¿Alcanzan las canchas y el tiempo? Cuenta los partidos reales de los cuadros contra los turnos disponibles.
+  function viabilidad(c) {
+    var reales = partidos().filter(function (m) { return m.estado !== 'BYE'; }), por = {};
+    reales.forEach(function (m) { por[m.categoriaId] = (por[m.categoriaId] || 0) + 1; });
+    var total = reales.length;
+    if (!total) return '<div class="pg-viab vacia"><b>Viabilidad</b><span>Crea los cuadros para saber si alcanzan las canchas.</span></div>';
+    if (!c.canchas.length || !c.dias.length) return '<div class="pg-viab vacia"><b>Viabilidad</b><span>Define las canchas y los días del torneo. Hay ' + total + ' partidos por jugar.</span></div>';
+    var turnos = Math.max(0, Math.floor((P.aMin(c.fin) - P.aMin(c.inicio)) / c.duracion)), porDia = c.canchas.length * turnos, cap = porDia * c.dias.length;
+    var uso = cap ? total / cap : 9, est = uso <= 0.85 ? 'ok' : uso <= 1 ? 'justo' : 'no';
+    var falta = Math.max(0, total - cap), msg = est === 'ok' ? 'Viable' : est === 'justo' ? 'Ajustado' : 'No alcanza';
+    var sub = est === 'ok' ? 'Sobran ' + (cap - total) + ' turnos' : est === 'justo' ? 'Casi sin margen: sobran ' + (cap - total) + ' turnos' :
+      'Faltan ' + falta + ' turnos: agrega ' + (porDia ? Math.ceil(falta / porDia) + (Math.ceil(falta / porDia) === 1 ? ' día' : ' días') : 'horario') + ' o ' + (turnos * c.dias.length ? Math.ceil(falta / (turnos * c.dias.length)) + ' cancha' + (Math.ceil(falta / (turnos * c.dias.length)) === 1 ? '' : 's') : 'más canchas');
+    var chips = cats().filter(function (x) { return por[x.id]; }).map(function (x) { return '<span class="pg-vc"><i style="background:' + colorCat(x.id) + '"></i>' + esc(x.nombre) + '<b>' + por[x.id] + '</b></span>'; }).join('');
+    return '<div class="pg-viab ' + est + '"><div class="pg-vh"><span class="pg-vb">' + msg + '</span><span class="pg-vs">' + esc(sub) + '</span></div>' +
+      '<div class="pg-vk"><div><b>' + total + '</b><small>Partidos</small></div><div><b>' + c.canchas.length + '</b><small>Canchas</small></div><div><b>' + c.dias.length + '</b><small>' + (c.dias.length === 1 ? 'Día' : 'Días') + '</small></div><div><b>' + cap + '</b><small>Turnos</small></div></div>' +
+      '<div class="pg-vbar"><i style="width:' + Math.min(100, Math.round(uso * 100)) + '%"></i></div><div class="pg-vcs">' + chips + '</div></div>';
   }
 
   function render() {
@@ -137,6 +166,7 @@
       .sort(function (a, b) { return (a.fase === b.fase ? 0 : a.fase === 'grupo' ? -1 : 1) || a.ronda - b.ronda || catNombre(a.categoriaId).localeCompare(catNombre(b.categoriaId)) || a.pos - b.pos; });
     var h = '<div class="page-head"><div><div class="page-title">Programación</div><div class="page-sub">Arrastra cada partido a su cancha y hora, o usa Auto-programar.</div></div>' +
       '<div class="actions">' + (editar ? '<button class="btn btn-primary" data-pg="auto">Auto-programar</button><button class="btn" data-pg="deshacer">Deshacer auto</button>' : '') + '<button class="btn" data-pg="pantalla">' + (pantalla ? 'Salir de pantalla completa' : 'Pantalla completa') + '</button></div></div>';
+    h += '<div style="margin-top:16px">' + viabilidad(c) + '</div>';
     h += '<div class="pg-barra" style="margin-top:16px;">';
     if (editar) {
       h += '<details class="pg-det"' + (c.canchas.length === 0 ? ' open' : '') + '><summary>Configuración de la programación</summary><div><div class="pg-cfg">' +
@@ -167,7 +197,7 @@
     root.innerHTML = h;
     root.classList.toggle('pg-pant', pantalla);
     var l1 = root.querySelector('.pg-pend-lista'); if (l1) l1.scrollTop = guarda.lista;
-    [].forEach.call(root.querySelectorAll('.pg-dia'), function (d, i) { if (guarda.abiertos[i] === false) d.open = false; var sc = d.querySelector('.pg-scroll'); if (sc && guarda.dias[i]) { sc.scrollLeft = guarda.dias[i][0]; sc.scrollTop = guarda.dias[i][1]; } });
+    [].forEach.call(root.querySelectorAll('.pg-dia'), function (d, i) { var sc = d.querySelector('.pg-scroll'); if (sc && guarda.dias[i]) { sc.scrollLeft = guarda.dias[i][0]; sc.scrollTop = guarda.dias[i][1]; } });
     [].forEach.call(root.querySelectorAll('.pg-det'), function (d, i) { if (det0[i]) d.open = true; });
     if (guarda.ventana && window.pageYOffset !== guarda.ventana) window.scrollTo(0, guarda.ventana);
   }
@@ -194,6 +224,7 @@
     else if (a === 'celda') { if (sel && !e.target.closest('.pg-card')) programar(sel, b.dataset.cancha, b.dataset.dia, b.dataset.hora); }
     else if (a === 'quitar') { e.stopPropagation(); desprogramar(b.dataset.id); }
     else if (a === 'filtro') { filtro = b.dataset.id; sel = null; render(); }
+    else if (a === 'verdia') { diaSel = b.dataset.dia; render(); }
     else if (a === 'auto') auto();
     else if (a === 'deshacer') deshacerAuto();
     else if (a === 'cfg') guardarConfig();
