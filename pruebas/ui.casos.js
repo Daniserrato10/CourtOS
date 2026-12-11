@@ -24,7 +24,9 @@ const cu = Object.values(DB.cuadros || {})[0];
 t(cu && cu.grupos.length === 2 && cu.grupos[0].regs.length + cu.grupos[1].regs.length === 9, 'cuadro con 9 parejas');
 const ps = Object.values(DB.partidos || {});
 t(ps.filter(m => m.fase === 'grupo').length === 10 + 6, 'partidos de grupo 10+6: ' + ps.filter(m => m.fase === 'grupo').length);
-t($$('.cq-grupo').length === 2, 'se ven los grupos');
+t($$('.cq-gv').length === 2 && $$('.cq-fases .tab-btn').length === 2, 'se ven los grupos y las dos fases');
+click($$('[data-co=fase]')[1]); t($$('.cq-ronda').length >= 2 && $$('.cq-gv').length === 0, 'pestaña eliminatoria');
+click($$('[data-co=fase]')[0]); t($$('.cq-gv').length === 2, 'vuelve a grupos');
 
 let guardados = 0;
 for (let k = 0; k < 16; k++) {
@@ -35,7 +37,7 @@ for (let k = 0; k < 16; k++) {
 t(guardados === 16, 'resultados cargados ' + guardados + ' alertas ' + alertas.join('|'));
 setTimeout(() => { console.log('avisos tras grupos:', alertas);
 t(Object.values(DB.cuadros)[0].gruposCerrados === true, 'grupos cerrados solos');
-t($$('.cq-ronda').length >= 2, 'llave visible');
+t($$('.cq-ronda').length >= 2, 'al cerrar grupos pasa a la eliminatoria');
 
 alertas.length = 0;
 set('#pgNuevoDia', '2026-12-12'); click($('[data-pg=agdia]')); set('#pgNuevoDia', '2026-12-13'); click($('[data-pg=agdia]'));

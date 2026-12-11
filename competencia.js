@@ -3,7 +3,7 @@
 (function () {
   'use strict';
   var M = window.CompetenciaMotor, api = null;
-  var cuadros = [], partidos = [], unsubs = [], catSel = '', abierto = null, creando = null;
+  var cuadros = [], partidos = [], unsubs = [], catSel = '', faseSel = {}, abierto = null, creando = null;
 
   function esc(s) { return api.esc(s); }
   function byId(x) { return document.getElementById(x); }
@@ -101,6 +101,7 @@
     if (r.error) return { aviso: r.error };
     var c2 = M.poblarEliminatoria(mapa, r.clasificados, ret);
     Object.keys(c2).forEach(function (k) { cambios[k] = true; });
+    faseSel[cu.id] = 'elim';
     return { extra: { gruposCerrados: true }, aviso: '' };
   }
   function retirar(catId, regId) {
@@ -166,25 +167,29 @@
       (cu.formato === 'GRUPOS' ? '<span>·</span><span>Avanzan ' + cu.avanzan + ' por grupo · ' + (cu.modoReal === 'cross' ? 'Por llaves' : 'Mejor primero') + '</span>' + (cu.gruposCerrados ? '<span class="cq-chip ok">Grupos cerrados</span>' : '') : '') +
       '<span style="margin-left:auto;display:flex;gap:8px;">' + (puedeEditar() && cu.gruposCerrados ? '<button class="btn" data-co="reabrir" data-id="' + cat.id + '">Reabrir grupos</button>' : '') +
       (api.esDueno() ? '<button class="btn btn-peligro" data-co="borrar" data-id="' + cat.id + '">Eliminar cuadro</button>' : '') + '</span></div>';
+    var fase = cu.formato === 'GRUPOS' ? (faseSel[cat.id] || 'grupos') : 'elim';
     if (cu.formato === 'GRUPOS') {
-      h += '<div class="cq-sec">Fase de grupos</div><div class="cq-grupos">' + cu.grupos.map(function (g) {
+      h += '<div class="tabs cq-fases"><button class="tab-btn' + (fase === 'grupos' ? ' active' : '') + '" data-co="fase" data-f="grupos">Fase de grupos</button><button class="tab-btn' + (fase === 'elim' ? ' active' : '') + '" data-co="fase" data-f="elim">Fase eliminatoria' + (cu.gruposCerrados ? '' : ' <span class="cq-chip">Pendiente</span>') + '</button></div>';
+    }
+    if (fase === 'grupos') {
+      h += '<div class="cq-gv-lista">' + cu.grupos.map(function (g) {
         var tabla = M.clasificar(g.regs.map(function (id, i) { return { id: id, orden: i }; }), grup.filter(function (p) { return p.grupo === g.label; }));
-        return '<div class="cq-grupo"><h3>Grupo ' + g.label + '</h3><table class="cq-tabla"><thead><tr><th>#</th><th>Pareja</th><th>PJ</th><th>G</th><th>P</th><th>Sets</th><th></th></tr></thead><tbody>' +
+        var jug = grup.filter(function (p) { return p.grupo === g.label && (M.decidido(p)); }).length, tot = grup.filter(function (p) { return p.grupo === g.label; }).length;
+        return '<div class="cq-gv"><div class="cq-gv-cab"><h3>Grupo ' + g.label + '</h3><span>' + jug + ' de ' + tot + ' partidos</span></div><div class="cq-gv-cuerpo"><div class="cq-gv-tabla"><table class="cq-tabla"><thead><tr><th>#</th><th>Pareja</th><th>PJ</th><th>G</th><th>P</th><th>Sets</th><th></th></tr></thead><tbody>' +
           tabla.map(function (f) {
             return '<tr class="' + (f.posicion <= cu.avanzan ? 'cla' : '') + (ret[f.id] ? ' ret' : '') + '"><td>' + f.posicion + '</td><td>' + esc(nombre(f.id)) + (f.empate && f.posicion <= cu.avanzan ? ' <span class="cq-chip am">empate</span>' : '') + '</td><td>' + f.pj + '</td><td>' + f.g + '</td><td>' + f.p + '</td><td>' + f.setsF + '-' + f.setsC + '</td><td>' +
               (puedeEditar() && !ret[f.id] ? '<button class="logout-btn" data-co="retirar" data-cat="' + cat.id + '" data-reg="' + f.id + '" title="Retirar pareja">Retirar</button>' : '') + '</td></tr>';
-          }).join('') + '</tbody></table><div class="cq-lista">' +
-          grup.filter(function (p) { return p.grupo === g.label; }).map(function (m) { return tarjeta(m, cu); }).join('') + '</div></div>';
+          }).join('') + '</tbody></table></div><div class="cq-gv-partidos">' +
+          grup.filter(function (p) { return p.grupo === g.label; }).map(function (m) { return tarjeta(m, cu); }).join('') + '</div></div></div>';
       }).join('') + '</div>';
-    }
-    var total = elim.length ? elim[0].totalRondas : 0;
-    if (elim.length) {
+    } else {
+      var total = elim.length ? elim[0].totalRondas : 0;
+      if (cu.formato === 'GRUPOS' && !cu.gruposCerrados) h += '<div class="cq-resumen"><span class="cq-chip am">Los grupos siguen abiertos: los cruces se completan solos al terminar el último partido de grupo.</span></div>';
       var rondas = {}; elim.forEach(function (m) { (rondas[m.ronda] = rondas[m.ronda] || []).push(m); });
-      h += '<div class="cq-sec">Eliminatoria</div><div class="cq-llave">' + Object.keys(rondas).sort(function (a, b) { return a - b; }).map(function (r) {
-        return '<div class="cq-ronda"><h3>' + nombreRonda(+r, total) + '</h3>' + rondas[r].sort(function (a, b) { return a.pos - b.pos; }).map(function (m) { return tarjeta(m, cu); }).join('') + '</div>';
+      h += '<div class="cq-llave">' + Object.keys(rondas).sort(function (a, b) { return a - b; }).map(function (r) {
+        return '<div class="cq-ronda"><h3>' + nombreRonda(+r, total) + '</h3><div class="cq-ronda-lista">' + rondas[r].sort(function (a, b) { return a.pos - b.pos; }).map(function (m) { return tarjeta(m, cu); }).join('') + '</div></div>';
       }).join('') + '</div>';
     }
-    if (cu.formato === 'GRUPOS' && !cu.gruposCerrados && elim.length) h += '';
     return h;
   }
 
@@ -238,6 +243,7 @@
     var b = e.target.closest('[data-co]'); if (!b) return;
     var a = b.dataset.co, cat = api.categorias().filter(function (c) { return c.id === catSel; })[0];
     if (a === 'cat') { catSel = b.dataset.id; abierto = null; render(); }
+    else if (a === 'fase') { faseSel[catSel] = b.dataset.f; abierto = null; render(); }
     else if (a === 'crear') crearCuadro(cat);
     else if (a === 'sorteo') { var o = creando.orden.slice(); for (var i = o.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), x = o[i]; o[i] = o[j]; o[j] = x; } creando.orden = o; render(); }
     else if (a === 'porfecha') { creando.orden = elegibles(creando.cat).map(function (i) { return i.id; }); render(); }
