@@ -1962,7 +1962,7 @@
     </section>
 
     <!-- CUADROS -->
-    <section class="view" data-view="cuadros"><div id="coCuadros"></div></section>
+    <section class="view" data-view="cuadros"><div id="coPub" style="margin-bottom:14px"></div><div id="coCuadros"></div></section>
     <section class="view" data-view="programacion"><div id="coProg"></div></section>
 
     <!-- INSCRIPCIONES -->
@@ -2590,9 +2590,10 @@
 <script src="competencia-prog.js"></script>
 <script src="competencia.js"></script>
 <script src="programacion.js"></script>
+<script src="publico.js"></script>
 <script>
   // VERSIÓN DE LA APP — súbela cada vez que cambie el código (se muestra abajo en el menú lateral).
-  var APP_VERSION = '1.10.3';
+  var APP_VERSION = '1.11.0';
   (function(){ var v = document.getElementById('appVersion'); if (v) v.textContent = 'CourtOS · v' + APP_VERSION; var tv = document.getElementById('tpVersion'); if (tv) tv.textContent = 'CourtOS · v' + APP_VERSION; var c = document.getElementById('cfgVersion'); if (c) c.textContent = 'CourtOS v' + APP_VERSION; })();
 (function(){
   'use strict';
@@ -6720,10 +6721,12 @@
   // Puente para los módulos de competencia (archivos aparte): solo lectura de datos y utilidades de la app.
   window.CourtOSAPI = {
     torneoRef: function(){ return torneoRef; }, categorias: function(){ return categorias; }, inscripciones: function(){ return inscripciones; }, jugadores: function(){ return jugadoresGlobal || []; },
-    puedeVer: puedeVer, puedeEditar: puedeEditar, esDueno: esDueno, esc: esc, confirmar: confirmar
+    puedeVer: puedeVer, puedeEditar: puedeEditar, esDueno: esDueno, esc: esc, confirmar: confirmar,
+    torneo: function(){ return { id: torneoId, ownerUid: torneoOwnerUid, data: torneoData || {} }; }
   };
   if (window.Competencia) Competencia.conectar(window.CourtOSAPI);
   if (window.CompetenciaProgUI) CompetenciaProgUI.conectar(window.CourtOSAPI, window.Competencia);
+  if (window.CompetenciaPublico) CompetenciaPublico.conectar(window.CourtOSAPI, window.Competencia, window.CompetenciaProgUI);
 
   function renderAll(){
     aplicarMarcoAdmin();
@@ -6744,6 +6747,7 @@
     renderCompartir();
     if (window.Competencia) Competencia.render();
     if (window.CompetenciaProgUI) CompetenciaProgUI.render();
+    if (window.CompetenciaPublico) CompetenciaPublico.render();
     aplicarPermisos();
   }
 
@@ -8583,6 +8587,7 @@
     }
     if (window.Competencia) Competencia.iniciar();
     if (window.CompetenciaProgUI) CompetenciaProgUI.iniciar();
+    if (window.CompetenciaPublico) CompetenciaPublico.iniciar();
     renderAll();
   }
 
@@ -8635,6 +8640,7 @@
     limpiarPendientes();
     if (window.Competencia) Competencia.limpiar();
     if (window.CompetenciaProgUI) CompetenciaProgUI.limpiar();
+    if (window.CompetenciaPublico) CompetenciaPublico.limpiar();
   }
 
   function teardownTorneoList(){

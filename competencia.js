@@ -15,8 +15,8 @@
     limpiar();
     var ref = api.torneoRef();
     if (!ref || !api.puedeVer('competencia')) return;
-    unsubs.push(ref.collection('cuadros').onSnapshot(function (s) { cuadros = s.docs.map(function (d) { var o = d.data(); o.id = d.id; return o; }); render(); if (window.CompetenciaProgUI) CompetenciaProgUI.render(); sincronizar(); }, function (e) { console.error('cuadros', e); }));
-    unsubs.push(ref.collection('partidos').onSnapshot(function (s) { partidos = s.docs.map(leer); render(); if (window.CompetenciaProgUI) CompetenciaProgUI.render(); sincronizar(); }, function (e) { console.error('partidos', e); }));
+    unsubs.push(ref.collection('cuadros').onSnapshot(function (s) { cuadros = s.docs.map(function (d) { var o = d.data(); o.id = d.id; return o; }); render(); if (window.CompetenciaProgUI) CompetenciaProgUI.render(); if (window.CompetenciaPublico) CompetenciaPublico.cambio(); sincronizar(); }, function (e) { console.error('cuadros', e); }));
+    unsubs.push(ref.collection('partidos').onSnapshot(function (s) { partidos = s.docs.map(leer); render(); if (window.CompetenciaProgUI) CompetenciaProgUI.render(); if (window.CompetenciaPublico) CompetenciaPublico.cambio(); sincronizar(); }, function (e) { console.error('partidos', e); }));
   }
   function limpiar() { creando = null; reemp = null; unsubs.forEach(function (u) { try { u(); } catch (e) {} }); unsubs = []; cuadros = []; partidos = []; abierto = null; }
   function leer(d) { var o = d.data(); o.id = d.id; o.sets = (o.sets || []).map(function (s) { return s.tb ? [s.a, s.b, 1] : [s.a, s.b]; }); return o; }
@@ -545,6 +545,6 @@
   window.Competencia = {
     conectar: function (a) { api = a; var r = byId('coCuadros'); if (r && !r._co) { r._co = true; r.addEventListener('click', click); r.addEventListener('change', cambio); r.addEventListener('input', entrada); } },
     iniciar: iniciar, limpiar: limpiar, render: render,
-    partidos: function () { return partidos; }, cuadros: function () { return cuadros; }, lado: lado, personas: personas
+    partidos: function () { return partidos; }, cuadros: function () { return cuadros; }, lado: lado, personas: personas, guardable: guardable
   };
 })();

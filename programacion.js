@@ -19,6 +19,7 @@
       cfg = null; bloqueos = [];
       s.docs.forEach(function (d) { var o = d.data(); o.id = d.id; if (d.id === 'config') cfg = o; else if (o.tipo === 'bloqueo') bloqueos.push(o); });
       render();
+      if (window.CompetenciaPublico) CompetenciaPublico.cambio();
     }, function (e) { console.error('programacion', e); }));
   }
   function limpiar() { unsubs.forEach(function (u) { try { u(); } catch (e) {} }); unsubs = []; cfg = null; bloqueos = []; sel = null; }
@@ -224,6 +225,6 @@
 
   window.CompetenciaProgUI = {
     conectar: function (a, co) { api = a; CO = co; var r = byId('coProg'); if (r && !r._pg) { r._pg = true; r.addEventListener('click', click); r.addEventListener('input', entrada); r.addEventListener('dragstart', dragstart); r.addEventListener('dragover', dragover); r.addEventListener('dragleave', dragleave); r.addEventListener('drop', drop); } },
-    iniciar: iniciar, limpiar: limpiar, render: render
+    iniciar: iniciar, limpiar: limpiar, render: render, config: function () { return cfg ? conf() : null; }
   };
 })();
