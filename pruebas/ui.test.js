@@ -24,4 +24,13 @@ w.Competencia.conectar(api); w.CompetenciaProgUI.conectar(api, w.Competencia); w
 const $ = s => w.document.querySelector(s), $$ = s => [].slice.call(w.document.querySelectorAll(s));
 const click = el => el.dispatchEvent(new w.MouseEvent('click', { bubbles: true }));
 const set = (s, v) => { const e = $(s); e.value = v; e.dispatchEvent(new w.Event('input', { bubbles: true })); e.dispatchEvent(new w.Event('change', { bubbles: true })); };
-module.exports = { w, DB, alertas, t, $, $$, click, set, api, inscs, fin: () => { console.log(fallas ? 'HAY FALLAS ' + fallas : 'OK pantalla'); process.exit(fallas ? 1 : 0); } };
+// Llena el formulario de resultado abierto: sets ganados y, si se dan, los games de cada set (puntuación detallada).
+const rellenar = (a, b, juegos) => {
+  const f = $('#coForm'), ev = (el, tipo) => el.dispatchEvent(new w.Event(tipo || 'input', { bubbles: true }));
+  const sa = f.querySelector('[name=sa]'), sb = f.querySelector('[name=sb]'); sa.value = String(a); sb.value = String(b); ev(sa, 'change'); ev(sb, 'change');
+  if (juegos) {
+    const ck = f.querySelector('[name=detalle]'); ck.checked = true; ev(ck, 'change');
+    juegos.forEach((j, i) => { const x = f.querySelector('[name=s' + i + 'a]'), y = f.querySelector('[name=s' + i + 'b]'); x.value = j[0]; y.value = j[1]; ev(x); ev(y); });
+  }
+};
+module.exports = { rellenar, w, DB, alertas, t, $, $$, click, set, api, inscs, fin: () => { console.log(fallas ? 'HAY FALLAS ' + fallas : 'OK pantalla'); process.exit(fallas ? 1 : 0); } };

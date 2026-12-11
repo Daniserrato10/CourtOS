@@ -14,6 +14,7 @@
     dec.forEach(function (m) {
       var a = f[m.regA], b = f[m.regB]; a.pj++; b.pj++;
       if (m.ganador === a.id) { a.g++; b.p++; } else { b.g++; a.p++; }
+      if (!(m.sets || []).length && m.resumen) { a.setsF += m.resumen[0]; a.setsC += m.resumen[1]; b.setsF += m.resumen[1]; b.setsC += m.resumen[0]; }
       (m.sets || []).forEach(function (s) {
         var x = s[0], y = s[1]; if (!s[2]) { a.gamesF += x; a.gamesC += y; b.gamesF += y; b.gamesC += x; }
         if (x > y) { a.setsF++; b.setsC++; } else { b.setsF++; a.setsC++; }
@@ -31,6 +32,7 @@
         dec.forEach(function (m) {
           if (!ids[m.regA] || !ids[m.regB]) return;
           ids[m.ganador][0]++;
+          if (!(m.sets || []).length && m.resumen) { var A0 = ids[m.regA], B0 = ids[m.regB]; A0[1] += m.resumen[0] - m.resumen[1]; B0[1] += m.resumen[1] - m.resumen[0]; }
           (m.sets || []).forEach(function (s) {
             var A = ids[m.regA], B = ids[m.regB], x = s[0], y = s[1];
             A[1] += x > y ? 1 : -1; B[1] += x > y ? -1 : 1; A[2] += x - y; B[2] += y - x;
@@ -186,14 +188,21 @@
   function aplicarResultado(mapa, id, res, retirados) {
     var m = mapa[id]; if (!m) return { error: 'No se encontró el partido.' };
     if (!m.regA || !m.regB) return { error: 'Todavía faltan las parejas de este partido.' };
-    var ganador, estado = res.tipo === 'walkover' ? 'WO' : res.tipo === 'retiro' ? 'RETIRO' : 'JUGADO', sets = res.sets || [];
+    var ganador, resumen = null, estado = res.tipo === 'walkover' ? 'WO' : res.tipo === 'retiro' ? 'RETIRO' : 'JUGADO', sets = res.sets || [];
     if (estado === 'JUGADO') {
-      if (!sets.length) return { error: 'Escribe el marcador.' };
+      if (!sets.length && !(res.reglas && res.setsGanados)) return { error: 'Escribe el marcador.' };
       if (res.reglas) {
-        var ev = evaluarSets(sets, res.reglas);
-        if (ev.error) return { error: ev.error };
-        if (ev.pendiente) return { error: 'Falta completar el marcador: nadie ha ganado todavía.' };
-        sets = ev.sets; ganador = ev.ganadorLado === 'A' ? m.regA : m.regB;
+        var sg = res.setsGanados, W = Math.ceil((res.reglas.mejorDe || 3) / 2);
+        if (sets.length) {
+          var ev = evaluarSets(sets, res.reglas);
+          if (ev.error) return { error: ev.error };
+          if (ev.pendiente) return { error: 'Falta completar el marcador: nadie ha ganado todavía.' };
+          if (sg && (ev.setsA !== sg.a || ev.setsB !== sg.b)) return { error: 'Los games dicen ' + ev.setsA + '-' + ev.setsB + ' en sets, pero marcaste ' + sg.a + '-' + sg.b + '.' };
+          sets = ev.sets; ganador = ev.ganadorLado === 'A' ? m.regA : m.regB; resumen = null;
+        } else {
+          if (!sg || !((sg.a === W && sg.b >= 0 && sg.b < W) || (sg.b === W && sg.a >= 0 && sg.a < W))) return { error: 'Para ganar hay que ganar ' + W + ' set' + (W > 1 ? 's' : '') + '.' };
+          ganador = sg.a === W ? m.regA : m.regB; resumen = [sg.a, sg.b];
+        }
       } else {
         for (var i = 0; i < sets.length; i++) if (sets[i][0] === sets[i][1]) return { error: 'Un set no puede quedar empatado.' };
         ganador = ganadorPorSets(m, sets); if (!ganador) return { error: 'El marcador queda empatado: falta un set.' };
@@ -208,7 +217,7 @@
     }
     var cambios = {};
     if (decidido(m) && m.ganador !== ganador) quitarDeLaSiguiente(mapa, m, cambios);
-    cerrar(mapa, m, estado, sets, ganador, cambios, retirados);
+    cerrar(mapa, m, estado, sets, ganador, cambios, retirados); m.resumen = resumen;
     return { cambios: cambios };
   }
   function quitarDeLaSiguiente(mapa, m, cambios) {

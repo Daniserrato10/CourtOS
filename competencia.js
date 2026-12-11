@@ -100,11 +100,13 @@
   // ---------- resultados ----------
   function leerForm(id) {
     var f = byId('coForm'), sets = [], p = partidos.filter(function (x) { return x.id === id; })[0], r = reglasDe(cuadroDe(p.categoriaId), p.fase), tipo = f.querySelector('[name=tipo]').value;
-    if (tipo !== 'walkover') [].slice.call(f.querySelectorAll('.cq-set[data-i]')).forEach(function (fila, i) {
+    var detalle = f.querySelector('[name=detalle]').checked;
+    if (tipo !== 'walkover' && detalle) [].slice.call(f.querySelectorAll('.cq-set[data-i]')).forEach(function (fila, i) {
       var a = fila.querySelector('input[name$=a]').value, b = fila.querySelector('input[name$=b]').value;
-      if (a !== '' && b !== '') { var st = [+a, +b]; if (tipo !== 'normal' && r.mejorDe > 1 && i === r.mejorDe - 1 && r.decisivo !== 'set') st.push(1); sets.push(st); }
+      if (fila.style.display !== 'none' && a !== '' && b !== '') { var st = [+a, +b]; if (tipo !== 'normal' && r.mejorDe > 1 && i === r.mejorDe - 1 && r.decisivo !== 'set') st.push(1); sets.push(st); }
     });
-    return { tipo: tipo, sets: sets, ganador: f.querySelector('[name=ganador]').value, reglas: r };
+    var sa = f.querySelector('[name=sa]').value, sb = f.querySelector('[name=sb]').value;
+    return { tipo: tipo, sets: sets, setsGanados: tipo === 'normal' && sa !== '' && sb !== '' ? { a: +sa, b: +sb } : null, ganador: f.querySelector('[name=ganador]').value, reglas: r };
   }
   function guardarResultado(id) {
     var p = partidos.filter(function (x) { return x.id === id; })[0]; if (!p) return;
@@ -282,7 +284,7 @@
   // ---------- pantalla ----------
   function tarjeta(m, cu) {
     var dec = M.decidido(m), bye = m.estado === 'BYE', listo = !!m.regA && !!m.regB && !esLugar(m.regA) && !esLugar(m.regB);
-    var setsTxt = function (i) { return (m.sets || []).map(function (s) { return '<span>' + (s[2] ? '[' + s[i] + ']' : s[i]) + '</span>'; }).join(''); };
+    var setsTxt = function (i) { if (!(m.sets || []).length && m.resumen) return '<span>' + m.resumen[i] + '</span>'; return (m.sets || []).map(function (s) { return '<span>' + (s[2] ? '[' + s[i] + ']' : s[i]) + '</span>'; }).join(''); };
     var fila = function (l, i) {
       var id = m['reg' + l], gana = dec && m.ganador && m.ganador === id, vacio = !id || esLugar(id);
       var asignar = puedeEditar() && m.fase === 'elim' && !id && m['etiqueta' + l] === 'Pendiente' && m.estado === 'PENDIENTE' ? '<button class="logout-btn" data-co="asignar" data-id="' + m.id + '" data-lado="' + l + '">Asignar</button>' : '';
@@ -295,51 +297,55 @@
     if (abierto === m.id) h += formulario(m);
     return h + '</div>';
   }
+  function setsDe(m) {
+    if ((m.sets || []).length) { var ev = M.evaluarSets(m.sets, { mejorDe: 5, decisivo: 'set' }); var a = 0, b = 0; m.sets.forEach(function (x) { if (x[0] > x[1]) a++; else b++; }); return [a, b]; }
+    return m.resumen || ['', ''];
+  }
   function formulario(m) {
-    var cu = cuadroDe(m.categoriaId), r = reglasDe(cu, m.fase), N = r.mejorDe, sets = m.sets || [];
+    var cu = cuadroDe(m.categoriaId), r = reglasDe(cu, m.fase), N = r.mejorDe, W = Math.ceil(N / 2), sets = m.sets || [], sg = setsDe(m);
+    var op = function (v) { var o = '<option value="">–</option>'; for (var k = 0; k <= W; k++) o += '<option value="' + k + '"' + (String(v) === String(k) ? ' selected' : '') + '>' + k + '</option>'; return o; };
     var filas = '';
     for (var i = 0; i < N; i++) {
-      var s = sets[i] || [], dec = N > 1 && i === N - 1;
-      var etq = dec ? (r.decisivo === 'set' ? 'Set ' + (i + 1) + ' (decisivo)' : 'Súper tie-break') : 'Set ' + (i + 1);
-      filas += '<div class="cq-set" data-i="' + i + '"><span>' + etq + '</span><input name="s' + i + 'a" type="number" inputmode="numeric" min="0" max="99" value="' + (s[0] != null ? s[0] : '') + '"><input name="s' + i + 'b" type="number" inputmode="numeric" min="0" max="99" value="' + (s[1] != null ? s[1] : '') + '"></div>';
+      var st = sets[i] || [];
+      filas += '<div class="cq-set" data-i="' + i + '" style="display:none"><span>Set ' + (i + 1) + '</span><input name="s' + i + 'a" type="number" inputmode="numeric" min="0" max="99" value="' + (st[0] != null ? st[0] : '') + '"><input name="s' + i + 'b" type="number" inputmode="numeric" min="0" max="99" value="' + (st[1] != null ? st[1] : '') + '"></div>';
     }
     var tipo = m.estado === 'WO' ? 'walkover' : m.estado === 'RETIRO' ? 'retiro' : 'normal';
-    return '<div class="cq-form" id="coForm" data-id="' + m.id + '"><div class="cq-set cq-set-cab"><span></span><span class="cq-set-nom">' + esc(nombre(m.regA)) + '</span><span class="cq-set-nom">' + esc(nombre(m.regB)) + '</span></div>' + filas +
+    return '<div class="cq-form" id="coForm" data-id="' + m.id + '"><div class="cq-set cq-set-cab"><span></span><span class="cq-set-nom">' + esc(nombre(m.regA)) + '</span><span class="cq-set-nom">' + esc(nombre(m.regB)) + '</span></div>' +
+      '<div class="cq-set cq-sets-g"><span>Sets ganados</span><select name="sa">' + op(sg[0]) + '</select><select name="sb">' + op(sg[1]) + '</select></div>' +
+      '<label class="cq-detalle"><input type="checkbox" name="detalle"' + (sets.length ? ' checked' : '') + '> Puntuación detallada</label>' + filas +
       '<div class="cq-set-res" id="coRes"></div>' +
       '<div class="cq-grid" style="grid-template-columns:1fr 1fr;gap:8px;"><select name="tipo"><option value="normal"' + (tipo === 'normal' ? ' selected' : '') + '>Partido jugado</option><option value="walkover"' + (tipo === 'walkover' ? ' selected' : '') + '>W.O. (no se presentó)</option><option value="retiro"' + (tipo === 'retiro' ? ' selected' : '') + '>Retiro durante el partido</option></select>' +
       '<select name="ganador" style="display:none"><option value="">¿Quién gana?</option><option value="' + m.regA + '"' + (m.ganador === m.regA ? ' selected' : '') + '>' + esc(nombre(m.regA)) + '</option><option value="' + m.regB + '"' + (m.ganador === m.regB ? ' selected' : '') + '>' + esc(nombre(m.regB)) + '</option></select></div>' +
       '<div class="cq-fila"><button class="btn btn-primary" data-co="guardar" data-id="' + m.id + '">Guardar</button><button class="btn" data-co="cancelar">Cancelar</button></div></div>';
   }
-  // Muestra solo los sets que hacen falta y dice quién gana según lo escrito.
+  // Primero los sets ganados; con "puntuación detallada" aparecen los games de cada set.
   function actualizarForm() {
     var f = byId('coForm'); if (!f) return;
     var m = partidos.filter(function (x) { return x.id === f.dataset.id; })[0]; if (!m) return;
-    var r = reglasDe(cuadroDe(m.categoriaId), m.fase), N = r.mejorDe, tipo = f.querySelector('[name=tipo]').value, res = byId('coRes'), guardar = f.querySelector('[data-co=guardar]');
-    var val = function (i, l) { var e = f.querySelector('[name=s' + i + l + ']'); return e ? e.value : ''; };
-    f.querySelector('[name=ganador]').style.display = tipo === 'normal' ? 'none' : '';
-    var filas = [].slice.call(f.querySelectorAll('.cq-set[data-i]'));
-    if (tipo === 'walkover') { filas.forEach(function (x) { x.style.display = 'none'; }); res.textContent = 'Elige quién gana.'; res.className = 'cq-set-res'; guardar.disabled = false; return; }
-    var prefijo = [], decidido = false, error = null;
-    filas.forEach(function (fila, i) {
-      var visible = i === 0 || (!decidido && !error && prefijo.length === i);
-      if (tipo === 'normal' && i === N - 1 && N > 1 && i > 0) {
-        var ev0 = M.evaluarSets(prefijo, r); visible = visible && !ev0.error && ev0.setsA === ev0.setsB && ev0.setsA === Math.ceil(N / 2) - 1;
-      }
-      if (tipo === 'retiro') visible = true;
-      fila.style.display = visible ? '' : 'none';
-      if (!visible) { fila.querySelector('input[name$=a]').value = ''; fila.querySelector('input[name$=b]').value = ''; return; }
-      var a = val(i, 'a'), b = val(i, 'b');
-      if (a !== '' && b !== '' && !error && !decidido) {
-        prefijo.push([+a, +b]);
-        if (tipo === 'normal') { var ev = M.evaluarSets(prefijo, r); if (ev.error) error = ev.error; else if (!ev.pendiente) decidido = true; }
-      }
-    });
-    if (tipo === 'retiro') { res.textContent = 'Escribe el marcador hasta donde llegaron (opcional) y elige quién gana.'; res.className = 'cq-set-res'; guardar.disabled = false; return; }
-    if (error) { res.textContent = error; res.className = 'cq-set-res mal'; guardar.disabled = true; return; }
-    if (!prefijo.length) { res.textContent = 'Escribe el marcador del primer set.'; res.className = 'cq-set-res'; guardar.disabled = true; return; }
-    var evf = M.evaluarSets(prefijo, r);
-    if (evf.pendiente) { res.textContent = 'Va ' + evf.setsA + '-' + evf.setsB + ' en sets: escribe el siguiente.'; res.className = 'cq-set-res'; guardar.disabled = true; return; }
-    res.innerHTML = 'Gana <b>' + esc(nombre(evf.ganadorLado === 'A' ? m.regA : m.regB)) + '</b> · ' + evf.setsA + '-' + evf.setsB + ' en sets'; res.className = 'cq-set-res ok'; guardar.disabled = false;
+    var r = reglasDe(cuadroDe(m.categoriaId), m.fase), N = r.mejorDe, W = Math.ceil(N / 2), tipo = f.querySelector('[name=tipo]').value, res = byId('coRes'), guardar = f.querySelector('[data-co=guardar]');
+    var q = function (n) { return f.querySelector('[name=' + n + ']'); }, detalle = q('detalle').checked, filas = [].slice.call(f.querySelectorAll('.cq-set[data-i]'));
+    var msg = function (t, cls, ok) { res.textContent = t; res.className = 'cq-set-res' + (cls ? ' ' + cls : ''); guardar.disabled = !ok; };
+    var mostrar = function (n) { filas.forEach(function (x, i) { var v = i < n; x.style.display = v ? '' : 'none'; if (!v) { x.querySelector('input[name$=a]').value = ''; x.querySelector('input[name$=b]').value = ''; } }); };
+    q('ganador').style.display = tipo === 'normal' ? 'none' : '';
+    f.querySelector('.cq-sets-g').style.display = tipo === 'normal' ? '' : 'none';
+    f.querySelector('.cq-detalle').style.display = tipo === 'walkover' ? 'none' : '';
+    if (tipo === 'walkover') { mostrar(0); return msg('Elige quién gana.', '', true); }
+    if (tipo === 'retiro') { mostrar(detalle ? N : 0); return msg('Elige quién gana' + (detalle ? ' y anota los games hasta donde llegaron.' : '.'), '', true); }
+    var sa = q('sa').value, sb = q('sb').value;
+    if (sa === '' || sb === '') { mostrar(0); return msg('Indica cuántos sets ganó cada pareja.', '', false); }
+    var A = +sa, B = +sb;
+    if (!((A === W && B < W) || (B === W && A < W))) { mostrar(0); return msg('Para ganar hay que ganar ' + W + ' set' + (W > 1 ? 's' : '') + ' y el otro menos.', 'mal', false); }
+    var ganaTxt = 'Gana <b>' + esc(nombre(A > B ? m.regA : m.regB)) + '</b> · ' + A + '-' + B + ' en sets';
+    if (!detalle) { mostrar(0); res.innerHTML = ganaTxt; res.className = 'cq-set-res ok'; guardar.disabled = false; return; }
+    var total = A + B; mostrar(total);
+    filas.forEach(function (x, i) { if (i < total) x.querySelector('span').textContent = (i === N - 1 && N > 1 && total === N) ? (r.decisivo === 'set' ? 'Set ' + (i + 1) + ' (decisivo)' : 'Súper tie-break') : 'Set ' + (i + 1); });
+    var sets = [], faltan = false;
+    filas.slice(0, total).forEach(function (x) { var a = x.querySelector('input[name$=a]').value, b = x.querySelector('input[name$=b]').value; if (a === '' || b === '') faltan = true; else sets.push([+a, +b]); });
+    if (faltan) return msg('Escribe los games de cada set.', '', false);
+    var ev = M.evaluarSets(sets, r);
+    if (ev.error) return msg(ev.error, 'mal', false);
+    if (ev.pendiente || ev.setsA !== A || ev.setsB !== B) return msg('Los games dicen ' + ev.setsA + '-' + ev.setsB + ' en sets y marcaste ' + A + '-' + B + '.', 'mal', false);
+    res.innerHTML = ganaTxt; res.className = 'cq-set-res ok'; guardar.disabled = false;
   }
   function nombreRonda(r, total) { var f = total - r; return f === 0 ? 'Final' : f === 1 ? 'Semifinal' : f === 2 ? 'Cuartos de final' : f === 3 ? 'Octavos de final' : 'Ronda ' + r; }
 
@@ -355,6 +361,7 @@
       return '<td>' + (puede ? '<button class="cq-celda-btn" data-co="res" data-id="' + m.id + '">+ Cargar</button>' : '<span class="cq-pend">—</span>') + '</td>';
     }
     var gane = m.ganador === fila, sf = 0, sc = 0, juegos = [];
+    if (!(m.sets || []).length && m.resumen) { sf = propio ? m.resumen[0] : m.resumen[1]; sc = propio ? m.resumen[1] : m.resumen[0]; }
     (m.sets || []).forEach(function (st) { var x = propio ? st[0] : st[1], y = propio ? st[1] : st[0]; if (x > y) sf++; else sc++; juegos.push(st[2] ? '[' + x + '-' + y + ']' : x + '-' + y); });
     var pill = m.estado === 'WO' ? 'W.O.' : m.estado === 'RETIRO' ? 'Retiro' : sf + '-' + sc;
     var cuerpo = '<span class="cq-pill ' + (gane ? 'g' : 'p') + '">' + pill + '</span><span class="cq-juegos">' + juegos.join(' ') + '</span>';

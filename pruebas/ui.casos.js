@@ -47,7 +47,7 @@ click($$('[data-co=fase]')[0]); t($$('.cq-gv').length === 2, 'vuelve a grupos');
 let guardados = 0;
 for (let k = 0; k < 16; k++) {
   const b = $$('[data-co=res]').filter(x => /Cargar/.test(x.textContent))[0]; if (!b) break; click(b); const f = $('#coForm');
-  f.querySelector('[name=s0a]').value = 6; f.querySelector('[name=s0b]').value = 3;
+  H.rellenar(1, 0);
   click($('[data-co=guardar]')); guardados++; if (alertas.length) break;
 }
 t(guardados === 16, 'resultados cargados ' + guardados + ' alertas ' + alertas.join('|'));
