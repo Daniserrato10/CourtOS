@@ -33,7 +33,8 @@ click($$('[data-co=fase]')[0]); t($$('.cq-gv').length === 2, 'vuelve a grupos');
   const viejo = cu.grupos[0].regs[0];
   const [idm, mm] = Object.entries(DB.partidos).find(([, m]) => m.fase === 'grupo' && (m.regA === viejo || m.regB === viejo));
   { const bt = w.firebase.firestore().batch(); bt.update({ _c: 'partidos', id: idm }, { canchaId: 'k1', dia: '2026-12-12', hora: '10:00' }); bt.commit(); }
-  click($(`[data-co=reemp][data-reg="${viejo}"]`)); t($('#coRq'), 'abre el reemplazo');
+  click($(`[data-co=reemp][data-reg="${viejo}"]`)); t($$('[data-co=reemp-modo]').length === 4, 'ofrece pareja, jugador, bye y pendiente');
+  click($('[data-co=reemp-modo][data-m=pareja]')); t($('#coRq'), 'abre el reemplazo');
   const cands = $$('[data-co=reemp-nuevo]'); t(cands.length === 1 && cands[0].dataset.reg === 'i9', 'solo ofrece la pareja que no está en el cuadro');
   click(cands[0]);
   const m2 = DB.partidos[idm];

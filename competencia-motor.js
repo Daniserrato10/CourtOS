@@ -202,9 +202,9 @@
 
   // ---- Cierre de grupos: devuelve { error } o { clasificados } (ids por cabeza de serie) ----
   function cerrarGrupos(cuadro, partidosGrupo) {
-    if (partidosGrupo.some(function (m) { return !decidido(m); })) return { espera: true };
+    if (partidosGrupo.some(function (m) { return !decidido(m) && m.estado !== 'BYE'; })) return { espera: true };
     var porGrupo = cuadro.grupos.map(function (g) {
-      return clasificar(g.regs.map(function (id, i) { return { id: id, orden: i }; }), partidosGrupo.filter(function (m) { return m.grupo === g.label; }));
+      return clasificar(g.regs.filter(function (id) { return !/^bye_/.test(id); }).map(function (id, i) { return { id: id, orden: i }; }), partidosGrupo.filter(function (m) { return m.grupo === g.label; }));
     });
     if (porGrupo.some(function (g) { return g.some(function (f) { return f.posicion <= cuadro.avanzan && f.empate; }); }))
       return { error: 'Hay un empate sin resolver entre parejas que clasifican: define el orden a mano.' };

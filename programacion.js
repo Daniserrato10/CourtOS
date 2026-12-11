@@ -29,7 +29,7 @@
   function catNombre(id) { var c = cats().filter(function (x) { return x.id === id; })[0]; return c ? c.nombre : ''; }
   function partidos() { return CO.partidos(); }
   function jugadoresMapa() {
-    var o = {}; api.inscripciones().forEach(function (i) { o[i.id] = [P.norm(i.j1Nombre)].concat(!i.individual && i.j2Nombre ? [P.norm(i.j2Nombre)] : []); }); return o;
+    var o = {}; api.inscripciones().forEach(function (i) { o[i.id] = CO.personas(i.id).map(P.norm); }); return o;
   }
   function bloqueosMapa() {
     var o = {}; bloqueos.forEach(function (b) { (o[b.persona] = o[b.persona] || []).push({ dia: b.dia || null, desde: b.desde || null, hasta: b.hasta || null }); }); return o;

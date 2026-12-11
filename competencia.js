@@ -35,7 +35,20 @@
 
   // ---------- nombres ----------
   function ins(id) { return api.inscripciones().filter(function (i) { return i.id === id; })[0]; }
-  function nombre(id) { var i = ins(id); if (!i) return '—'; return i.j1Nombre + (i.individual || !i.j2Nombre ? '' : ' / ' + i.j2Nombre); }
+  function esBye(id) { return /^bye_/.test(id || ''); }
+  function esPend(id) { return /^pend_/.test(id || ''); }
+  function esLugar(id) { return esBye(id) || esPend(id); }
+  // Nombres de los jugadores de una pareja; un jugador sustituido en el cuadro reemplaza al de la inscripción.
+  function personas(id) {
+    if (esBye(id)) return [];
+    if (esPend(id)) return [];
+    var i = ins(id); if (!i) return [];
+    var cu = cuadroDe(i.categoriaId), o = cu && cu.sustitutos && cu.sustitutos[id];
+    var n = [i.j1Nombre].concat(i.individual || !i.j2Nombre ? [] : [i.j2Nombre]);
+    if (o) n = n.map(function (x, k) { return o[k] || x; });
+    return n;
+  }
+  function nombre(id) { if (esBye(id)) return 'Bye'; if (esPend(id)) return 'Pendiente'; var i = ins(id); if (!i) return '—'; return personas(id).join(' / '); }
   function lado(m, l) { var id = m['reg' + l]; if (id) return nombre(id); if (m['bye' + l]) return 'Libre'; return m['etiqueta' + l] || 'Por definir'; }
 
   // ---------- crear cuadro ----------
@@ -144,40 +157,85 @@
   function jugoAlgo(catId, regId) {
     return partidos.some(function (p) { return p.categoriaId === catId && (p.regA === regId || p.regB === regId) && M.decidido(p); });
   }
-  function reemplazarPareja(catId, viejo, nuevo) {
-    var cu = cuadroDe(catId), mapa = mapaDe(catId), cambios = {};
+  function contador() { return Date.now().toString(36) + Math.floor(Math.random() * 1000); }
+  // Cambia una pareja por otra, por Bye o por Pendiente. El horario y los cruces se quedan.
+  function reemplazarPareja(catId, viejo, nuevo, como) {
+    var cu = cuadroDe(catId), mapa = mapaDe(catId), cambios = {}, ret = JSON.parse(JSON.stringify(cu.retirados || {}));
+    var destino = como === 'bye' ? 'bye_' + contador() : como === 'pend' ? 'pend_' + contador() : nuevo;
+    delete ret[viejo];
     Object.keys(mapa).forEach(function (id) {
-      var m = mapa[id];
-      if (m.regA === viejo) { m.regA = nuevo; cambios[id] = true; }
-      if (m.regB === viejo) { m.regB = nuevo; cambios[id] = true; }
+      var m = mapa[id], lados = ['A', 'B'].filter(function (l) { return m['reg' + l] === viejo; });
+      if (!lados.length) return;
+      cambios[id] = true;
+      lados.forEach(function (l) {
+        if (m.fase === 'grupo') { m['reg' + l] = destino; if (como === 'bye') { m.estado = 'BYE'; m.ganador = null; m.sets = []; } else if (esBye(viejo)) { m.estado = 'PENDIENTE'; } }
+        else if (como === 'bye') { m['reg' + l] = null; m['bye' + l] = true; m['etiqueta' + l] = null; }
+        else if (como === 'pend') { m['reg' + l] = null; m['etiqueta' + l] = 'Pendiente'; }
+        else { m['reg' + l] = destino; m['etiqueta' + l] = null; }
+      });
     });
-    var grupos = (cu.grupos || []).map(function (g) { return { label: g.label, regs: g.regs.map(function (id) { return id === viejo ? nuevo : id; }) }; });
-    var ret = JSON.parse(JSON.stringify(cu.retirados || {})); delete ret[viejo];
+    if (como === 'bye') { var extra = M.resolverByes(mapa, ret); Object.keys(extra).forEach(function (k) { cambios[k] = true; }); }
+    var grupos = (cu.grupos || []).map(function (g) { return { label: g.label, regs: g.regs.map(function (id) { return id === viejo ? destino : id; }) }; });
     reemp = null;
     escribir(catId, mapa, cambios, { grupos: grupos, retirados: ret });
   }
+  function asignarLado(catId, id, lado, nuevo) {
+    var mapa = mapaDe(catId), m = mapa[id]; if (!m) return;
+    m['reg' + lado] = nuevo; m['etiqueta' + lado] = null; reemp = null;
+    var cu = cuadroDe(catId), cambios = {}; cambios[id] = true;
+    escribir(catId, mapa, cambios, null);
+  }
+  function cambiarJugador(catId, regId, quien, nombreNuevo) {
+    var cu = cuadroDe(catId), sus = JSON.parse(JSON.stringify(cu.sustitutos || {})), arr = personas(regId).slice();
+    var orig = (ins(regId) ? [ins(regId).j1Nombre, ins(regId).individual ? '' : ins(regId).j2Nombre] : []);
+    arr[quien] = nombreNuevo; sus[regId] = [arr[0] || orig[0] || '', arr[1] || orig[1] || ''];
+    reemp = null;
+    escribir(catId, mapaDe(catId), {}, { sustitutos: sus });
+  }
+  function jugadoresDisponibles(pareja) {
+    var vistos = {}, r = [], actuales = personas(pareja).map(norm);
+    var base = (api.jugadores ? api.jugadores() : []).map(function (j) { return j.nombre; }).concat(api.inscripciones().reduce(function (a, i) { return a.concat([i.j1Nombre], i.individual ? [] : [i.j2Nombre]); }, []));
+    base.forEach(function (n) { var k = norm(n); if (n && !vistos[k] && actuales.indexOf(k) < 0) { vistos[k] = 1; r.push(n); } });
+    return r.sort(function (x, y) { return x.localeCompare(y); });
+  }
   function panelReemplazo(cat, cu) {
-    var q = norm(reemp.q), h = '<div class="cq-panel" style="margin-bottom:18px;"><div class="cq-fila" style="justify-content:space-between;"><div class="panel-title">Reemplazar pareja</div><button class="btn" data-co="reemp-x">Cancelar</button></div>';
+    var q = norm(reemp.q), h = '<div class="cq-panel" style="margin-bottom:18px;"><div class="cq-fila" style="justify-content:space-between;"><div class="panel-title">' + (reemp.slot ? 'Asignar pareja' : 'Reemplazar') + '</div><button class="btn" data-co="reemp-x">Cancelar</button></div>';
+    var dentro = enCuadro(cat.id), buscador = function (txt) { return '<div class="field"><label>' + txt + '</label><input id="coRq" autocomplete="off" placeholder="Escribe el nombre o apellido" value="' + esc(reemp.q) + '"></div>'; };
+    var resumen = function (txt) { return '<div class="cq-resumen" style="margin:0;"><span>' + txt + '</span><button class="logout-btn" data-co="reemp-cambiar">Cambiar</button></div>'; };
+    var parejas = function () {
+      var cand = api.inscripciones().filter(function (i) { return i.categoriaId === cat.id && i.estadoIns !== 'CANCELADA' && !dentro[i.id] && (!q || norm(nombre(i.id)).indexOf(q) >= 0); }).slice(0, 8);
+      return buscador('Pareja que entra (inscrita en esta categoría)') + '<div class="cq-lista" style="padding:0;">' + cand.map(function (i) { return '<button class="btn" style="justify-content:flex-start;" data-co="reemp-nuevo" data-reg="' + i.id + '">' + esc(nombre(i.id)) + '</button>'; }).join('') + (cand.length ? '' : '<div class="cq-vacio" style="padding:12px;">No hay otras parejas inscritas. Primero inscribe la pareja en Inscripciones.</div>') + '</div>';
+    };
+    if (reemp.slot) return h + parejas() + '</div>';
     if (!reemp.viejo) {
-      var dentro = enCuadro(cat.id), lista = Object.keys(dentro).filter(function (id) { return !jugoAlgo(cat.id, id) && (!q || norm(nombre(id)).indexOf(q) >= 0); }).slice(0, 8);
-      h += '<div class="field"><label>Pareja que sale</label><input id="coRq" autocomplete="off" placeholder="Escribe el nombre o apellido" value="' + esc(reemp.q) + '"></div><div class="cq-lista" style="padding:0;">' +
-        lista.map(function (id) { return '<button class="btn" style="justify-content:flex-start;" data-co="reemp-viejo" data-reg="' + id + '">' + esc(nombre(id)) + '</button>'; }).join('') + (lista.length ? '' : '<div class="cq-vacio" style="padding:12px;">Sin parejas disponibles. Las que ya jugaron no se pueden reemplazar.</div>') + '</div>';
-    } else {
-      var dentro2 = enCuadro(cat.id), cand = api.inscripciones().filter(function (i) { return i.categoriaId === cat.id && i.estadoIns !== 'CANCELADA' && !dentro2[i.id] && (!q || norm(nombre(i.id)).indexOf(q) >= 0); }).slice(0, 8);
-      h += '<div class="cq-resumen" style="margin:0;"><span>Sale: <b>' + esc(nombre(reemp.viejo)) + '</b></span><button class="logout-btn" data-co="reemp-cambiar">Cambiar</button></div>' +
-        '<div class="field"><label>Pareja que entra</label><input id="coRq" autocomplete="off" placeholder="Escribe el nombre o apellido" value="' + esc(reemp.q) + '"></div><div class="cq-lista" style="padding:0;">' +
-        cand.map(function (i) { return '<button class="btn" style="justify-content:flex-start;" data-co="reemp-nuevo" data-reg="' + i.id + '">' + esc(nombre(i.id)) + '</button>'; }).join('') + (cand.length ? '' : '<div class="cq-vacio" style="padding:12px;">No hay otras parejas inscritas en esta categoría.</div>') + '</div>';
+      var lista = Object.keys(dentro).filter(function (id) { return !esLugar(id) && (!q || norm(nombre(id)).indexOf(q) >= 0); }).slice(0, 8);
+      return h + buscador('Pareja que sale o cambia') + '<div class="cq-lista" style="padding:0;">' + lista.map(function (id) { return '<button class="btn" style="justify-content:flex-start;" data-co="reemp-viejo" data-reg="' + id + '">' + esc(nombre(id)) + '</button>'; }).join('') + '</div></div>';
     }
-    return h + '</div>';
+    if (esPend(reemp.viejo)) return h + resumen('Lugar pendiente') + parejas() + '</div>';
+    var jugo = jugoAlgo(cat.id, reemp.viejo), dis = jugo ? ' disabled title="Esta pareja ya jugó"' : '';
+    if (!reemp.modo) {
+      return h + resumen('Cambiar a <b>' + esc(nombre(reemp.viejo)) + '</b>') + '<div class="cq-grid">' +
+        '<button class="btn"' + dis + ' data-co="reemp-modo" data-m="pareja">Por otra pareja inscrita</button><button class="btn" data-co="reemp-modo" data-m="jugador">Cambiar un jugador</button>' +
+        '<button class="btn"' + dis + ' data-co="reemp-modo" data-m="bye">Dejar en Bye</button><button class="btn"' + dis + ' data-co="reemp-modo" data-m="pend">Dejar en Pendiente</button></div>' +
+        (jugo ? '<div class="cq-chip am" style="align-self:flex-start;">Ya jugó: solo se puede cambiar un jugador.</div>' : '') + '</div>';
+    }
+    if (reemp.modo === 'pareja') return h + resumen('Sale: <b>' + esc(nombre(reemp.viejo)) + '</b>') + parejas() + '</div>';
+    // cambiar un jugador de la pareja por otro ya creado
+    var pp = personas(reemp.viejo);
+    if (reemp.quien == null) return h + resumen('Pareja: <b>' + esc(nombre(reemp.viejo)) + '</b>') + '<div class="cq-sec">¿Qué jugador sale?</div><div class="cq-grid">' + pp.map(function (n, k) { return '<button class="btn" data-co="reemp-quien" data-k="' + k + '">' + esc(n) + '</button>'; }).join('') + '</div></div>';
+    var cand = jugadoresDisponibles(reemp.viejo).filter(function (n) { return !q || norm(n).indexOf(q) >= 0; }).slice(0, 8);
+    return h + resumen('Sale: <b>' + esc(pp[reemp.quien]) + '</b> (pareja ' + esc(nombre(reemp.viejo)) + ')') + buscador('Jugador que entra (ya creado en Jugadores o inscrito)') + '<div class="cq-lista" style="padding:0;">' +
+      cand.map(function (n) { return '<button class="btn" style="justify-content:flex-start;" data-co="reemp-jug" data-n="' + esc(n) + '">' + esc(n) + '</button>'; }).join('') + (cand.length ? '' : '<div class="cq-vacio" style="padding:12px;">No hay otros jugadores creados. Créalo primero en Jugadores o en Inscripciones.</div>') + '</div></div>';
   }
 
   // ---------- pantalla ----------
   function tarjeta(m, cu) {
-    var dec = M.decidido(m), bye = m.estado === 'BYE', listo = !!m.regA && !!m.regB;
+    var dec = M.decidido(m), bye = m.estado === 'BYE', listo = !!m.regA && !!m.regB && !esLugar(m.regA) && !esLugar(m.regB);
     var setsTxt = function (i) { return (m.sets || []).map(function (s) { return '<span>' + s[i] + '</span>'; }).join(''); };
     var fila = function (l, i) {
-      var id = m['reg' + l], gana = dec && m.ganador && m.ganador === id, vacio = !id;
-      return '<div class="cq-lado' + (gana ? ' gana' : '') + (vacio ? ' vacio' : '') + '"><span class="nom" title="' + esc(lado(m, l)) + '">' + esc(lado(m, l)) + '</span><span class="cq-sets">' + (dec ? setsTxt(i) : '') + '</span></div>';
+      var id = m['reg' + l], gana = dec && m.ganador && m.ganador === id, vacio = !id || esLugar(id);
+      var asignar = puedeEditar() && m.fase === 'elim' && !id && m['etiqueta' + l] === 'Pendiente' && m.estado === 'PENDIENTE' ? '<button class="logout-btn" data-co="asignar" data-id="' + m.id + '" data-lado="' + l + '">Asignar</button>' : '';
+      return '<div class="cq-lado' + (gana ? ' gana' : '') + (vacio ? ' vacio' : '') + '"><span class="nom" title="' + esc(lado(m, l)) + '">' + esc(lado(m, l)) + '</span>' + asignar + '<span class="cq-sets">' + (dec ? setsTxt(i) : '') + '</span></div>';
     };
     var chip = m.estado === 'WO' ? '<span class="cq-chip am">W.O.</span>' : m.estado === 'RETIRO' ? '<span class="cq-chip am">Retiro</span>' : bye ? '<span class="cq-chip">Pasa libre</span>' : dec ? '<span class="cq-chip ok">Jugado</span>' : listo ? '<span class="cq-chip">Por jugar</span>' : '<span class="cq-chip">Esperando</span>';
     var cerrado = m.fase === 'grupo' && cu.gruposCerrados;
@@ -196,14 +254,15 @@
   }
   function nombreRonda(r, total) { var f = total - r; return f === 0 ? 'Final' : f === 1 ? 'Semifinal' : f === 2 ? 'Cuartos de final' : f === 3 ? 'Octavos de final' : 'Ronda ' + r; }
 
-  function nombre2(id) { var i = ins(id); if (!i) return ['—', '']; return [i.j1Nombre, i.individual ? '' : (i.j2Nombre || '')]; }
+  function nombre2(id) { if (esBye(id)) return ['Bye', '']; if (esPend(id)) return ['Pendiente', '']; if (!ins(id)) return ['—', '']; var p = personas(id); return [p[0] || '', p[1] || '']; }
   function dosLineas(id) { var n = nombre2(id); return '<span class="cq-dos"><b>' + esc(n[0]) + '</b>' + (n[1] ? '<span>' + esc(n[1]) + '</span>' : '') + '</span>'; }
   // Cuadro de grupo al estilo Rankedin: matriz de cruces + tabla de posiciones.
   function celda(m, fila, col, cu) {
     if (!m) return '<td class="vac"></td>';
+    if (m.estado === 'BYE') return '<td><span class="cq-pend">Bye</span></td>';
     var dec = M.decidido(m), propio = m.regA === fila;
     if (!dec) {
-      var puede = puedeEditar() && !cu.gruposCerrados && m.regA && m.regB;
+      var puede = puedeEditar() && !cu.gruposCerrados && m.regA && m.regB && !esLugar(m.regA) && !esLugar(m.regB);
       return '<td>' + (puede ? '<button class="cq-celda-btn" data-co="res" data-id="' + m.id + '">+ Cargar</button>' : '<span class="cq-pend">—</span>') + '</td>';
     }
     var gane = m.ganador === fila, sf = 0, sc = 0, juegos = [];
@@ -216,10 +275,11 @@
   function vistaGrupo(cat, cu, g, grup, ret) {
     var mios = grup.filter(function (p) { return p.grupo === g.label; });
     var buscar = function (a, b) { return mios.filter(function (m) { return (m.regA === a && m.regB === b) || (m.regA === b && m.regB === a); })[0]; };
-    var tabla = M.clasificar(g.regs.map(function (id, i) { return { id: id, orden: i }; }), mios);
-    var jug = mios.filter(function (m) { return M.decidido(m); }).length;
+    var tabla = M.clasificar(g.regs.filter(function (id) { return !esBye(id); }).map(function (id, i) { return { id: id, orden: i }; }), mios);
+    var reales = mios.filter(function (m) { return m.estado !== 'BYE'; });
+    var jug = reales.filter(function (m) { return M.decidido(m); }).length;
     var sel = mios.filter(function (m) { return m.id === abierto; })[0];
-    var h = '<div class="cq-gv"><div class="cq-gv-cab"><h3>Grupo ' + g.label + '</h3><span>' + jug + ' de ' + mios.length + ' partidos</span></div><div class="cq-mx-wrap"><table class="cq-mx"><thead><tr><th class="cab">Grupo ' + g.label + '</th>' +
+    var h = '<div class="cq-gv"><div class="cq-gv-cab"><h3>Grupo ' + g.label + '</h3><span>' + jug + ' de ' + reales.length + ' partidos</span></div><div class="cq-mx-wrap"><table class="cq-mx"><thead><tr><th class="cab">Grupo ' + g.label + '</th>' +
       g.regs.map(function (id) { return '<th>' + dosLineas(id) + '</th>'; }).join('') + '</tr></thead><tbody>' +
       g.regs.map(function (fila, i) {
         return '<tr><th class="fila"><span class="cq-n">' + (i + 1) + '</span>' + dosLineas(fila) + '</th>' + g.regs.map(function (col) { return col === fila ? '<td class="diag"></td>' : celda(buscar(fila, col), fila, col, cu); }).join('') + '</tr>';
@@ -229,8 +289,9 @@
       tabla.map(function (f) {
         var dsets = f.setsF - f.setsC, dg = f.gamesF - f.gamesC;
         return '<div class="cq-pos-fila' + (f.posicion <= cu.avanzan ? ' cla' : '') + (ret[f.id] ? ' ret' : '') + '"><span class="cq-pos-n">' + f.posicion + '</span><span class="cq-pos-nom">' + dosLineas(f.id) + (f.empate && f.posicion <= cu.avanzan ? ' <span class="cq-chip am">empate</span>' : '') + '</span><span>' + f.pj + '</span><span>' + f.g + '-' + f.p + '</span><span>' + f.setsF + '-' + f.setsC + ' (' + (dsets > 0 ? '+' : '') + dsets + ')</span><span>' + f.gamesF + '-' + f.gamesC + ' (' + (dg > 0 ? '+' : '') + dg + ')</span><span class="cq-pos-acc">' +
-          (puedeEditar() && !ret[f.id] && !jugoAlgo(cat.id, f.id) ? '<button class="logout-btn" data-co="reemp" data-reg="' + f.id + '">Reemplazar</button>' : '') +
-          (puedeEditar() && !ret[f.id] ? '<button class="logout-btn" data-co="retirar" data-cat="' + cat.id + '" data-reg="' + f.id + '">Retirar</button>' : '') + '</span></div>';
+          (puedeEditar() && esPend(f.id) ? '<button class="logout-btn" data-co="reemp" data-reg="' + f.id + '">Asignar</button>' : '') +
+          (puedeEditar() && !ret[f.id] && !esLugar(f.id) ? '<button class="logout-btn" data-co="reemp" data-reg="' + f.id + '">Reemplazar</button>' : '') +
+          (puedeEditar() && !ret[f.id] && !esLugar(f.id) ? '<button class="logout-btn" data-co="retirar" data-cat="' + cat.id + '" data-reg="' + f.id + '">Retirar</button>' : '') + '</span></div>';
       }).join('') + '</div></div>';
     return h;
   }
@@ -247,7 +308,7 @@
     if (reemp && reemp.cat === cat.id) h += panelReemplazo(cat, cu);
     var fase = cu.formato === 'GRUPOS' ? (faseSel[cat.id] || 'grupos') : 'elim';
     if (cu.formato === 'GRUPOS') {
-      h += '<div class="tabs cq-fases"><button class="tab-btn' + (fase === 'grupos' ? ' active' : '') + '" data-co="fase" data-f="grupos">Fase de grupos</button><button class="tab-btn' + (fase === 'elim' ? ' active' : '') + '" data-co="fase" data-f="elim">Fase eliminatoria' + (cu.gruposCerrados ? '' : ' <span class="cq-chip">Pendiente</span>') + '</button></div>';
+      h += '<div class="tabs cq-fases"><button class="tab-btn' + (fase === 'grupos' ? ' active' : '') + '" data-co="fase" data-f="grupos">Fase de grupos</button><button class="tab-btn' + (fase === 'elim' ? ' active' : '') + '" data-co="fase" data-f="elim">Fase eliminatoria</button></div>';
     }
     if (fase === 'grupos') {
       h += '<div class="cq-gv-lista">' + cu.grupos.map(function (g) { return vistaGrupo(cat, cu, g, grup, ret); }).join('') + '</div>';
@@ -313,11 +374,23 @@
     var a = b.dataset.co, cat = api.categorias().filter(function (c) { return c.id === catSel; })[0];
     if (a === 'cat') { catSel = b.dataset.id; abierto = null; render(); }
     else if (a === 'fase') { faseSel[catSel] = b.dataset.f; abierto = null; render(); }
-    else if (a === 'reemp') { reemp = { cat: catSel, viejo: b.dataset.reg || null, q: '' }; render(); }
+    else if (a === 'reemp') { reemp = { cat: catSel, viejo: b.dataset.reg || null, modo: b.dataset.reg && esPend(b.dataset.reg) ? 'pareja' : null, quien: null, q: '' }; render(); }
+    else if (a === 'asignar') { reemp = { cat: catSel, slot: { id: b.dataset.id, lado: b.dataset.lado }, q: '' }; render(); }
     else if (a === 'reemp-x') { reemp = null; render(); }
     else if (a === 'reemp-viejo') { reemp.viejo = b.dataset.reg; reemp.q = ''; render(); }
-    else if (a === 'reemp-cambiar') { reemp.viejo = null; reemp.q = ''; render(); }
-    else if (a === 'reemp-nuevo') { var vj = reemp.viejo, nv = b.dataset.reg, cc = catSel; api.confirmar({ titulo: 'Reemplazar pareja', texto: nombre(vj) + ' sale y entra ' + nombre(nv) + '. Los partidos, horarios y canchas se quedan igual.', ok: 'Reemplazar' }, function () { reemplazarPareja(cc, vj, nv); }); }
+    else if (a === 'reemp-cambiar') { reemp.viejo = reemp.slot ? null : null; reemp.modo = null; reemp.quien = null; reemp.q = ''; if (reemp.slot) reemp = null; render(); }
+    else if (a === 'reemp-modo') {
+      var md = b.dataset.m, vj0 = reemp.viejo, cc0 = catSel;
+      if (md === 'bye' || md === 'pend') api.confirmar({ titulo: md === 'bye' ? 'Dejar en Bye' : 'Dejar en Pendiente', texto: nombre(vj0) + ' sale y su lugar queda en ' + (md === 'bye' ? 'Bye: el rival pasa libre.' : 'Pendiente: podrás asignar otra pareja después.') + ' El horario no cambia.', ok: 'Confirmar' }, function () { reemplazarPareja(cc0, vj0, null, md); });
+      else { reemp.modo = md; reemp.q = ''; render(); }
+    }
+    else if (a === 'reemp-quien') { reemp.quien = +b.dataset.k; reemp.q = ''; render(); }
+    else if (a === 'reemp-jug') { var vj1 = reemp.viejo, qn = reemp.quien, nn = b.dataset.n, cc1 = catSel; api.confirmar({ titulo: 'Cambiar jugador', texto: personas(vj1)[qn] + ' sale y entra ' + nn + '. La inscripción y los pagos no cambian; solo el cuadro. Los horarios se quedan igual.', ok: 'Cambiar' }, function () { cambiarJugador(cc1, vj1, qn, nn); }); }
+    else if (a === 'reemp-nuevo') {
+      var nv = b.dataset.reg, cc = catSel;
+      if (reemp.slot) { var sl = reemp.slot; api.confirmar({ titulo: 'Asignar pareja', texto: nombre(nv) + ' ocupa el lugar pendiente.', ok: 'Asignar' }, function () { asignarLado(cc, sl.id, sl.lado, nv); }); }
+      else { var vj = reemp.viejo; api.confirmar({ titulo: esPend(vj) ? 'Asignar pareja' : 'Reemplazar pareja', texto: (esPend(vj) ? '' : nombre(vj) + ' sale y entra ') + nombre(nv) + (esPend(vj) ? ' ocupa el lugar pendiente.' : '. Los partidos, horarios y canchas se quedan igual.'), ok: 'Confirmar' }, function () { reemplazarPareja(cc, vj, nv, 'pareja'); }); }
+    }
     else if (a === 'crear') crearCuadro(cat);
     else if (a === 'sorteo') { var o = creando.orden.slice(); for (var i = o.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), x = o[i]; o[i] = o[j]; o[j] = x; } creando.orden = o; render(); }
     else if (a === 'porfecha') { creando.orden = elegibles(creando.cat).map(function (i) { return i.id; }); render(); }
@@ -350,6 +423,6 @@
   window.Competencia = {
     conectar: function (a) { api = a; var r = byId('coCuadros'); if (r && !r._co) { r._co = true; r.addEventListener('click', click); r.addEventListener('change', cambio); r.addEventListener('input', entrada); } },
     iniciar: iniciar, limpiar: limpiar, render: render,
-    partidos: function () { return partidos; }, cuadros: function () { return cuadros; }, lado: lado
+    partidos: function () { return partidos; }, cuadros: function () { return cuadros; }, lado: lado, personas: personas
   };
 })();
