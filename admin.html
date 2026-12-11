@@ -846,7 +846,7 @@
   /* Rankings */
   .tp-rk { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; border-radius: 10px; border: none; background: transparent; color: rgba(255,255,255,0.7); font: inherit; font-size: 14px; font-weight: 500; cursor: pointer; text-align: left; width: 100%; }
   .tp-rk:hover { background: rgba(255,255,255,0.07); } .tp-rk.on { background: rgba(255,255,255,0.12); color: #fff; }
-  #torneoMain.rk-on > :not(#rkHost) { display: none !important; } #torneoMain.rk-on #rkHost { display: block; }
+  #rkHost { display: none; } #torneoMain.rk-on > :not(#rkHost) { display: none !important; } #torneoMain.rk-on #rkHost { display: block; }
   .rk { display: flex; flex-direction: column; gap: 14px; } .rk-msg { background: var(--green-bg); color: var(--green-tx); border-radius: 10px; padding: 10px 14px; font-weight: 600; font-size: 14px; }
   .rk-back { background: none; border: none; color: var(--gray-500); font: inherit; font-size: 13px; font-weight: 600; padding: 0 0 6px; cursor: pointer; }
   .rk-card { padding: 18px 20px !important; gap: 12px; } .rk-act { display: flex; gap: 8px; justify-content: flex-end; margin-top: 4px; } .rk-act .btn-peligro { margin-right: auto; }
@@ -1676,7 +1676,7 @@
     </div>
   </aside>
   <main id="torneoMain">
-    <div id="rkHost" style="display:none;"></div>
+    <div id="rkHost"></div>
     <div id="tpTitulo"><div class="tp-h1" id="tpH1">Todos</div><div class="tp-sub">Elige uno para entrar.</div></div>
     <div id="torneoLista">
       <div id="torneoList"></div>
@@ -2625,7 +2625,7 @@
 <script src="ranking.js"></script>
 <script>
   // VERSIÓN DE LA APP — súbela cada vez que cambie el código (se muestra abajo en el menú lateral).
-  var APP_VERSION = '1.15.0';
+  var APP_VERSION = '1.15.1';
   (function(){ var v = document.getElementById('appVersion'); if (v) v.textContent = 'CourtOS · v' + APP_VERSION; var tv = document.getElementById('tpVersion'); if (tv) tv.textContent = 'CourtOS · v' + APP_VERSION; var c = document.getElementById('cfgVersion'); if (c) c.textContent = 'CourtOS v' + APP_VERSION; })();
 (function(){
   'use strict';
