@@ -76,11 +76,30 @@ const leer = f => fs.readFileSync(path.join(root, f), 'utf8');
   const tq = J('#tq'); tq.value = 'zzz'; tq.dispatchEvent(new j.Event('input', { bubbles: true })); t(JJ('.tc2').length === 0, 'buscar torneo sin resultados');
   tq.value = 'copa'; tq.dispatchEvent(new j.Event('input', { bubbles: true })); t(JJ('.tc2').length === 1, 'buscar torneo por nombre');
   jc(J('.tc2')); await esperar(300); t(J('.hero h1') && /Copa Prueba/.test(J('.hero h1').textContent), 'entrar al torneo desde la lista');
+  // personalización del administrador
+  const web = { titulo: 'Gran Copa Pádel', descripcion: 'Premios y reglas.\nBienvenidos.', sede: 'Club Campestre', ciudad: 'Bucaramanga', color: 2, portada: 'data:image/jpeg;base64,AAAA', miniatura: 'data:image/jpeg;base64,BBBB' };
+  await w.CompetenciaPublico.guardarWeb(web); await esperar(2500);
+  t(F.DB.publico[cod].titulo === 'Gran Copa Pádel' && F.DB.publico[cod].miniatura && F.DB.publico[cod].nombre === 'Copa Prueba', 'el nombre público va aparte del interno');
+  t(F.DB[base + '/config'].web && F.DB[base + '/config'].web.descripcion === 'Premios y reglas.\nBienvenidos.', 'descripción publicada');
+  await esperar(300); jc(J('[data-j=nav][data-n=info]'));
+  t(/Gran Copa Pádel/.test(J('.hero h1').textContent) && /Club Campestre/.test(j.document.body.textContent) && /Bienvenidos/.test(j.document.body.textContent) && /Bucaramanga/.test(J('.hero .fch').textContent), 'la web muestra nombre público, sede y descripción');
+  t(/BBBB|AAAA/.test(J('.hero').getAttribute('style') || ''), 'la portada usa la foto del torneo');
+  // seguir y perfil con estadísticas
+  jc(J('[data-j=seguir]')); t(/Siguiendo/.test(J('.hbtn').textContent), 'seguir torneo');
+  jc(J('[data-j=perfil-abrir]')); t(J('.hero.pj h1') && /Serrato/.test(J('.hero.pj h1').textContent), 'se abre la página de perfil');
+  t(JJ('.kpis div').length === 6 && /Victorias/.test(J('.kpis').textContent), 'estadísticas en el perfil');
+  t(JJ('.rr').length >= 1 && JJ('.tgrid2 .tc2').length >= 1, 'últimos resultados y mis torneos');
+  jc(J('[data-j=volver-torneo]')); t(J('.hero h1') && J('.tabs'), 'volver al torneo desde el perfil');
+  jc(J('[data-j=nav][data-n=torneos]')); const tq3 = J('#tq'); tq3.value = ''; tq3.dispatchEvent(new j.Event('input', { bubbles: true })); t(/Gran Copa Pádel/.test(J('.tc2').textContent) && /Siguiendo/.test(j.document.body.textContent), 'en la portada: nombre público y torneos que sigo');
+  jc(J('.tc2')); await esperar(300);
   // marcador en vivo
   const pid = Object.keys(F.DB[base + '/partidos']).filter(k => F.DB[base + '/partidos'][k].estado === 'PENDIENTE' && F.DB[base + '/partidos'][k].regA && F.DB[base + '/partidos'][k].regB)[0];
   await F.fs.collection(base + '/partidos').doc(pid).set(Object.assign({}, F.DB[base + '/partidos'][pid], { vivo: { sets: [{ a: 6, b: 4 }], puntos: { a: '30', b: '15' } } }));
   await esperar(50);
-  jc(J('[data-j=nav][data-n=partidos]')); jc(J('[data-j=seg][data-s=vivo]')); t(JJ('.mgrid .st.live').length >= 1 && JJ('.sc .n.l').length >= 1 && /30 - 15/.test(j.document.body.textContent) && JJ('.lat .mini.live').length >= 1, 'marcador en vivo aparece con puntos y en el lateral');
+  jc(J('[data-j=nav][data-n=partidos]')); jc(J('[data-j=seg][data-s=vivo]')); t(JJ('.mgrid .st.live').length >= 1 && JJ('.sc .n.l').length >= 1 && /30 - 15/.test(j.document.body.textContent), 'marcador en vivo aparece con puntos');
+  t(!J('.cside'), 'sin barra lateral en Partidos'); jc(J('[data-j=nav][data-n=prog]')); t(!J('.cside'), 'sin barra lateral en Programación'); jc(J('[data-j=nav][data-n=cuadros]')); t(!J('.cside'), 'sin barra lateral en Cuadros');
+  jc(J('[data-j=nav][data-n=info]')); t(J('.cside') && JJ('.cside .mini.live').length >= 1, 'barra lateral con En vivo en Información');
+  jc(J('[data-j=nav][data-n=jugadores]')); t(J('.cside'), 'barra lateral en Jugadores');
 
   if (process.env.VISTA) { const vuelca = (n) => fs.writeFileSync(path.join(__dirname, 'vista_jugador_' + n + '.html'), '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>' + leer('jugador.css') + '</style><body>' + j.document.body.innerHTML.replace(/<script[\s\S]*?<\/script>/g, ''));
     jc(J('[data-j=nav][data-n=info]')); vuelca('info'); jc(J('[data-j=nav][data-n=prog]')); vuelca('prog'); jc(J('[data-j=nav][data-n=cuadros]')); jc(J('[data-j=sub][data-s=pos]')); vuelca('result'); jc(J('[data-j=nav][data-n=perfil]')); vuelca('perfil'); jc(J('[data-j=nav][data-n=torneos]')); vuelca('inicio'); }

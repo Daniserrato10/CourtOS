@@ -42,11 +42,19 @@
       });
     });
   }
+  function foto(a, b, w, h) {
+    var c = document.createElement('canvas'); c.width = w; c.height = h; var x = c.getContext('2d'), g = x.createLinearGradient(0, 0, w, h); g.addColorStop(0, a); g.addColorStop(1, b); x.fillStyle = g; x.fillRect(0, 0, w, h);
+    x.strokeStyle = 'rgba(255,255,255,.35)'; x.lineWidth = h / 70; x.strokeRect(w * .08, h * .12, w * .84, h * .76); x.beginPath(); x.moveTo(w / 2, h * .12); x.lineTo(w / 2, h * .88); x.moveTo(w * .08, h / 2); x.lineTo(w * .92, h / 2); x.stroke();
+    x.fillStyle = 'rgba(255,255,255,.12)'; x.beginPath(); x.arc(w * .8, h * .3, h * .22, 0, 7); x.fill(); return c.toDataURL('image/jpeg', .8);
+  }
+  function web(code, o, a, b) { o.portada = foto(a, b, 1280, 480); o.miniatura = foto(a, b, 480, 220); put('publico/' + code + '/config', 'web', o); var r = DB.publico[code]; r.miniatura = o.miniatura; if (o.titulo) r.titulo = o.titulo; if (o.ciudad) r.ciudad = o.ciudad; if (o.color != null) r.color = o.color; }
   torneo('COPA2026', 'Copa Santander Pádel', -1, 1, [['Tercera', 8], ['Cuarta', 8], ['Quinta', 4]], 9);
   torneo('FLORI026', 'Open Floridablanca 2026', 12, 14, [['Tercera', 8], ['Cuarta', 4]], 0);
   torneo('FINAL026', 'Finales Bucaramanga', 30, 33, [['Primera', 8], ['Segunda', 8]], 0);
   torneo('ELEG2026', 'Eleganza Cup', -25, -23, [['Séptima', 4], ['Sexta', 8]], 99);
   torneo('MARZ2026', 'Copa Marzo', -80, -78, [['Tercera', 8]], 99);
+  web('COPA2026', { titulo: 'Santander Open 2026', descripcion: 'Tres días de pádel en el Club Campestre.\nCategorías Tercera, Cuarta y Quinta. Premios para campeones y subcampeones.', sede: 'Club Campestre', ciudad: 'Bucaramanga', color: 0 }, '#1d4373', '#4F86C6');
+  web('FLORI026', { titulo: 'Open Floridablanca', descripcion: 'Torneo abierto en Floridablanca.', sede: 'Complejo Los Pinos', ciudad: 'Floridablanca', color: 2 }, '#1f5d3a', '#6bb27a');
 })();
 </script>
 <script src="../jugador.js"></script>

@@ -8,7 +8,7 @@
   };
   var TONOS = ['#2A5D95', '#191919', '#C4554D', '#2F7C31', '#9F6702', '#43413C', '#4F86C6', '#787569'];
   var db = null, app = null;
-  var S = { codigo: '', torneo: null, estado: 'inicio', lista: null, q: '', f: '*', modal: false, perfil: ls('cj_perfil'), cats: [], parejas: {}, cuadros: {}, partidos: [], prog: null,
+  var S = { codigo: '', torneo: null, estado: 'inicio', lista: null, q: '', f: '*', modal: false, perfil: ls('cj_perfil'), cats: [], parejas: {}, cuadros: {}, partidos: [], prog: null, web: null,
     nav: 'info', seg: 'vivo', sub: 'pos', catR: '', catP: '*', catI: '', dia: '', solo: false, yo: null, unsubs: [], cargo: {}, error: '' };
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -64,7 +64,7 @@
   function abrir(codigo) {
     codigo = String(codigo || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
     if (codigo.length < 6) { S.error = 'Escribe el código completo del torneo.'; return render(); }
-    cerrar(); S.codigo = codigo; S.estado = 'cargando'; S.error = ''; S.torneo = null; render();
+    cerrar(); S.codigo = codigo; S.estado = 'cargando'; S.error = ''; S.torneo = null; S.web = null; render();
     var r = db.collection('publico').doc(codigo);
     r.get().then(function (d) {
       if (!d.exists || d.data().activo === false) { S.estado = 'inicio'; S.error = 'No encontramos ese torneo. Revisa el código con el organizador.'; return render(); }
@@ -78,7 +78,7 @@
       sub('parejas', function (s) { S.parejas = {}; s.docs.forEach(function (x) { S.parejas[x.id] = x.data(); }); });
       sub('cuadros', function (s) { S.cuadros = {}; s.docs.forEach(function (x) { var o = x.data(); o.id = x.id; S.cuadros[x.id] = o; }); });
       sub('partidos', function (s) { S.partidos = s.docs.map(leer); });
-      sub('config', function (s) { S.prog = null; s.docs.forEach(function (x) { if (x.id === 'prog') S.prog = x.data(); }); });
+      sub('config', function (s) { S.prog = null; S.web = null; s.docs.forEach(function (x) { if (x.id === 'prog') S.prog = x.data(); if (x.id === 'web') S.web = x.data(); }); });
     }).catch(function (e) { console.error(e); S.estado = 'inicio'; S.error = 'No se pudo cargar. Revisa tu conexión e inténtalo de nuevo.'; render(); });
   }
 
@@ -135,19 +135,25 @@
   function paleta(n) { var h = 0; for (var i = 0; i < n.length; i++) h = (h * 31 + n.charCodeAt(i)) >>> 0; return PALETAS[h % PALETAS.length]; }
   var LINEAS = '<svg class="lin" viewBox="0 0 200 120" preserveAspectRatio="xMidYMid slice" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="14" y="10" width="172" height="100" rx="3"/><path d="M100 10v100M14 60h172M44 10v100M156 10v100"/><circle cx="150" cy="34" r="9" fill="currentColor" stroke="none"/></svg>';
   function etq(t) { var f = fase(t); return '<span class="fb f' + f + '">' + (f === 0 ? '<i></i>' : '') + ['En curso', 'Próximo', 'Finalizado'][f] + '</span>'; }
+  function nombreL(t) { return t.titulo || t.nombre; }
+  function fondoT(t, fuerte) {
+    var par = t.color != null && PALETAS[t.color] ? PALETAS[t.color] : paleta(t.nombre);
+    return t.miniatura ? 'linear-gradient(rgba(0,0,0,' + (fuerte ? '.35' : '.12') + '),rgba(0,0,0,' + (fuerte ? '.65' : '.3') + ')),url(' + t.miniatura + ')' : 'linear-gradient(135deg,' + par[0] + ',' + par[1] + ')';
+  }
   function tarjetaT(t) {
-    var p = paleta(t.nombre);
-    return '<button class="tc2" data-j="abrir-g" data-c="' + esc(t.codigo) + '"><span class="cov" style="background:linear-gradient(135deg,' + p[0] + ',' + p[1] + ')">' + LINEAS + etq(t) + '</span><span class="tb"><b>' + esc(t.nombre) + '</b><small>' + (t.fechaInicio ? esc(fechasTxt(t)) : 'Fecha por definir') + '</small><span class="go">Ver torneo <em>→</em></span></span></button>';
+    return '<button class="tc2" data-j="abrir-g" data-c="' + esc(t.codigo) + '"><span class="cov" style="background:' + fondoT(t) + ';background-size:cover;background-position:center">' + (t.miniatura ? '' : LINEAS) + etq(t) + '</span><span class="tb"><b>' + esc(nombreL(t)) + '</b><small>' + (t.fechaInicio ? esc(fechasTxt(t)) : 'Fecha por definir') + (t.ciudad ? ' · ' + esc(t.ciudad) : '') + '</small><span class="go">Ver torneo <em>→</em></span></span></button>';
   }
   function destacado(t) {
-    return '<button class="dest" data-j="abrir-g" data-c="' + esc(t.codigo) + '">' + LINEAS + '<span class="di"><span class="fb f0 on"><i></i>En curso ahora</span><b>' + esc(t.nombre) + '</b><small>' + esc(fechasTxt(t)) + '</small><span class="cta">Ver cuadros y marcadores <em>→</em></span></span></button>';
+    return '<button class="dest" data-j="abrir-g" data-c="' + esc(t.codigo) + '" style="' + (t.miniatura ? 'background:' + fondoT(t, true) + ';background-size:cover;background-position:center' : '') + '">' + (t.miniatura ? '' : LINEAS) + '<span class="di"><span class="fb f0 on"><i></i>En curso ahora</span><b>' + esc(nombreL(t)) + '</b><small>' + esc(fechasTxt(t)) + (t.ciudad ? ' · ' + esc(t.ciudad) : '') + '</small><span class="cta">Ver cuadros y marcadores <em>→</em></span></span></button>';
   }
   function listaT() {
     if (!S.lista) return '<div class="vacio">Cargando torneos…</div>';
-    var q = norm(S.q || ''), l = S.lista.filter(function (t) { return (!q || norm(t.nombre).indexOf(q) >= 0) && (S.f === '*' || fase(t) === +S.f); });
+    var q = norm(S.q || ''), l = S.lista.filter(function (t) { return (!q || norm(nombreL(t)).indexOf(q) >= 0) && (S.f === '*' || fase(t) === +S.f); });
     if (!l.length) return '<div class="vacio"><b>' + (S.lista.length ? 'No encontramos ese torneo' : 'Aún no hay torneos publicados') + '</b></div>';
     var ord = function (x, f) { return x.sort(function (a, b) { var A = a.fechaInicio || '9', B = b.fechaInicio || '9'; return f === 2 ? (A < B ? 1 : -1) : (A < B ? -1 : 1); }); };
     var h = '', vivos = ord(l.filter(function (t) { return fase(t) === 0; }), 0);
+    var sg = ls('cj_sigo') || [], mios2 = !q && S.f === '*' ? S.lista.filter(function (t) { return sg.indexOf(t.codigo) >= 0; }) : [];
+    if (mios2.length) h += '<div class="vt" style="margin-top:30px">Siguiendo <span class="n">' + mios2.length + '</span></div><div class="tgrid2">' + mios2.map(tarjetaT).join('') + '</div>';
     if (S.f === '*' && !q && vivos.length) h += destacado(vivos[0]);
     [['En curso', 0], ['Próximos', 1], ['Finalizados', 2]].forEach(function (g) {
       var x = ord(l.filter(function (t) { return fase(t) === g[1]; }), g[1]);
@@ -172,26 +178,79 @@
     return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">' + p + '</svg>';
   }
   function hayVivo() { return S.partidos.some(enVivo); }
+  function tituloT(t) { return (S.web && S.web.titulo) || (t && (t.titulo || t.nombre)) || ''; }
   function fechasTxt(t) { if (!t.fechaInicio) return ''; return t.fechaFin && t.fechaFin !== t.fechaInicio ? fechaCorta(t.fechaInicio) + ' – ' + fechaCorta(t.fechaFin) : fechaCorta(t.fechaInicio); }
   function stat(n, t) { return '<div><b>' + n + '</b><small>' + t + '</small></div>'; }
+  function sigo(c) { return (ls('cj_sigo') || []).indexOf(c) >= 0; }
   function vistaTorneo() {
     var t = S.torneo, listo = S.cargo.partidos && S.cargo.parejas, cuerpo;
     if (listo && !S.yo && S.perfil) vincular();
+    if (listo && S.yo) guardarStats();
     var reales = S.partidos.filter(function (m) { return m.estado !== 'BYE'; });
     if (!listo) cuerpo = '<div class="vacio">Cargando…</div>';
     else cuerpo = ({ info: vistaInfo, cuadros: vistaCuadros, prog: vistaProg, partidos: vistaPartidos, jugadores: vistaJugadores, perfil: vistaPerfil }[S.nav] || vistaInfo)();
-    var tabs = [['info', 'Información'], ['cuadros', 'Cuadros'], ['prog', 'Programación'], ['partidos', 'Partidos'], ['jugadores', 'Jugadores'], ['perfil', 'Mi perfil']];
-    var vivos = S.partidos.filter(enVivo).length;
+    var tabs = [['info', 'Información'], ['cuadros', 'Cuadros'], ['prog', 'Programación'], ['partidos', 'Partidos'], ['jugadores', 'Jugadores'], ['perfil', 'Mis partidos']];
+    var vivos = S.partidos.filter(enVivo).length, conLat = ['info', 'jugadores', 'perfil'].indexOf(S.nav) >= 0;
+    var portada = S.web && S.web.portada, par = paleta(t.nombre), col = S.web && S.web.color != null ? PALETAS[S.web.color] || par : par;
     return '<header class="site"><div class="wrap"><button class="marca" data-j="nav" data-n="torneos"><span class="wm">Court<span class="os">OS</span></span></button><span class="sp"></span>' +
       acciones() + '</div></header>' +
-      '<section class="hero"><div class="wrap"><div class="fch">' + esc(fechasTxt(t)) + '</div><h1>' + esc(t.nombre) + '</h1>' +
+      '<section class="hero cover" style="background-image:' + (portada ? 'linear-gradient(rgba(0,0,0,.4),rgba(0,0,0,.7)),url(' + portada + ')' : 'linear-gradient(135deg,' + col[0] + ',' + col[1] + ')') + '"><div class="wrap"><div class="fch">' + esc(fechasTxt(t)) + (S.web && S.web.ciudad ? ' · ' + esc(S.web.ciudad) : '') + '</div><h1>' + esc(tituloT(t)) + '</h1>' +
+      '<div class="hacts"><button class="hbtn' + (sigo(S.codigo) ? ' on' : '') + '" data-j="seguir">' + (sigo(S.codigo) ? '★ Siguiendo' : '☆ Seguir') + '</button><button class="hbtn" data-j="compartir">' + (S.copiado ? 'Enlace copiado' : 'Compartir') + '</button></div>' +
       '<div class="hstats">' + stat(Object.keys(S.parejas).length, 'Parejas') + stat(S.cats.length, 'Categorías') + stat(reales.filter(decidido).length + '/' + reales.length, 'Partidos jugados') + (vivos ? stat(vivos, 'En vivo') : '') + '</div></div></section>' +
       '<nav class="tabs"><div class="wrap">' + tabs.map(function (x) { return '<button class="' + (S.nav === x[0] ? 'on' : '') + '" data-j="nav" data-n="' + x[0] + '">' + x[1] + (x[0] === 'partidos' && vivos ? '<i></i>' : '') + '</button>'; }).join('') + '</div></nav>' +
-      '<main class="wrap cols"><div class="cmain">' + cuerpo + '</div>' + (listo ? '<aside class="cside">' + lateral() + '</aside>' : '') + '</main>';
+      '<main class="wrap cols' + (conLat ? '' : ' solo') + '"><div class="cmain">' + cuerpo + '</div>' + (listo && conLat ? '<aside class="cside">' + lateral() + '</aside>' : '') + '</main>';
   }
   function cabecera(titulo) { return '<h2 class="vt">' + titulo + '</h2>'; }
 
   function acciones() { return '<a class="adm-b" href="/admin"><span class="l">Administrar</span><span class="c">Admin</span></a>' + botonPerfil(); }
+  // ---------- estadísticas del jugador ----------
+  var sigStats = {};
+  function statsTorneo() {
+    var jug = mios().filter(decidido).sort(function (a, b) { return clave(a) < clave(b) ? -1 : 1; });
+    var r = { codigo: S.codigo, nombre: tituloT(S.torneo), fechaInicio: S.torneo.fechaInicio || null, fechaFin: S.torneo.fechaFin || null, jugados: jug.length, ganados: 0, setsG: 0, setsP: 0, gamesG: 0, gamesP: 0, res: [] };
+    jug.forEach(function (m) {
+      var yoA = esMia(m.regA), gan = !!(m.ganador && (m.ganador === m.regA ? yoA : !yoA)), txt = [];
+      if (gan) r.ganados++;
+      (m.sets || []).forEach(function (x) { var a = yoA ? x[0] : x[1], b = yoA ? x[1] : x[0]; txt.push(a + '-' + b); if (a > b) r.setsG++; else if (b > a) r.setsP++; if (!x[2]) { r.gamesG += a; r.gamesP += b; } });
+      r.res.push({ k: clave(m), rival: lado(m, yoA ? 'B' : 'A'), gano: gan, sets: m.estado === 'WO' ? 'W.O.' : m.estado === 'RETIRO' ? 'Retiro' : txt.join(' '), cat: catNombre(m.categoriaId) });
+    });
+    return r;
+  }
+  function guardarStats() {
+    var r = statsTorneo(), j = JSON.stringify(r);
+    if (sigStats[S.codigo] === j) return; sigStats[S.codigo] = j; ls('cj_stats_' + S.codigo, r);
+  }
+  function statsGlobal() {
+    var g = { torneos: [], jugados: 0, ganados: 0, setsG: 0, setsP: 0, res: [], racha: 0 };
+    (ls('cj_torneos') || []).forEach(function (t) {
+      var x = ls('cj_stats_' + t.codigo); if (!x || !x.jugados) return;
+      g.torneos.push(x); g.jugados += x.jugados; g.ganados += x.ganados; g.setsG += x.setsG; g.setsP += x.setsP;
+      x.res.forEach(function (m) { g.res.push({ k: m.k, rival: m.rival, gano: m.gano, sets: m.sets, torneo: x.nombre, codigo: x.codigo }); });
+    });
+    g.res.sort(function (a, b) { return a.k < b.k ? 1 : -1; });
+    for (var i = 0; i < g.res.length; i++) { if (g.res[i].gano) g.racha++; else break; }
+    return g;
+  }
+  function vistaPerfilG() {
+    var p = S.perfil, g = statsGlobal(), ef = g.jugados ? Math.round(g.ganados * 100 / g.jugados) : 0;
+    var h = '<header class="site"><div class="wrap"><button class="marca" data-j="nav" data-n="torneos"><span class="wm">Court<span class="os">OS</span></span></button><span class="sp"></span>' + (S.torneo && S.codigo ? '<button class="adm-b" data-j="volver-torneo">Volver al torneo</button>' : '') + '<a class="adm-b" href="/admin"><span class="l">Administrar</span><span class="c">Admin</span></a></div></header>';
+    h += '<section class="hero pj"><div class="wrap"><div class="av-g">' + esc(p.nombre.charAt(0).toUpperCase()) + '</div><div class="pj-t"><div class="fch">Mi perfil</div><h1>' + esc(p.nombre) + '</h1>' +
+      '<div class="pj-chips">' + [p.ciudad, p.cat, p.pos].filter(Boolean).map(function (x) { return '<span>' + esc(x) + '</span>'; }).join('') + '<button data-j="perfil-editar">Editar perfil</button></div></div></div></section>';
+    h += '<main class="wrap" style="padding:26px 24px 70px">';
+    h += '<div class="kpis">' + [[g.torneos.length, 'Torneos'], [g.jugados, 'Partidos'], [g.ganados, 'Victorias'], [ef + '%', 'Efectividad'], [g.racha, 'Racha actual'], [g.setsG + '-' + g.setsP, 'Sets']].map(function (k) { return '<div><b>' + k[0] + '</b><small>' + k[1] + '</small></div>'; }).join('') + '</div>';
+    if (!g.jugados) h += '<div class="vacio vacio-b" style="margin-top:22px">Entra a un torneo donde juegues y tus estadísticas aparecen aquí.</div>';
+    else {
+      h += '<div class="vt" style="margin-top:34px">Mis torneos</div><div class="tgrid2">' + g.torneos.map(function (x) {
+        var pr = paleta(x.nombre);
+        return '<button class="tc2" data-j="abrir-g" data-c="' + esc(x.codigo) + '"><span class="cov" style="height:78px;background:linear-gradient(135deg,' + pr[0] + ',' + pr[1] + ')">' + LINEAS + '</span><span class="tb"><b>' + esc(x.nombre) + '</b><small>' + x.ganados + ' victorias de ' + x.jugados + ' partidos</small><span class="go">Ver torneo <em>→</em></span></span></button>';
+      }).join('') + '</div>';
+      h += '<div class="vt" style="margin-top:34px">Últimos resultados</div><div class="rl">' + g.res.slice(0, 10).map(function (m) {
+        return '<div class="rr ' + (m.gano ? 'g' : 'p') + '"><span class="rb">' + (m.gano ? 'G' : 'P') + '</span><span class="rt"><b>' + esc(m.rival) + '</b><small>' + esc(m.torneo) + '</small></span><span class="rs">' + esc(m.sets) + '</span></div>';
+      }).join('') + '</div>';
+    }
+    return h + '</main>' + piePag();
+  }
+  function piePag() { return '<footer class="foot"><div class="wrap"><span class="marca"><span class="wm">Court<span class="os">OS</span></span></span><span>Resultados de torneos de pádel · <a href="/admin">Administrar torneos</a></span></div></footer>'; }
   function botonPerfil() {
     return S.perfil ? '<button class="yo-b" data-j="perfil-abrir"><span>' + esc(S.perfil.nombre.charAt(0).toUpperCase()) + '</span>' + esc(S.perfil.nombre.split(' ')[0]) + '</button>' : '<button class="yo-b crear" data-j="perfil-abrir">Crear perfil</button>';
   }
@@ -201,7 +260,11 @@
     if (c.length === 1) { S.yo = { key: c[0].key, nombre: c[0].nombre }; ls('cj_yo_' + S.codigo, S.yo); }
   }
   function modalPerfil() {
-    return '<div class="modal" data-j="modal-x"><div class="mbox"><h2>' + (S.perfil ? 'Tu perfil' : 'Crea tu perfil') + '</h2><p class="mut">Tus partidos y horarios, siempre a mano.</p><input id="pn" class="inp" autocomplete="off" placeholder="Nombre y apellido" value="' + esc(S.perfil ? S.perfil.nombre : '') + '">' +
+    var p = S.perfil || {}, pos = ['', 'Drive', 'Revés', 'Ambos'];
+    return '<div class="modal" data-j="modal-x"><div class="mbox"><h2>' + (S.perfil ? 'Editar perfil' : 'Crea tu perfil') + '</h2><p class="mut">Tus partidos y estadísticas, en cualquier torneo.</p>' +
+      '<label class="mf1">Nombre y apellido<input id="pn" class="inp" autocomplete="off" placeholder="Como apareces inscrito" value="' + esc(p.nombre || '') + '"></label>' +
+      '<div class="mf2"><label class="mf1">Ciudad<input id="pc" class="inp" autocomplete="off" placeholder="Bucaramanga" value="' + esc(p.ciudad || '') + '"></label><label class="mf1">Categoría<input id="pk" class="inp" autocomplete="off" placeholder="Tercera" value="' + esc(p.cat || '') + '"></label></div>' +
+      '<label class="mf1">Posición en la cancha<select id="pp" class="inp">' + pos.map(function (x) { return '<option value="' + x + '"' + (p.pos === x ? ' selected' : '') + '>' + (x || 'Sin definir') + '</option>'; }).join('') + '</select></label>' +
       '<div class="mbtn"><button class="btn pri" data-j="perfil-guardar">Guardar</button>' + (S.perfil ? '<button class="btn" data-j="perfil-quitar">Quitar</button>' : '') + '<button class="btn" data-j="modal-cerrar">Cerrar</button></div></div></div>';
   }
   function jugadoresLista() {
@@ -239,6 +302,7 @@
       var rival = esMia(prox.regA) ? 'B' : 'A';
       h += '<div class="proximo">' + CANCHA + '<small>Tu próximo partido</small><div class="cuando">' + (prox.hora ? esc(hora12(prox.hora)) : 'Por definir') + '</div><div class="falta">' + esc(faltaTxt(prox)) + '</div><div class="rival">' + circulos(prox, rival) + '<span><small>contra</small><b>' + esc(lado(prox, rival)) + '</b></span></div>' + (prox.canchaId ? '<span class="cn2">' + esc(canchaNombre(prox.canchaId)) + '</span>' : '') + '</div>';
     } else h += '<div class="proximo vac"><small>Tu próximo partido</small><div class="falta">' + (lista.length ? 'No tienes más partidos por ahora' : 'Aún no tienes partidos programados') + '</div></div>';
+    if (S.web && (S.web.descripcion || S.web.sede)) h += '<div class="sobre">' + (S.web.sede || S.web.ciudad ? '<div class="sd">' + (S.web.sede ? '<span>' + esc(S.web.sede) + '</span>' : '') + (S.web.ciudad ? '<span>' + esc(S.web.ciudad) + '</span>' : '') + '</div>' : '') + (S.web.descripcion ? '<p>' + esc(S.web.descripcion).replace(/\n/g, '<br>') + '</p>' : '') + '</div>';
     h += cabecera('Categorías') + '<div class="catgrid">' + S.cats.map(function (c) {
       var n = Object.keys(S.parejas).filter(function (id) { return S.parejas[id].categoriaId === c.id; }).length;
       return '<button class="catc" data-j="ir-cat" data-c="' + esc(c.id) + '"><b>' + esc(c.nombre) + '</b><small>' + n + ' parejas</small></button>';
@@ -359,7 +423,8 @@
     var el = $('#app'); if (!el) return;
     var y = window.pageYOffset, foco = document.activeElement && document.activeElement.id;
     var val = foco ? document.activeElement.value : null, pos = foco && document.activeElement.selectionStart;
-    el.innerHTML = S.estado === 'cargando' ? '<div class="vacio" style="margin-top:30vh">Cargando torneo…</div>' : S.estado === 'torneo' ? vistaTorneo() : vistaEntrada();
+    el.innerHTML = S.estado === 'cargando' ? '<div class="vacio" style="margin-top:30vh">Cargando torneo…</div>' : S.estado === 'torneo' ? vistaTorneo() : S.estado === 'perfil' ? vistaPerfilG() : vistaEntrada();
+    document.title = S.estado === 'torneo' && S.torneo ? tituloT(S.torneo) + ' · Court OS' : S.estado === 'perfil' ? 'Mi perfil · Court OS' : 'Court OS · Torneos';
     if (S.modal) el.insertAdjacentHTML('beforeend', modalPerfil());
     if (foco && $('#' + foco)) { var n = $('#' + foco); if (val != null) n.value = val; n.focus(); try { n.setSelectionRange(pos, pos); } catch (e) {} }
     if (y) window.scrollTo(0, y);
@@ -384,11 +449,15 @@
     else if (a === 'dia') { S.dia = b.dataset.c; render(); }
     else if (a === 'solo') { S.solo = !S.solo; render(); }
     else if (a === 'yo') { var j = jugadoresLista().filter(function (x) { return x.key === b.dataset.k; })[0]; if (j) { S.yo = { key: j.key, nombre: j.nombre }; ls('cj_yo_' + S.codigo, S.yo); render(); } }
-    else if (a === 'perfil-abrir') { S.modal = true; render(); var pn = $('#pn'); if (pn) pn.focus(); }
+    else if (a === 'perfil-abrir') { if (S.perfil) { if (S.estado !== 'perfil') S.antes = S.estado; S.estado = 'perfil'; window.scrollTo(0, 0); render(); } else { S.modal = true; render(); var pn = $('#pn'); if (pn) pn.focus(); } }
+    else if (a === 'perfil-editar') { S.modal = true; render(); }
+    else if (a === 'volver-torneo') { S.estado = 'torneo'; window.scrollTo(0, 0); render(); }
+    else if (a === 'seguir') { var sg = ls('cj_sigo') || []; var ix = sg.indexOf(S.codigo); if (ix >= 0) sg.splice(ix, 1); else sg.unshift(S.codigo); ls('cj_sigo', sg); render(); }
+    else if (a === 'compartir') { var url = location.origin + '/?t=' + S.codigo; var listo = function () { S.copiado = true; render(); setTimeout(function () { S.copiado = false; render(); }, 2200); }; if (navigator.share) navigator.share({ title: tituloT(S.torneo), url: url }).catch(function () {}); else if (navigator.clipboard) navigator.clipboard.writeText(url).then(listo, function () {}); }
     else if (a === 'modal-x') { if (e.target === b) { S.modal = false; render(); } }
     else if (a === 'modal-cerrar') { S.modal = false; render(); }
-    else if (a === 'perfil-guardar') { var v = ($('#pn') || {}).value || ''; v = v.trim().replace(/\s+/g, ' '); if (v) { S.perfil = { nombre: v }; ls('cj_perfil', S.perfil); S.yo = null; if (S.codigo) ls('cj_yo_' + S.codigo, null); } S.modal = false; render(); }
-    else if (a === 'perfil-quitar') { S.perfil = null; ls('cj_perfil', null); S.yo = null; if (S.codigo) ls('cj_yo_' + S.codigo, null); S.modal = false; render(); }
+    else if (a === 'perfil-guardar') { var v = (($('#pn') || {}).value || '').trim().replace(/\s+/g, ' '); if (v) { S.perfil = { nombre: v, ciudad: (($('#pc') || {}).value || '').trim(), cat: (($('#pk') || {}).value || '').trim(), pos: (($('#pp') || {}).value || '') }; ls('cj_perfil', S.perfil); S.yo = null; if (S.codigo) ls('cj_yo_' + S.codigo, null); } S.modal = false; render(); }
+    else if (a === 'perfil-quitar') { if (S.estado === 'perfil') S.estado = S.antes || 'inicio'; S.perfil = null; ls('cj_perfil', null); S.yo = null; if (S.codigo) ls('cj_yo_' + S.codigo, null); S.modal = false; render(); }
     else if (a === 'ftor') { S.f = b.dataset.c; render(); }
     else if (a === 'yo-cambiar') { S.yo = null; ls('cj_yo_' + S.codigo, null); render(); }
   }
