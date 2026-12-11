@@ -128,11 +128,10 @@
     var d = diaActivo(c);
     var tabs = '<div class="pg-dtabs">' + c.dias.map(function (x) { var n = partidos().filter(function (m) { return m.dia === x && m.canchaId && vis(m); }).length; return '<button class="' + (x === d ? 'on' : '') + '" data-pg="verdia" data-dia="' + x + '">' + esc(etiquetaDia(x)) + '<i>' + n + '</i></button>'; }).join('') + '</div>';
     var mios = partidos().filter(function (m) { return m.dia === d && m.canchaId && vis(m); }).length;
-    return tabs + '<div class="pg-dia"><div class="pg-dia-h">' + esc(fechaLarga(d)) + ' · ' + mios + (mios === 1 ? ' partido' : ' partidos') + '</div><div class="pg-scroll"><table class="pg-grid"><thead><tr><th></th>' + c.canchas.map(function (k) { return '<th>' + esc(k.nombre) + '</th>'; }).join('') + '</tr></thead><tbody>' +
-      hs.map(function (t) {
-        var h = P.hhmm(t);
-        return '<tr><td class="h">' + h + '</td>' + c.canchas.map(function (k) {
-          var m = puestos[k.id + '|' + d + '|' + h];
+    return tabs + '<div class="pg-dia"><div class="pg-dia-h">' + esc(fechaLarga(d)) + ' · ' + mios + (mios === 1 ? ' partido' : ' partidos') + '</div><div class="pg-scroll"><table class="pg-grid"><thead><tr><th></th>' + hs.map(function (t) { return '<th>' + P.hhmm(t) + '</th>'; }).join('') + '</tr></thead><tbody>' +
+      c.canchas.map(function (k) {
+        return '<tr><td class="h">' + esc(k.nombre) + '</td>' + hs.map(function (t) {
+          var h = P.hhmm(t), m = puestos[k.id + '|' + d + '|' + h];
           if (m) return '<td data-pg="celda" data-cancha="' + k.id + '" data-dia="' + d + '" data-hora="' + h + '"><div class="pg-card" draggable="' + puedeEditar() + '" data-pg="puesto" data-id="' + m.id + '" style="--c:' + colorCat(m.categoriaId) + '"><b>' + esc(catNombre(m.categoriaId)) + ' · ' + esc(faseTxt(m)) + '</b><span class="eq">' + esc(CO.lado(m, 'A')) + '</span><span class="vs">vs</span><span class="eq">' + esc(CO.lado(m, 'B')) + '</span>' + (puedeEditar() ? '<button class="x" data-pg="quitar" data-id="' + m.id + '" title="Quitar">✕</button>' : '') + '</div></td>';
           return '<td class="libre" data-pg="celda" data-cancha="' + k.id + '" data-dia="' + d + '" data-hora="' + h + '"></td>';
         }).join('') + '</tr>';
