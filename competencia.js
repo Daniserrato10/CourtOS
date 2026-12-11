@@ -196,6 +196,45 @@
   }
   function nombreRonda(r, total) { var f = total - r; return f === 0 ? 'Final' : f === 1 ? 'Semifinal' : f === 2 ? 'Cuartos de final' : f === 3 ? 'Octavos de final' : 'Ronda ' + r; }
 
+  function nombre2(id) { var i = ins(id); if (!i) return ['—', '']; return [i.j1Nombre, i.individual ? '' : (i.j2Nombre || '')]; }
+  function dosLineas(id) { var n = nombre2(id); return '<span class="cq-dos"><b>' + esc(n[0]) + '</b>' + (n[1] ? '<span>' + esc(n[1]) + '</span>' : '') + '</span>'; }
+  // Cuadro de grupo al estilo Rankedin: matriz de cruces + tabla de posiciones.
+  function celda(m, fila, col, cu) {
+    if (!m) return '<td class="vac"></td>';
+    var dec = M.decidido(m), propio = m.regA === fila;
+    if (!dec) {
+      var puede = puedeEditar() && !cu.gruposCerrados && m.regA && m.regB;
+      return '<td>' + (puede ? '<button class="cq-celda-btn" data-co="res" data-id="' + m.id + '">+ Cargar</button>' : '<span class="cq-pend">—</span>') + '</td>';
+    }
+    var gane = m.ganador === fila, sf = 0, sc = 0, juegos = [];
+    (m.sets || []).forEach(function (st) { var x = propio ? st[0] : st[1], y = propio ? st[1] : st[0]; if (x > y) sf++; else sc++; juegos.push(x + '-' + y); });
+    var pill = m.estado === 'WO' ? 'W.O.' : m.estado === 'RETIRO' ? 'Retiro' : sf + '-' + sc;
+    var cuerpo = '<span class="cq-pill ' + (gane ? 'g' : 'p') + '">' + pill + '</span><span class="cq-juegos">' + juegos.join(' ') + '</span>';
+    var corr = puedeEditar() && !cu.gruposCerrados;
+    return '<td>' + (corr ? '<button class="cq-celda-btn dec" data-co="res" data-id="' + m.id + '" title="Corregir">' + cuerpo + '</button>' : cuerpo) + '</td>';
+  }
+  function vistaGrupo(cat, cu, g, grup, ret) {
+    var mios = grup.filter(function (p) { return p.grupo === g.label; });
+    var buscar = function (a, b) { return mios.filter(function (m) { return (m.regA === a && m.regB === b) || (m.regA === b && m.regB === a); })[0]; };
+    var tabla = M.clasificar(g.regs.map(function (id, i) { return { id: id, orden: i }; }), mios);
+    var jug = mios.filter(function (m) { return M.decidido(m); }).length;
+    var sel = mios.filter(function (m) { return m.id === abierto; })[0];
+    var h = '<div class="cq-gv"><div class="cq-gv-cab"><h3>Grupo ' + g.label + '</h3><span>' + jug + ' de ' + mios.length + ' partidos</span></div><div class="cq-mx-wrap"><table class="cq-mx"><thead><tr><th class="cab">Grupo ' + g.label + '</th>' +
+      g.regs.map(function (id) { return '<th>' + dosLineas(id) + '</th>'; }).join('') + '</tr></thead><tbody>' +
+      g.regs.map(function (fila, i) {
+        return '<tr><th class="fila"><span class="cq-n">' + (i + 1) + '</span>' + dosLineas(fila) + '</th>' + g.regs.map(function (col) { return col === fila ? '<td class="diag"></td>' : celda(buscar(fila, col), fila, col, cu); }).join('') + '</tr>';
+      }).join('') + '</tbody></table></div>';
+    if (sel) h += '<div class="cq-sel">' + tarjeta(sel, cu) + '</div>';
+    h += '<div class="cq-pos"><div class="cq-pos-tit">Posiciones</div><div class="cq-pos-cab"><span>Pareja</span><span>PJ</span><span>G-P</span><span>Sets</span><span>Games</span><span></span></div>' +
+      tabla.map(function (f) {
+        var dsets = f.setsF - f.setsC, dg = f.gamesF - f.gamesC;
+        return '<div class="cq-pos-fila' + (f.posicion <= cu.avanzan ? ' cla' : '') + (ret[f.id] ? ' ret' : '') + '"><span class="cq-pos-n">' + f.posicion + '</span><span class="cq-pos-nom">' + dosLineas(f.id) + (f.empate && f.posicion <= cu.avanzan ? ' <span class="cq-chip am">empate</span>' : '') + '</span><span>' + f.pj + '</span><span>' + f.g + '-' + f.p + '</span><span>' + f.setsF + '-' + f.setsC + ' (' + (dsets > 0 ? '+' : '') + dsets + ')</span><span>' + f.gamesF + '-' + f.gamesC + ' (' + (dg > 0 ? '+' : '') + dg + ')</span><span class="cq-pos-acc">' +
+          (puedeEditar() && !ret[f.id] && !jugoAlgo(cat.id, f.id) ? '<button class="logout-btn" data-co="reemp" data-reg="' + f.id + '">Reemplazar</button>' : '') +
+          (puedeEditar() && !ret[f.id] ? '<button class="logout-btn" data-co="retirar" data-cat="' + cat.id + '" data-reg="' + f.id + '">Retirar</button>' : '') + '</span></div>';
+      }).join('') + '</div></div>';
+    return h;
+  }
+
   function vistaCuadro(cat, cu) {
     var mias = partidos.filter(function (p) { return p.categoriaId === cat.id; });
     var elim = mias.filter(function (p) { return p.fase === 'elim'; }), grup = mias.filter(function (p) { return p.fase === 'grupo'; });
@@ -211,16 +250,7 @@
       h += '<div class="tabs cq-fases"><button class="tab-btn' + (fase === 'grupos' ? ' active' : '') + '" data-co="fase" data-f="grupos">Fase de grupos</button><button class="tab-btn' + (fase === 'elim' ? ' active' : '') + '" data-co="fase" data-f="elim">Fase eliminatoria' + (cu.gruposCerrados ? '' : ' <span class="cq-chip">Pendiente</span>') + '</button></div>';
     }
     if (fase === 'grupos') {
-      h += '<div class="cq-gv-lista">' + cu.grupos.map(function (g) {
-        var tabla = M.clasificar(g.regs.map(function (id, i) { return { id: id, orden: i }; }), grup.filter(function (p) { return p.grupo === g.label; }));
-        var jug = grup.filter(function (p) { return p.grupo === g.label && (M.decidido(p)); }).length, tot = grup.filter(function (p) { return p.grupo === g.label; }).length;
-        return '<div class="cq-gv"><div class="cq-gv-cab"><h3>Grupo ' + g.label + '</h3><span>' + jug + ' de ' + tot + ' partidos</span></div><div class="cq-gv-cuerpo"><div class="cq-gv-tabla"><table class="cq-tabla"><thead><tr><th>#</th><th>Pareja</th><th>PJ</th><th>G</th><th>P</th><th>Sets</th><th></th></tr></thead><tbody>' +
-          tabla.map(function (f) {
-            return '<tr class="' + (f.posicion <= cu.avanzan ? 'cla' : '') + (ret[f.id] ? ' ret' : '') + '"><td>' + f.posicion + '</td><td>' + esc(nombre(f.id)) + (f.empate && f.posicion <= cu.avanzan ? ' <span class="cq-chip am">empate</span>' : '') + '</td><td>' + f.pj + '</td><td>' + f.g + '</td><td>' + f.p + '</td><td>' + f.setsF + '-' + f.setsC + '</td><td>' +
-              (puedeEditar() && !ret[f.id] && !jugoAlgo(cat.id, f.id) ? '<button class="logout-btn" data-co="reemp" data-reg="' + f.id + '" title="Reemplazar pareja">Reemplazar</button> ' : '') + (puedeEditar() && !ret[f.id] ? '<button class="logout-btn" data-co="retirar" data-cat="' + cat.id + '" data-reg="' + f.id + '" title="Retirar pareja">Retirar</button>' : '') + '</td></tr>';
-          }).join('') + '</tbody></table></div><div class="cq-gv-partidos">' +
-          grup.filter(function (p) { return p.grupo === g.label; }).map(function (m) { return tarjeta(m, cu); }).join('') + '</div></div></div>';
-      }).join('') + '</div>';
+      h += '<div class="cq-gv-lista">' + cu.grupos.map(function (g) { return vistaGrupo(cat, cu, g, grup, ret); }).join('') + '</div>';
     } else {
       var total = elim.length ? elim[0].totalRondas : 0;
       if (cu.formato === 'GRUPOS' && !cu.gruposCerrados) h += '<div class="cq-resumen"><span class="cq-chip am">Los grupos siguen abiertos: los cruces se completan solos al terminar el último partido de grupo.</span></div>';
