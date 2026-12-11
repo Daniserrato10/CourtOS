@@ -1883,6 +1883,10 @@
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h5v5H3zM3 14h5v5H3zM16 9.5h5v5h-5z"/><path d="M8 7.5h3v9H8M11 12h5"/></svg>
           Cuadros
         </button>
+        <button class="navitem" data-view="programacion">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
+          Programación
+        </button>
 
         <div class="navgroup-label">Financiero</div>
         <button class="navitem" data-view="financiero">
@@ -1959,6 +1963,7 @@
 
     <!-- CUADROS -->
     <section class="view" data-view="cuadros"><div id="coCuadros"></div></section>
+    <section class="view" data-view="programacion"><div id="coProg"></div></section>
 
     <!-- INSCRIPCIONES -->
     <section class="view" data-view="inscripciones">
@@ -2582,10 +2587,12 @@
 </div>
 
 <script src="competencia-motor.js"></script>
+<script src="competencia-prog.js"></script>
 <script src="competencia.js"></script>
+<script src="programacion.js"></script>
 <script>
   // VERSIÓN DE LA APP — súbela cada vez que cambie el código (se muestra abajo en el menú lateral).
-  var APP_VERSION = '1.8.0';
+  var APP_VERSION = '1.9.0';
   (function(){ var v = document.getElementById('appVersion'); if (v) v.textContent = 'CourtOS · v' + APP_VERSION; var tv = document.getElementById('tpVersion'); if (tv) tv.textContent = 'CourtOS · v' + APP_VERSION; var c = document.getElementById('cfgVersion'); if (c) c.textContent = 'CourtOS v' + APP_VERSION; })();
 (function(){
   'use strict';
@@ -6716,6 +6723,7 @@
     puedeVer: puedeVer, puedeEditar: puedeEditar, esDueno: esDueno, esc: esc, confirmar: confirmar
   };
   if (window.Competencia) Competencia.conectar(window.CourtOSAPI);
+  if (window.CompetenciaProgUI) CompetenciaProgUI.conectar(window.CourtOSAPI, window.Competencia);
 
   function renderAll(){
     aplicarMarcoAdmin();
@@ -6735,6 +6743,7 @@
     renderNotas();
     renderCompartir();
     if (window.Competencia) Competencia.render();
+    if (window.CompetenciaProgUI) CompetenciaProgUI.render();
     aplicarPermisos();
   }
 
@@ -8119,7 +8128,7 @@
   // La seguridad real la ponen las reglas de Firestore (firestore.rules); la
   // interfaz solo esconde lo que la persona no puede usar.
   var unsubCompartidos = null, unsubInvRecibidas = null, compartidosSeq = 0;
-  var VISTA_MODULO = { inscripciones: 'inscripciones', viabilidad: 'viabilidad', notas: 'notas', financiero: 'financiero', presupuesto: 'presupuesto', reportes: 'financiero', cuadros: 'competencia' };
+  var VISTA_MODULO = { inscripciones: 'inscripciones', viabilidad: 'viabilidad', notas: 'notas', financiero: 'financiero', presupuesto: 'presupuesto', reportes: 'financiero', cuadros: 'competencia', programacion: 'competencia' };
   var FORM_MODULO = { formInscripcion: 'inscripciones', formPago: 'inscripciones', formMovimiento: 'financiero', formTransferencia: 'financiero', formDividendos: 'financiero', formCuenta: 'dueno', formCortesia: 'inscripciones', formValor: 'inscripciones', formLinea: 'presupuesto' };
   var NIVEL_TXT = { NO: 'Sin acceso', VER: 'Solo ver', EDITAR: 'Puede editar' };
 
@@ -8573,6 +8582,7 @@
       }, function(err){ console.error('notasPersonales', err); if (cargaPend > 0) { cargaPend--; if (cargaPend === 0) { ocultarSplash(); barraTerminar(); } } }));
     }
     if (window.Competencia) Competencia.iniciar();
+    if (window.CompetenciaProgUI) CompetenciaProgUI.iniciar();
     renderAll();
   }
 
@@ -8624,6 +8634,7 @@
     categorias = []; cuentas = []; inscripciones = []; movimientos = []; presupuesto = []; notas = []; notasPers = [];
     limpiarPendientes();
     if (window.Competencia) Competencia.limpiar();
+    if (window.CompetenciaProgUI) CompetenciaProgUI.limpiar();
   }
 
   function teardownTorneoList(){

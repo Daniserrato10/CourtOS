@@ -223,6 +223,7 @@
 
   window.Competencia = {
     conectar: function (a) { api = a; var r = byId('coCuadros'); if (r && !r._co) { r._co = true; r.addEventListener('click', click); r.addEventListener('change', cambio); } },
-    iniciar: iniciar, limpiar: limpiar, render: render
+    iniciar: iniciar, limpiar: limpiar, render: render,
+    partidos: function () { return partidos; }, cuadros: function () { return cuadros; }, lado: lado
   };
 })();
