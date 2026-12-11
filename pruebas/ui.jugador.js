@@ -56,25 +56,31 @@ const leer = f => fs.readFileSync(path.join(root, f), 'utf8');
   const j = jug.window; j.firebase = F.firebase; j.eval(leer('competencia-motor.js')); j.eval(leer('jugador.js'));
   await esperar(300);
   const J = s => j.document.querySelector(s), JJ = s => [].slice.call(j.document.querySelectorAll(s)), jc = el => el.dispatchEvent(new j.MouseEvent('click', { bubbles: true }));
-  t(/Copa Prueba/.test(j.document.body.textContent), 'la app de jugador abre el torneo por el enlace');
+  t(/Copa Prueba/i.test(j.document.body.textContent), 'la app de jugador abre el torneo por el enlace');
+  jc(J('[data-j=nav][data-n=perfil]'));
   t(J('#yoq'), 'pide quién eres');
   const q = J('#yoq'); q.value = 'serra'; q.dispatchEvent(new j.Event('input', { bubbles: true }));
   const sug = JJ('[data-j=yo]'); t(sug.length === 1, 'sugerencia de jugador: ' + sug.length);
   jc(sug[0]);
-  t(/Tu próximo partido/.test(j.document.body.textContent) || /Jugados/.test(j.document.body.textContent), 'muestra Mis partidos');
-  t(JJ('.pt').length >= 3, 'tarjetas de mis partidos: ' + JJ('.pt').length);
-  jc(J('[data-t=cuadros]')); t(JJ('.grupo').length === 2, 'dos grupos en Cuadros: ' + JJ('.grupo').length);
-  t(JJ('.pos-f').length === 8, 'tablas de posiciones: ' + JJ('.pos-f').length);
-  jc(J('[data-j=fase][data-f=elim]')); t(JJ('.ronda').length >= 1, 'eliminatoria visible');
-  jc(J('[data-t=horarios]')); t(JJ('.hora').length >= 1, 'horarios del día: ' + JJ('.hora').length);
-  jc(J('[data-t=vivo]')); t(/No hay partidos en juego/.test(j.document.body.textContent), 'pestaña En vivo vacía');
+  t(/Mi agenda/.test(j.document.body.textContent) && /Mi historial/.test(j.document.body.textContent), 'perfil con agenda e historial');
+  t(JJ('.pg').length >= 2, 'tarjetas de mi agenda: ' + JJ('.pg').length);
+  t(JJ('.rs').length >= 1, 'historial con resultados: ' + JJ('.rs').length);
+  jc(J('[data-j=nav][data-n=torneo]'));
+  jc(J('[data-t=prog]')); t(JJ('.pg').length >= 5, 'programación del día: ' + JJ('.pg').length);
+  t(/Cancha 1/.test(j.document.body.textContent) && JJ('.hr').length >= 5, 'cancha y hora en cada tarjeta');
+  jc(J('[data-t=inscritos]')); t(JJ('.insc').length >= 1, 'inscritos');
+  jc(J('[data-t=result]')); t(JJ('.rs').length >= 1, 'resultados jugados');
+  jc(J('[data-j=sub][data-s=pos]')); t(JJ('.grupo').length === 2, 'dos grupos: ' + JJ('.grupo').length); t(JJ('.pos-f').length === 8, 'tablas de posiciones: ' + JJ('.pos-f').length);
+  jc(J('[data-j=sub][data-s=elim]')); t(JJ('.ronda').length >= 1, 'eliminatoria visible');
+  jc(J('[data-t=info]')); t(/parejas/.test(j.document.body.textContent), 'información');
   // marcador en vivo
   const pid = Object.keys(F.DB[base + '/partidos']).filter(k => F.DB[base + '/partidos'][k].estado === 'PENDIENTE' && F.DB[base + '/partidos'][k].regA && F.DB[base + '/partidos'][k].regB)[0];
   await F.fs.collection(base + '/partidos').doc(pid).set(Object.assign({}, F.DB[base + '/partidos'][pid], { vivo: { sets: [{ a: 6, b: 4 }], puntos: { a: '30', b: '15' } } }));
   await esperar(50);
-  t(JJ('.pill.vivo').length >= 1 && /En vivo/.test(j.document.body.textContent), 'marcador en vivo aparece');
+  t(JJ('.pil.vivo').length >= 1 && /EN VIVO/.test(j.document.body.textContent), 'marcador en vivo aparece');
 
-  if (process.env.VISTA) { jc(J('[data-t=mis]')); fs.writeFileSync(path.join(__dirname, 'vista_jugador.html'), '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>' + leer('jugador.css') + '</style><body>' + j.document.body.innerHTML.replace(/<script[\s\S]*?<\/script>/g, '')); }
+  if (process.env.VISTA) { const vuelca = (n) => fs.writeFileSync(path.join(__dirname, 'vista_jugador_' + n + '.html'), '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>' + leer('jugador.css') + '</style><body>' + j.document.body.innerHTML.replace(/<script[\s\S]*?<\/script>/g, ''));
+    jc(J('[data-j=nav][data-n=torneo]')); jc(J('[data-t=prog]')); vuelca('prog'); jc(J('[data-t=result]')); vuelca('result'); jc(J('[data-t=info]')); vuelca('info'); jc(J('[data-j=nav][data-n=perfil]')); vuelca('perfil'); }
   // dejar de publicar
   click($('[data-pub=quitar]')); await esperar(300);
   t(!F.DB.publico[cod] && !F.DB['users/u1/torneos'].t1.publicoCodigo, 'se borra lo publicado');
