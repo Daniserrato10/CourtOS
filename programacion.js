@@ -122,7 +122,7 @@
           var h = P.hhmm(t);
           return '<tr><td class="h">' + h + '</td>' + c.canchas.map(function (k) {
             var m = puestos[k.id + '|' + d + '|' + h];
-            if (m) return '<td data-pg="celda" data-cancha="' + k.id + '" data-dia="' + d + '" data-hora="' + h + '"><div class="pg-card" draggable="' + puedeEditar() + '" data-pg="puesto" data-id="' + m.id + '" style="--c:' + colorCat(m.categoriaId) + '"><b>' + esc(catNombre(m.categoriaId)) + ' · ' + esc(faseTxt(m)) + '</b>' + esc(corto(m)) + (puedeEditar() ? '<button class="x" data-pg="quitar" data-id="' + m.id + '" title="Quitar">✕</button>' : '') + '</div></td>';
+            if (m) return '<td data-pg="celda" data-cancha="' + k.id + '" data-dia="' + d + '" data-hora="' + h + '"><div class="pg-card" draggable="' + puedeEditar() + '" data-pg="puesto" data-id="' + m.id + '" style="--c:' + colorCat(m.categoriaId) + '"><b>' + esc(catNombre(m.categoriaId)) + ' · ' + esc(faseTxt(m)) + '</b><span class="eq">' + esc(CO.lado(m, 'A')) + '</span><span class="vs">vs</span><span class="eq">' + esc(CO.lado(m, 'B')) + '</span>' + (puedeEditar() ? '<button class="x" data-pg="quitar" data-id="' + m.id + '" title="Quitar">✕</button>' : '') + '</div></td>';
             return '<td class="libre" data-pg="celda" data-cancha="' + k.id + '" data-dia="' + d + '" data-hora="' + h + '"></td>';
           }).join('') + '</tr>';
         }).join('') + '</tbody></table></div></details>';
