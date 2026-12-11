@@ -845,6 +845,8 @@
 
   /* Rankings */
   .tp-rk { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; border-radius: 10px; border: none; background: transparent; color: rgba(255,255,255,0.7); font: inherit; font-size: 14px; font-weight: 500; cursor: pointer; text-align: left; width: 100%; }
+  .tp-sec { font-size: 11px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: rgba(255,255,255,0.38); padding: 0 14px; margin: 10px 0 -6px; }
+  .tp-rk b { opacity: .5; font-weight: 700; }
   .tp-rk:hover { background: rgba(255,255,255,0.07); } .tp-rk.on { background: rgba(255,255,255,0.12); color: #fff; }
   #rkHost { display: none; } #torneoMain.rk-on > :not(#rkHost) { display: none !important; } #torneoMain.rk-on #rkHost { display: block; }
   .rk { display: flex; flex-direction: column; gap: 14px; } .rk-msg { background: var(--green-bg); color: var(--green-tx); border-radius: 10px; padding: 10px 14px; font-weight: 600; font-size: 14px; }
@@ -854,6 +856,12 @@
   .rk .rk-card textarea { margin-top: 6px; resize: vertical; } .rk-q { margin: 0; width: 200px; }
   .rk-g3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; } .rk-g4 { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; }
   .rk-sec { font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--gray-500); margin-top: 8px; }
+  .rk-kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; } .rk-kpis div { background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; } .rk-kpis b { display: block; font-size: 26px; letter-spacing: -.03em; line-height: 1.1; } .rk-kpis small { color: var(--gray-500); font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+  .rk-chips button i { font-style: normal; opacity: .55; margin-left: 6px; font-weight: 700; font-size: 12px; } .rk-chips button.on i { opacity: .7; }
+  .rk-tr .n em { font-style: normal; } .rk-tr .n.m1 em, .rk-tr .n.m2 em, .rk-tr .n.m3 em { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; color: #fff; font-size: 13px; } .rk-tr .n.m1 em { background: #C9971C; } .rk-tr .n.m2 em { background: #8C9096; } .rk-tr .n.m3 em { background: #A8683A; }
+  .rk-tr .nm { font-weight: 600; display: flex; align-items: center; gap: 8px; min-width: 0; } .rk-tr .nm u { text-decoration: none; font-size: 10.5px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--accent); background: rgba(42,93,149,.1); border-radius: 99px; padding: 2px 8px; } .rk-tr .d { color: var(--gray-500); font-variant-numeric: tabular-nums; }
+  .rk-tr:hover { background: #FAF9F6; } .rk-tr.fin:hover { background: rgba(42,93,149,.1); } .rk-th span:nth-child(n+3), .rk-tr span:nth-child(n+3) { text-align: right; }
+  .rk-av { width: 38px; height: 38px; border-radius: 10px; background: var(--ink); color: #fff; display: grid; place-items: center; font-style: normal; font-weight: 800; font-size: 17px; margin-bottom: 10px; } .rk-tarj { transition: transform .15s, box-shadow .15s; } .rk-tarj:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(25,25,25,.08); }
   .rk-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
   .rk-tarj { text-align: left; padding: 18px 20px !important; display: flex; flex-direction: column; gap: 4px; cursor: pointer; font: inherit; } .rk-tarj b { font-size: 17px; } .rk-tarj span { color: var(--gray-500); font-size: 13px; } .rk-tarj i { font-style: normal; font-weight: 700; font-size: 13px; margin-top: 8px; color: var(--accent); }
   .rk-tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--border); } .rk-tabs button { background: none; border: none; font: inherit; font-weight: 600; font-size: 14px; color: var(--gray-500); padding: 10px 14px; border-bottom: 2px solid transparent; margin-bottom: -1px; cursor: pointer; } .rk-tabs button.on { color: var(--ink); border-bottom-color: var(--ink); }
@@ -862,9 +870,9 @@
   .rk-tabla { padding: 0 !important; overflow: hidden; } .rk-th, .rk-tr { display: grid; grid-template-columns: 48px 1fr 90px 80px 80px; gap: 8px; align-items: center; padding: 11px 18px; font-size: 14px; }
   .rk-th { font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--gray-500); border-bottom: 1px solid var(--border); } .rk-tr { border-top: 1px solid var(--border); } .rk-th + .rk-tr { border-top: none; }
   .rk-tr .n { font-weight: 800; color: var(--gray-500); } .rk-tr .p { font-weight: 800; font-variant-numeric: tabular-nums; } .rk-tr.fin { background: rgba(42,93,149,.06); } .rk-tr.fin .n { color: var(--accent); }
-  .rk-tr.par, .rk-tr.asc { grid-template-columns: 1fr auto auto; } .rk-tr small { display: block; color: var(--gray-500); font-weight: 500; }
+  .rk-tr.par, .rk-tr.asc { grid-template-columns: 1fr auto auto; } .rk-tr.par span:nth-child(n+3), .rk-tr.asc span:nth-child(n+3) { text-align: right; } .rk-tr small { display: block; color: var(--gray-500); font-weight: 500; }
   .rk-prev { margin-top: 10px; } .rk-prev > b { font-size: 13px; } .rk-prev div { display: grid; grid-template-columns: 1fr 140px 60px; padding: 5px 0; border-top: 1px solid var(--border); font-size: 13.5px; } .rk-prev em { font-style: normal; color: var(--gray-500); } .rk-prev div b { text-align: right; }
-  @media (max-width: 720px) { .rk-g3 { grid-template-columns: 1fr; } .rk-th, .rk-tr { grid-template-columns: 36px 1fr 70px 56px 56px; padding: 10px 12px; } }
+  @media (max-width: 720px) { .rk-kpis { grid-template-columns: repeat(2, 1fr); } .rk-g3 { grid-template-columns: 1fr; } .rk-th, .rk-tr { grid-template-columns: 36px 1fr 70px 56px 56px; padding: 10px 12px; } }
   /* ===== Mis torneos (v1.4.4): panel oscuro + contenido claro ===== */
   #torneoScreen { min-height: 100vh; background: #F7F6F2; }
   #torneoScreen[style*="display: flex"], #torneoScreen[style*="display:flex"] { flex-direction: row !important; align-items: stretch; }
@@ -1659,13 +1667,15 @@
     <span class="wordmark tp-brand">Court<span class="os">OS</span></span>
     <button class="tp-nuevo" id="btnNuevoTorneo">+ Nuevo torneo</button>
     <div id="invitacionesBox" style="display:none;"></div>
+    <div class="tp-sec">Torneos</div>
     <nav class="tp-filtros" id="tpFiltros" aria-label="Filtrar torneos">
       <button class="tp-filtro on" data-tpf="TODOS"><span>Todos</span><b id="tpfN_TODOS">0</b></button>
       <button class="tp-filtro" data-tpf="ACTIVOS"><span>Activos</span><b id="tpfN_ACTIVOS">0</b></button>
       <button class="tp-filtro" data-tpf="FINALIZADOS"><span>Finalizados</span><b id="tpfN_FINALIZADOS">0</b></button>
       <button class="tp-filtro tp-comp" data-tpf="COMPARTIDOS" id="tpfComp" style="display:none;"><span><i class="tp-dot"></i>Compartidos conmigo</span><b id="tpfN_COMPARTIDOS">0</b></button>
     </nav>
-    <nav class="tp-filtros" style="margin-top:14px"><button class="tp-rk" id="btnRankings"><span>Rankings</span></button></nav>
+    <div class="tp-sec">Organizaciones</div>
+    <nav class="tp-filtros" style="margin-top:0"><button class="tp-rk" id="btnRankings"><span>Mis organizaciones</span><b>›</b></button></nav>
     <div class="tp-foot">
       <a class="tp-link" href="/" id="lnkWebPublica" style="text-decoration:none;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg>Web de torneos</a>
       <button class="tp-link" id="btnAyudaTorneos"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 1 1 3.4 2.3c-.7.3-1 .9-1 1.6M12 17h.01"/></svg>Ayuda</button>
@@ -2625,7 +2635,7 @@
 <script src="ranking.js"></script>
 <script>
   // VERSIÓN DE LA APP — súbela cada vez que cambie el código (se muestra abajo en el menú lateral).
-  var APP_VERSION = '1.15.1';
+  var APP_VERSION = '1.16.0';
   (function(){ var v = document.getElementById('appVersion'); if (v) v.textContent = 'CourtOS · v' + APP_VERSION; var tv = document.getElementById('tpVersion'); if (tv) tv.textContent = 'CourtOS · v' + APP_VERSION; var c = document.getElementById('cfgVersion'); if (c) c.textContent = 'CourtOS v' + APP_VERSION; })();
 (function(){
   'use strict';
