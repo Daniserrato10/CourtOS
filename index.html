@@ -7467,7 +7467,7 @@
       'auth/missing-email': 'Escribe tu correo para poder enviarte el enlace.',
       'auth/too-many-requests': 'Demasiados intentos. Espera un momento y vuelve a intentar.'
     };
-    return map[code] || 'Ocurrió un error. Intenta de nuevo.';
+    return map[code] || ('Ocurrió un error. Intenta de nuevo.' + (code ? ' (' + code + ')' : ''));
   }
 
   byId('btnOlvideContrasena').addEventListener('click', function(e){
