@@ -15,8 +15,8 @@
     limpiar();
     var ref = api.torneoRef();
     if (!ref || !api.puedeVer('competencia')) return;
-    unsubs.push(ref.collection('cuadros').onSnapshot(function (s) { cuadros = s.docs.map(function (d) { var o = d.data(); o.id = d.id; return o; }); render(); }, function (e) { console.error('cuadros', e); }));
-    unsubs.push(ref.collection('partidos').onSnapshot(function (s) { partidos = s.docs.map(leer); render(); }, function (e) { console.error('partidos', e); }));
+    unsubs.push(ref.collection('cuadros').onSnapshot(function (s) { cuadros = s.docs.map(function (d) { var o = d.data(); o.id = d.id; return o; }); render(); sincronizar(); }, function (e) { console.error('cuadros', e); }));
+    unsubs.push(ref.collection('partidos').onSnapshot(function (s) { partidos = s.docs.map(leer); render(); sincronizar(); }, function (e) { console.error('partidos', e); }));
   }
   function limpiar() { creando = null; reemp = null; unsubs.forEach(function (u) { try { u(); } catch (e) {} }); unsubs = []; cuadros = []; partidos = []; abierto = null; }
   function leer(d) { var o = d.data(); o.id = d.id; o.sets = (o.sets || []).map(function (s) { return [s.a, s.b]; }); return o; }
@@ -126,6 +126,25 @@
     });
     var extra = M.resolverByes(mapa, ret); Object.keys(extra).forEach(function (k) { cambios[k] = true; });
     return aviso;
+  }
+  // Al cargar: si un grupo ya terminó (por ejemplo, antes de esta función) y su lugar en la eliminatoria sigue vacío, se completa solo.
+  var sincTimer = null, sincUltimo = {};
+  function sincronizar() {
+    if (sincTimer) clearTimeout(sincTimer);
+    sincTimer = setTimeout(function () {
+      sincTimer = null;
+      if (!api || !puedeEditar()) return;
+      cuadros.forEach(function (cu) {
+        if (cu.formato !== 'GRUPOS' || cu.gruposCerrados) return;
+        if (Date.now() - (sincUltimo[cu.id] || 0) < 8000) return;
+        var mapa = mapaDe(cu.id), cambios = {}, ret = cu.retirados || {};
+        if (!Object.keys(mapa).length) return;
+        var r = intentarCierre(cu, mapa, ret, cambios);
+        if (!Object.keys(cambios).length && !(r && r.extra)) return;
+        sincUltimo[cu.id] = Date.now();
+        escribir(cu.id, mapa, cambios, r && r.extra ? r.extra : null);
+      });
+    }, 350);
   }
   function intentarCierre(cu, mapa, ret, cambios) {
     if (cu.formato !== 'GRUPOS' || cu.gruposCerrados) return {};
