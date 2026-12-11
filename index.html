@@ -1189,6 +1189,7 @@
   @media (prefers-reduced-motion: reduce) { #masSheet, #fabMenu, #masBack, #fabBack, #mobFab { transition: none; } }
   @media print { #mobTab, #mobFab, #masSheet, #masBack, #fabMenu, #fabBack { display: none !important; } }
 </style>
+<link rel="stylesheet" href="competencia.css">
 </head>
 <body>
 
@@ -1877,6 +1878,12 @@
           Jugadores <span style="font-size:9px;font-weight:700;background:var(--accent-bg);color:var(--accent);padding:1px 6px;border-radius:5px;margin-left:auto;">PRO</span>
         </button>
 
+        <div class="navgroup-label">Competencia</div>
+        <button class="navitem" data-view="cuadros">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h5v5H3zM3 14h5v5H3zM16 9.5h5v5h-5z"/><path d="M8 7.5h3v9H8M11 12h5"/></svg>
+          Cuadros
+        </button>
+
         <div class="navgroup-label">Financiero</div>
         <button class="navitem" data-view="financiero">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 20V10M11 20V4M18 20v-7"/></svg>
@@ -1949,6 +1956,9 @@
       </div>
       <div class="dash-foot">Los avisos aparecen solos según las reglas que tú actives. Con la × se descarta uno; vuelve a aparecer si la situación cambia.</div>
     </section>
+
+    <!-- CUADROS -->
+    <section class="view" data-view="cuadros"><div id="coCuadros"></div></section>
 
     <!-- INSCRIPCIONES -->
     <section class="view" data-view="inscripciones">
@@ -2571,9 +2581,11 @@
   </div>
 </div>
 
+<script src="competencia-motor.js"></script>
+<script src="competencia.js"></script>
 <script>
   // VERSIÓN DE LA APP — súbela cada vez que cambie el código (se muestra abajo en el menú lateral).
-  var APP_VERSION = '1.7.8';
+  var APP_VERSION = '1.8.0';
   (function(){ var v = document.getElementById('appVersion'); if (v) v.textContent = 'CourtOS · v' + APP_VERSION; var tv = document.getElementById('tpVersion'); if (tv) tv.textContent = 'CourtOS · v' + APP_VERSION; var c = document.getElementById('cfgVersion'); if (c) c.textContent = 'CourtOS v' + APP_VERSION; })();
 (function(){
   'use strict';
@@ -2631,7 +2643,8 @@
     { id: 'financiero',    label: 'Financiero y Reportes' },
     { id: 'presupuesto',   label: 'Presupuesto' },
     { id: 'notas',         label: 'Notas' },
-    { id: 'viabilidad',    label: 'Viabilidad de Canchas' }
+    { id: 'viabilidad',    label: 'Viabilidad de Canchas' },
+    { id: 'competencia',   label: 'Cuadros y resultados' }
   ];
   function esDueno(){ return !!currentUid && torneoOwnerUid === currentUid; }
   function miMembresia(){ return (!esDueno() && torneoData && torneoData.miembros) ? (torneoData.miembros[currentUid] || null) : null; }
@@ -6697,6 +6710,13 @@
   // ---------- render all ----------
   function aplicarMarcoAdmin(){ byId('appShell').classList.toggle('modo-admin', !!isAdminMode); }
   byId('adminTab').addEventListener('click', function(){ isAdminMode = false; renderAll(); });
+  // Puente para los módulos de competencia (archivos aparte): solo lectura de datos y utilidades de la app.
+  window.CourtOSAPI = {
+    torneoRef: function(){ return torneoRef; }, categorias: function(){ return categorias; }, inscripciones: function(){ return inscripciones; },
+    puedeVer: puedeVer, puedeEditar: puedeEditar, esDueno: esDueno, esc: esc, confirmar: confirmar
+  };
+  if (window.Competencia) Competencia.conectar(window.CourtOSAPI);
+
   function renderAll(){
     aplicarMarcoAdmin();
     fillTarifaSelect();
@@ -6714,6 +6734,7 @@
     renderJugadores();
     renderNotas();
     renderCompartir();
+    if (window.Competencia) Competencia.render();
     aplicarPermisos();
   }
 
@@ -8098,7 +8119,7 @@
   // La seguridad real la ponen las reglas de Firestore (firestore.rules); la
   // interfaz solo esconde lo que la persona no puede usar.
   var unsubCompartidos = null, unsubInvRecibidas = null, compartidosSeq = 0;
-  var VISTA_MODULO = { inscripciones: 'inscripciones', viabilidad: 'viabilidad', notas: 'notas', financiero: 'financiero', presupuesto: 'presupuesto', reportes: 'financiero' };
+  var VISTA_MODULO = { inscripciones: 'inscripciones', viabilidad: 'viabilidad', notas: 'notas', financiero: 'financiero', presupuesto: 'presupuesto', reportes: 'financiero', cuadros: 'competencia' };
   var FORM_MODULO = { formInscripcion: 'inscripciones', formPago: 'inscripciones', formMovimiento: 'financiero', formTransferencia: 'financiero', formDividendos: 'financiero', formCuenta: 'dueno', formCortesia: 'inscripciones', formValor: 'inscripciones', formLinea: 'presupuesto' };
   var NIVEL_TXT = { NO: 'Sin acceso', VER: 'Solo ver', EDITAR: 'Puede editar' };
 
@@ -8551,6 +8572,7 @@
         if (!edNota) renderNotas();
       }, function(err){ console.error('notasPersonales', err); if (cargaPend > 0) { cargaPend--; if (cargaPend === 0) { ocultarSplash(); barraTerminar(); } } }));
     }
+    if (window.Competencia) Competencia.iniciar();
     renderAll();
   }
 
@@ -8601,6 +8623,7 @@
     if (edNota) { edNota = null; edSucia = false; clearTimeout(edTimer); byId('notaEditor').classList.remove('show'); document.body.style.overflow = ''; }
     categorias = []; cuentas = []; inscripciones = []; movimientos = []; presupuesto = []; notas = []; notasPers = [];
     limpiarPendientes();
+    if (window.Competencia) Competencia.limpiar();
   }
 
   function teardownTorneoList(){

@@ -1,0 +1,43 @@
+/* Cuadros de Court OS: mismo lenguaje visual que el resto de la app (variables de index.html). */
+.cq-cats { margin: 16px 0 14px; max-width: 100%; overflow-x: auto; }
+.cq-panel { background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 22px; box-shadow: var(--shadow-sm); display: flex; flex-direction: column; gap: 14px; }
+.cq-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; }
+.cq-fila { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.cq-resumen { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; font-size: 13px; color: var(--gray-500); }
+.cq-resumen b { color: var(--ink); }
+.cq-grupos { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 14px; margin-bottom: 22px; }
+.cq-grupo { background: #fff; border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--shadow-sm); overflow: hidden; }
+.cq-grupo h3 { margin: 0; padding: 12px 18px; font-size: 11.5px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--gray-500); background: var(--gray-200); border-bottom: 1px solid var(--border); }
+.cq-tabla { width: 100%; border-collapse: collapse; font-size: 13px; }
+.cq-tabla th { text-align: center; font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--gray-500); padding: 8px 6px; border-bottom: 1px solid var(--border); }
+.cq-tabla th:nth-child(2), .cq-tabla td:nth-child(2) { text-align: left; }
+.cq-tabla td { padding: 9px 6px; text-align: center; border-bottom: 1px solid var(--border); font-variant-numeric: tabular-nums; }
+.cq-tabla td:first-child { padding-left: 18px; font-weight: 700; }
+.cq-tabla tr.cla td:first-child { color: var(--green-tx); }
+.cq-tabla tr.ret td:nth-child(2) { text-decoration: line-through; opacity: .55; }
+.cq-lista { padding: 6px 12px 12px; display: flex; flex-direction: column; gap: 8px; }
+.cq-partido { border: 1px solid var(--border); border-radius: 10px; background: #fff; overflow: hidden; }
+.cq-partido.listo { border-left: 3px solid var(--accent); }
+.cq-lado { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 12px; font-size: 13px; }
+.cq-lado + .cq-lado { border-top: 1px solid var(--border); }
+.cq-lado .nom { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cq-lado.gana { font-weight: 700; }
+.cq-lado.vacio .nom { color: var(--gray-500); font-style: italic; }
+.cq-sets { display: flex; gap: 4px; font-variant-numeric: tabular-nums; font-weight: 700; flex-shrink: 0; }
+.cq-sets span { min-width: 22px; text-align: center; background: var(--gray-200); border-radius: 5px; padding: 1px 5px; }
+.cq-pie { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 12px; background: var(--sidebar); border-top: 1px solid var(--border); font-size: 11.5px; color: var(--gray-500); }
+.cq-pie button { border: 0; background: none; color: var(--accent); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; padding: 2px 0; }
+.cq-pie button:hover { text-decoration: underline; }
+.cq-form { padding: 12px; background: var(--sidebar); border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 10px; }
+.cq-sc { display: grid; grid-template-columns: 1fr 52px 52px; gap: 6px; align-items: center; font-size: 12px; }
+.cq-sc input { width: 100%; border: 1px solid var(--border); border-radius: 7px; padding: 6px; text-align: center; font: inherit; }
+.cq-form select { border: 1px solid var(--border); border-radius: 7px; padding: 6px 8px; font: inherit; font-size: 12.5px; width: 100%; background: #fff; }
+.cq-llave { display: flex; gap: 22px; overflow-x: auto; padding-bottom: 10px; align-items: stretch; }
+.cq-ronda { display: flex; flex-direction: column; justify-content: space-around; gap: 14px; min-width: 250px; }
+.cq-ronda h3 { margin: 0 0 2px; font-size: 11.5px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--gray-500); }
+.cq-sec { font-size: 11.5px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--gray-500); margin: 4px 0 10px; }
+.cq-vacio { text-align: center; padding: 40px 16px; color: var(--gray-500); }
+.cq-vacio b { display: block; color: var(--ink); font-size: 15px; margin-bottom: 4px; }
+.cq-chip { font-size: 10.5px; font-weight: 700; padding: 2px 7px; border-radius: 5px; background: var(--gray-200); color: var(--gray-700); }
+.cq-chip.ok { background: var(--green-bg); color: var(--green-tx); }
+.cq-chip.am { background: var(--amber-bg); color: var(--amber-tx); }
