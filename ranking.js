@@ -110,9 +110,9 @@
   }
   function guardarReglas() {
     var rg = {}; Object.keys(REGLAS0).forEach(function (k) { rg[k] = Math.max(0, num(val('rg_' + k), REGLAS0[k])); });
-    var cats = (val('rgCats') || '').split('\n').map(function (x) { return x.trim(); }).filter(Boolean);
+    var cats = (R.ce || R.d.r.categorias || []).slice(), pend = (val('rgCatNew') || '').trim(); if (pend && cats.map(norm).indexOf(norm(pend)) < 0) cats.push(pend);
     var upd = { reglas: rg, categorias: cats, nombre: (val('rgNombre') || '').trim() || R.d.r.nombre, temporada: (val('rgTemp') || '').trim() };
-    ref().update(upd).then(function () { R.msg = 'Reglas guardadas.'; return recargar(); }).catch(fallo);
+    ref().update(upd).then(function () { R.msg = 'Reglas guardadas.'; R.ce = null; R.rgv = null; return recargar(); }).catch(fallo);
   }
   function eliminarRanking() {
     api.confirmar({ titulo: 'Eliminar organización', texto: 'Se borran el ranking, jugadores, paradas y ascensos de "' + R.d.r.nombre + '". Los torneos no cambian.', ok: 'Eliminar', peligro: true }, function () {
@@ -127,22 +127,27 @@
     return db.collection('users').doc(uid).collection('torneos').get().then(function (s) { R.torneos = s.docs.map(function (x) { var o = x.data(); o.id = x.id; return o; }).sort(function (a, b) { return (b.fechaInicio || '') < (a.fechaInicio || '') ? -1 : 1; }); });
   }
   function vincular(tid, si) {
+    if (!si) { R.d.paradas.filter(function (p) { return p.torneoId === tid; }).forEach(function (p) { ref().collection('paradas').doc(p.id).delete(); }); }
     var tr = db.collection('users').doc(uid).collection('torneos').doc(tid);
     tr.update({ organizacionId: si ? R.sel : firebase.firestore.FieldValue.delete() }).then(function () { R.torneos = null; R.msg = si ? 'Torneo agregado a la organización.' : 'Torneo quitado: vuelve a ser independiente.'; return cargarTorneos(); }).then(render).catch(fallo);
   }
-  function previsualizar() {
-    var tid = val('pdTorneo'); if (!tid) return;
+  function sumar(tid) {
     var tr = db.collection('users').doc(uid).collection('torneos').doc(tid), t = R.torneos.filter(function (x) { return x.id === tid; })[0];
+    R.msg = 'Calculando…'; render();
     Promise.all(['categorias', 'inscripciones', 'cuadros', 'partidos'].map(function (c) { return tr.collection(c).get(); })).then(function (ss) {
       var arr = function (s) { return s.docs.map(function (x) { var o = x.data(); o.id = x.id; return o; }); };
       var T = { cats: arr(ss[0]), ins: arr(ss[1]).filter(function (i) { return i.estadoIns !== 'CANCELADA'; }), cuadros: arr(ss[2]), partidos: arr(ss[3]) };
       var res = resultadosTorneo(T, R.d.r.reglas);
-      R.prev = { torneoId: tid, nombre: (val('pdNombre') || '').trim() || (t && t.nombre) || 'Parada', fecha: val('pdFecha') || (t && (t.fechaFin || t.fechaInicio)) || hoyISO(), resultados: res };
-      render();
+      if (!res.length) { R.msg = 'Ese torneo todavía no tiene partidos terminados.'; render(); return; }
+      return guardarParada({ torneoId: tid, nombre: (t && t.nombre) || 'Torneo', fecha: (t && (t.fechaFin || t.fechaInicio)) || hoyISO(), resultados: res });
     }).catch(fallo);
   }
-  function confirmarParada() {
-    var p = R.prev; if (!p || !p.resultados.length) return;
+  function restar(tid) {
+    var ops = []; R.d.paradas.filter(function (p) { return p.torneoId === tid; }).forEach(function (p) { ops.push(function (b) { b.delete(ref().collection('paradas').doc(p.id)); }); });
+    if (!ops.length) return;
+    lotes(ops).then(function () { R.msg = 'El torneo ya no suma al ranking.'; return recargar(); }).catch(fallo);
+  }
+  function guardarParada(p) {
     var r = ref(), idp = p.torneoId + '_' + Date.now().toString(36), cats = (R.d.r.categorias || []).slice(), ops = [];
     p.resultados.forEach(function (x) { if (cats.map(norm).indexOf(norm(x.categoria)) < 0) cats.push(x.categoria); });
     var existe = {}, ids = {}; R.d.jugadores.forEach(function (j) { existe[j.key + '|' + norm(j.categoria)] = 1; ids[j.did] = 1; });
@@ -151,12 +156,10 @@
       var id = jid(x.key, x.categoria); if (ids[id]) id += '~' + Date.now().toString(36); ids[id] = 1;
       ops.push(function (b) { b.set(r.collection('jugadores').doc(id), { key: x.key, nombre: x.nombre, categoria: x.categoria, base: 0 }); });
     });
+    R.d.paradas.filter(function (x) { return x.torneoId === p.torneoId; }).forEach(function (x) { ops.push(function (b) { b.delete(r.collection('paradas').doc(x.id)); }); });
     ops.push(function (b) { b.set(r.collection('paradas').doc(idp), { torneoId: p.torneoId, nombre: p.nombre, fecha: p.fecha, resultados: p.resultados, creado: Date.now() }); });
     ops.push(function (b) { b.update(r, { categorias: cats }); });
-    lotes(ops).then(function () { R.prev = null; R.msg = 'Parada agregada.'; R.tab = 'ranking'; return recargar(); }).catch(fallo);
-  }
-  function quitarParada(id) {
-    api.confirmar({ titulo: 'Quitar parada', texto: 'Los puntos de esta parada dejan de contar.', ok: 'Quitar', peligro: true }, function () { ref().collection('paradas').doc(id).delete().then(recargar).catch(fallo); });
+    return lotes(ops).then(function () { R.msg = p.resultados.length + ' resultados suman al ranking.'; return recargar(); });
   }
   function ascender() {
     var key = val('asJug'), a = val('asCat'), pct = Math.max(0, Math.min(100, num(val('asPct'), 35))), fecha = val('asFecha') || hoyISO();
@@ -193,13 +196,16 @@
       ops.push(function (b) { b.set(r.collection('jugadores').doc(jid(clave(p[0]), p[1])), { key: clave(p[0]), nombre: p[0], categoria: p[1], base: pts }); }); n++;
     });
     if (!n) { R.msg = 'No se leyó ninguna línea. Usa: Nombre; Categoría; Puntos.'; render(); return; }
+    var rep = document.getElementById('imRep') && document.getElementById('imRep').checked;
+    if (rep) { var nuevos = {}; ops.forEach(function () {}); ops = R.d.jugadores.map(function (j) { return function (b) { b.delete(r.collection('jugadores').doc(j.did)); }; }).concat(ops); }
     ops.push(function (b) { b.update(r, { categorias: cats }); });
-    lotes(ops).then(function () { R.form = null; R.msg = n + ' jugadores importados.'; return recargar(); }).catch(fallo);
+    var ir = function () { lotes(ops).then(function () { R.form = null; R.msg = n + ' jugadores importados.'; return recargar(); }).catch(fallo); };
+    if (rep) api.confirmar({ titulo: 'Reemplazar jugadores', texto: 'Se borran los ' + R.d.jugadores.length + ' jugadores actuales y se cargan ' + n + '.', ok: 'Reemplazar', peligro: true }, ir); else ir();
   }
 
   // ================= pantalla =================
   function val(id) { var e = document.getElementById(id); return e ? e.value : ''; }
-  var TABS = [['ranking', 'Ranking'], ['paradas', 'Paradas'], ['ascensos', 'Ascensos'], ['torneos', 'Torneos'], ['reglas', 'Reglas']];
+  var TABS = [['ranking', 'Ranking'], ['ascensos', 'Ascensos'], ['torneos', 'Torneos'], ['reglas', 'Reglas']];
   function render() {
     if (!host || !api) return;
     var h = '<div class="rk">';
@@ -219,47 +225,34 @@
   function vistaDetalle() {
     var d = R.d, r = d.r, h = '<div class="page-head"><div><button class="rk-back" data-rk="volver">‹ Organizaciones</button><div class="page-title">' + esc(r.nombre) + '</div><div class="page-sub">' + esc([r.organizacion, r.temporada].filter(Boolean).join(' · ')) + '</div></div></div>';
     var nj = d.jugadores.length;
-    h += '<div class="rk-kpis"><div><b>' + nj.toLocaleString('es-CO') + '</b><small>Jugadores</small></div><div><b>' + (r.categorias || []).length + '</b><small>Categorías</small></div><div><b>' + d.paradas.length + '</b><small>Paradas</small></div><div><b>' + d.ascensos.length + '</b><small>Ascensos</small></div></div>';
+    h += '<div class="rk-kpis"><div><b>' + nj.toLocaleString('es-CO') + '</b><small>Jugadores</small></div><div><b>' + (r.categorias || []).length + '</b><small>Categorías</small></div><div><b>' + d.paradas.length + '</b><small>Torneos</small></div><div><b>' + d.ascensos.length + '</b><small>Ascensos</small></div></div>';
     h += '<div class="rk-tabs">' + TABS.map(function (t) { return '<button class="' + (R.tab === t[0] ? 'on' : '') + '" data-rk="tab" data-t="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</div>';
-    return h + (R.tab === 'paradas' ? tabParadas() : R.tab === 'ascensos' ? tabAscensos() : R.tab === 'torneos' ? tabTorneos() : R.tab === 'reglas' ? tabReglas() : tabRanking());
+    return h + (R.tab === 'ascensos' ? tabAscensos() : R.tab === 'torneos' ? tabTorneos() : R.tab === 'reglas' ? tabReglas() : tabRanking());
   }
   function tabRanking() {
     var d = R.d, cats = d.r.categorias || [], rg = Object.assign({}, REGLAS0, d.r.reglas), filas = tabla(d, R.cat), q = norm(R.q);
     var h = '<div class="rk-bar"><div class="rk-chips">' + cats.map(function (c) { var n = d.jugadores.filter(function (j) { return norm(j.categoria) === norm(c); }).length; return '<button class="' + (R.cat === c ? 'on' : '') + '" data-rk="cat" data-c="' + esc(c) + '">' + esc(c) + '<i>' + n + '</i></button>'; }).join('') + '</div><div style="display:flex;gap:8px"><input id="rkQ" class="rk-q" placeholder="Buscar jugador" value="' + esc(R.q) + '"><button class="btn" data-rk="importar">Importar</button></div></div>';
-    if (R.form === 'importar') h += '<div class="card rk-card"><div class="muted" style="margin-bottom:6px">Una línea por jugador: Nombre; Categoría; Puntos</div><textarea id="imTxt" rows="7" placeholder="Wilson Nuñez; Sexta; 1350"></textarea><div class="rk-act"><button class="btn" data-rk="cancelar">Cancelar</button><button class="btn btn-primary" data-rk="importar-ok">Importar</button></div></div>';
+    if (R.form === 'importar') h += '<div class="card rk-card"><div class="muted" style="margin-bottom:6px">Una línea por jugador: Nombre; Categoría; Puntos</div><textarea id="imTxt" rows="7" placeholder="Wilson Nuñez; Sexta; 1350"></textarea><label class="rk-chk"><input type="checkbox" id="imRep"> Reemplazar los jugadores actuales</label><div class="rk-act"><button class="btn" data-rk="cancelar">Cancelar</button><button class="btn btn-primary" data-rk="importar-ok">Importar</button></div></div>';
     if (R.form === 'jug') { var ej = filas.filter(function (f) { return f.j.did === R.ej; })[0] || (function () { var jj = d.jugadores.filter(function (x) { return x.did === R.ej; })[0]; return jj ? { j: jj, total: puntosDe(jj, d.paradas, rg).total } : null; })();
       if (ej) h += '<div class="card rk-card"><div class="rk-g3">' + campo('ejNom', 'Jugador', ej.j.nombre) + '<label class="rk-f">Categoría<select id="ejCat">' + cats.map(function (c) { return '<option' + (norm(c) === norm(ej.j.categoria) ? ' selected' : '') + '>' + esc(c) + '</option>'; }).join('') + '</select></label>' + campo('ejPts', 'Puntos', ej.total, '', 'number') + '</div><div class="rk-act"><button class="btn btn-peligro" data-rk="eliminar-j">Eliminar jugador</button><button class="btn" data-rk="cancelar">Cancelar</button><button class="btn btn-primary" data-rk="guardar-j">Guardar</button></div></div>'; }
-    if (!filas.length) return h + '<div class="card rk-card muted">Sin jugadores en esta categoría. Agrega una parada o importa tu clasificación.</div>';
-    h += '<div class="card rk-tabla"><div class="rk-th"><span>#</span><span>Jugador</span><span>Puntos</span><span>Paradas</span><span>Prom.</span></div>' + filas.filter(function (f) { return !q || norm(f.j.nombre).indexOf(q) >= 0; }).map(function (f) {
+    if (!filas.length) return h + '<div class="card rk-card muted">Sin jugadores en esta categoría. Suma un torneo o importa tu clasificación.</div>';
+    h += '<div class="card rk-tabla"><div class="rk-th"><span>#</span><span>Jugador</span><span>Puntos</span><span>Torneos</span><span>Prom.</span></div>' + filas.filter(function (f) { return !q || norm(f.j.nombre).indexOf(q) >= 0; }).map(function (f) {
       return '<div class="rk-tr clic" data-rk="editj" data-id="' + esc(f.j.did) + '"><span class="n' + (f.pos <= 3 ? ' m' + f.pos : '') + '"><em>' + f.pos + '</em></span><span class="nm">' + esc(f.j.nombre) + '</span><span class="p">' + f.total.toLocaleString('es-CO') + '</span><span class="d">' + (f.paradas ? f.paradas : '—') + '</span><span class="d">' + (f.paradas ? f.prom.toLocaleString('es-CO') : '—') + '</span></div>';
     }).join('') + '</div>';
-    return h;
-  }
-  function tabParadas() {
-    var d = R.d, h = '<div class="rk-bar"><div></div><button class="btn btn-primary" data-rk="nueva-parada">+ Agregar parada</button></div>';
-    if (R.form === 'parada') {
-      if (!R.torneos) { cargarTorneos().then(render); h += '<div class="muted">Cargando torneos…</div>'; }
-      else {
-        var propios = R.torneos.filter(function (t) { return t.organizacionId === R.sel; });
-        if (!propios.length) h += '<div class="card rk-card muted">Primero agrega torneos a la organización en la pestaña Torneos.</div>'; else
-        h += '<div class="card rk-card"><label class="rk-f">Torneo<select id="pdTorneo"><option value="">Elige un torneo</option>' + propios.map(function (t) { return '<option value="' + esc(t.id) + '"' + (R.prev && R.prev.torneoId === t.id ? ' selected' : '') + '>' + esc(t.nombre || 'Torneo') + '</option>'; }).join('') + '</select></label>' +
-          '<div class="rk-g3">' + campo('pdNombre', 'Nombre de la parada', R.prev ? R.prev.nombre : '', 'Parada 1') + campo('pdFecha', 'Fecha', R.prev ? R.prev.fecha : '', '', 'date') + '</div><div class="rk-act"><button class="btn" data-rk="cancelar">Cancelar</button><button class="btn" data-rk="calcular">Calcular puntos</button></div>';
-        if (R.prev) {
-          var por = {}; R.prev.resultados.forEach(function (x) { (por[x.categoria] = por[x.categoria] || []).push(x); });
-          h += R.prev.resultados.length ? Object.keys(por).map(function (c) { return '<div class="rk-prev"><b>' + esc(c) + '</b>' + por[c].sort(function (a, b) { return b.puntos - a.puntos; }).map(function (x) { return '<div><span>' + esc(x.nombre) + '</span><em>' + esc(x.ronda) + '</em><b>' + x.puntos + '</b></div>'; }).join('') + '</div>'; }).join('') + '<div class="rk-act"><button class="btn btn-primary" data-rk="confirmar-parada">Confirmar ' + R.prev.resultados.length + ' resultados</button></div>' : '<div class="muted" style="margin-top:10px">Ese torneo no tiene partidos terminados.</div>';
-        }
-        h += '</div>';
-      }
-    }
-    h += d.paradas.length ? '<div class="card rk-tabla">' + d.paradas.slice().reverse().map(function (p) { return '<div class="rk-tr par"><span class="nm"><b>' + esc(p.nombre) + '</b><small>' + fechaTxt(p.fecha) + '</small></span><span>' + (p.resultados || []).length + ' resultados</span><button class="btn" data-rk="quitar-parada" data-id="' + esc(p.id) + '">Quitar</button></div>'; }).join('') + '</div>' : (R.form === 'parada' ? '' : '<div class="card rk-card muted">Sin paradas todavía.</div>');
     return h;
   }
   function tabTorneos() {
     if (!R.torneos) { cargarTorneos().then(render); return '<div class="muted">Cargando torneos…</div>'; }
     var mios = R.torneos.filter(function (t) { return t.organizacionId === R.sel; }), libres = R.torneos.filter(function (t) { return !t.organizacionId; });
+    var suman = {}; R.d.paradas.forEach(function (p) { suman[p.torneoId] = p; });
     var h = '<div class="rk-bar"><div class="muted">' + mios.length + (mios.length === 1 ? ' torneo' : ' torneos') + ' en la organización</div>' + (libres.length ? '<div style="display:flex;gap:8px"><select id="vcTorneo" class="rk-q" style="width:240px">' + libres.map(function (t) { return '<option value="' + esc(t.id) + '">' + esc(t.nombre || 'Torneo') + '</option>'; }).join('') + '</select><button class="btn btn-primary" data-rk="vincular">Agregar torneo</button></div>' : '') + '</div>';
-    h += mios.length ? '<div class="card rk-tabla">' + mios.map(function (t) { return '<div class="rk-tr par"><span class="nm"><b>' + esc(t.nombre || 'Torneo') + '</b><small>' + fechaTxt(t.fechaInicio) + (t.ciudad ? ' · ' + esc(t.ciudad) : '') + '</small></span><span></span><span style="display:flex;gap:6px;justify-content:flex-end"><button class="btn" data-rk="editt" data-id="' + esc(t.id) + '">Editar</button><button class="btn" data-rk="desvincular" data-id="' + esc(t.id) + '">Quitar</button></span></div>'; }).join('') + '</div>' : '<div class="card rk-card muted">Esta organización todavía no tiene torneos.</div>';
-    return h + '<div class="muted" style="font-size:13px">Los torneos sin organización son independientes y no tienen ranking.</div>';
+    h += mios.length ? '<div class="card rk-tabla"><div class="rk-th rk-tt"><span>Torneo</span><span>Suma al ranking</span><span></span></div>' + mios.map(function (t) {
+      var p = suman[t.id];
+      return '<div class="rk-tr rk-tt"><span class="nm"><b>' + esc(t.nombre || 'Torneo') + '</b><small>' + fechaTxt(t.fechaInicio) + (t.ciudad ? ' · ' + esc(t.ciudad) : '') + '</small></span>' +
+        '<span class="rk-sw-w"><button class="rk-sw' + (p ? ' on' : '') + '" data-rk="' + (p ? 'restar' : 'sumar') + '" data-id="' + esc(t.id) + '" title="' + (p ? 'Dejar de sumar' : 'Sumar al ranking') + '"><i></i></button><small>' + (p ? (p.resultados || []).length + ' resultados' : 'No') + '</small>' + (p ? '<button class="rk-lk" data-rk="sumar" data-id="' + esc(t.id) + '">Actualizar</button>' : '') + '</span>' +
+        '<span style="display:flex;gap:6px;justify-content:flex-end"><button class="btn" data-rk="editt" data-id="' + esc(t.id) + '">Editar</button><button class="btn" data-rk="desvincular" data-id="' + esc(t.id) + '">Quitar</button></span></div>';
+    }).join('') + '</div>' : '<div class="card rk-card muted">Esta organización todavía no tiene torneos.</div>';
+    return h + '<div class="muted" style="font-size:13px">Activa un torneo para que sus resultados sumen puntos. Los torneos sin organización son independientes y no tienen ranking.</div>';
   }
   function tabAscensos() {
     var d = R.d, cats = d.r.categorias || [], rg = Object.assign({}, REGLAS0, d.r.reglas);
@@ -269,29 +262,41 @@
     h += d.ascensos.length ? '<div class="card rk-tabla">' + d.ascensos.map(function (a) { return '<div class="rk-tr asc"><span class="nm"><b>' + esc(a.nombre) + '</b><small>' + esc(a.de) + ' → ' + esc(a.a) + ' · ' + fechaTxt(a.fecha) + '</small></span><span class="p">' + a.antes.toLocaleString('es-CO') + ' → ' + a.despues.toLocaleString('es-CO') + '</span><span>' + a.pct + '%</span></div>'; }).join('') + '</div>' : (R.form === 'ascenso' ? '' : '<div class="card rk-card muted">Sin ascensos todavía.</div>');
     return h;
   }
+  function guardaCampos() {
+    R.rgv = R.rgv || {}; [].forEach.call(host.querySelectorAll('[id^=rg]'), function (e) { if (e.id !== 'rgCatNew') R.rgv[e.id] = e.value; });
+  }
   function tabReglas() {
-    var r = R.d.r, rg = Object.assign({}, REGLAS0, r.reglas);
+    var r = R.d.r, rg = Object.assign({}, REGLAS0, r.reglas); if (!R.ce) R.ce = (r.categorias || []).slice(); var V = function (id, d) { return R.rgv && R.rgv[id] != null ? R.rgv[id] : d; };
     var et = [['campeon', 'Campeón'], ['finalista', 'Finalista'], ['semifinal', 'Semifinal'], ['cuartos', 'Cuartos de final'], ['octavos', 'Octavos de final'], ['rrGana', 'Round robin · ganó un partido'], ['rrNo', 'Round robin · sin ganar']];
-    return '<div class="card rk-card"><div class="rk-g3">' + campo('rgNombre', 'Nombre', r.nombre) + campo('rgTemp', 'Temporada', r.temporada || '') + '</div>' +
-      '<div class="rk-sec">Puntos por posición</div><div class="rk-g4">' + et.map(function (e) { return campo('rg_' + e[0], e[1], rg[e[0]], '', 'number'); }).join('') + '</div>' +
-      '<div class="rk-sec">Ascensos</div><div class="rk-g4">' + campo('rg_ascensoPct', '% que conserva al ascender', rg.ascensoPct, '', 'number') + campo('rg_descarte', 'Mejores resultados que cuentan (0 = todos)', rg.descarte, '', 'number') + '</div>' +
-      '<div class="rk-sec">Categorías</div><textarea id="rgCats" rows="6">' + esc((r.categorias || []).join('\n')) + '</textarea>' +
+    return '<div class="card rk-card"><div class="rk-g3">' + campo('rgNombre', 'Nombre', V('rgNombre', r.nombre)) + campo('rgTemp', 'Temporada', V('rgTemp', r.temporada || '')) + '</div>' +
+      '<div class="rk-sec">Puntos por posición</div><div class="rk-g4">' + et.map(function (e) { return campo('rg_' + e[0], e[1], V('rg_' + e[0], rg[e[0]]), '', 'number'); }).join('') + '</div>' +
+      '<div class="rk-sec">Ascensos</div><div class="rk-g4">' + campo('rg_ascensoPct', '% que conserva al ascender', V('rg_ascensoPct', rg.ascensoPct), '', 'number') + campo('rg_descarte', 'Mejores resultados que cuentan', V('rg_descarte', rg.descarte), '0 = todos', 'number') + '</div>' +
+      '<div class="rk-sec">Categorías</div><div class="rk-cc">' + R.ce.map(function (c, i) { return '<span class="rk-cc-i"><button data-rk="cat-izq" data-i="' + i + '" title="Mover">‹</button>' + esc(c) + '<button data-rk="cat-der" data-i="' + i + '" title="Mover">›</button><button data-rk="cat-del" data-i="' + i + '" title="Quitar">✕</button></span>'; }).join('') +
+      '<span class="rk-cc-n"><input id="rgCatNew" placeholder="Nueva categoría" maxlength="30"><button class="btn" data-rk="cat-add">Agregar</button></span></div>' +
       '<div class="rk-act"><button class="btn btn-peligro" data-rk="eliminar">Eliminar organización</button><button class="btn btn-primary" data-rk="guardar-reglas">Guardar reglas</button></div></div>';
+  }
+  function catAccion(a, b) {
+    guardaCampos(); var l = R.ce, i = +b.dataset.i;
+    if (a === 'cat-add') { var inp = document.getElementById('rgCatNew'), v = (inp && inp.value || '').trim(); if (v && l.map(norm).indexOf(norm(v)) < 0) l.push(v); }
+    else if (a === 'cat-del') l.splice(i, 1);
+    else if (a === 'cat-izq' && i > 0) { var x = l[i]; l[i] = l[i - 1]; l[i - 1] = x; }
+    else if (a === 'cat-der' && i < l.length - 1) { var y = l[i]; l[i] = l[i + 1]; l[i + 1] = y; }
+    render(); var n = document.getElementById('rgCatNew'); if (n && a === 'cat-add') n.focus();
   }
 
   function click(e) {
     var b = e.target.closest('[data-rk]'); if (!b) return; var a = b.dataset.rk; R.msg = '';
-    if (a === 'nuevo') R.form = 'nuevo'; else if (a === 'cancelar') { R.form = null; R.prev = null; }
+    if (a === 'nuevo') R.form = 'nuevo'; else if (a === 'cancelar') { R.form = null; }
     else if (a === 'crear') { crear(); return; } else if (a === 'abrir') { cargarRanking(b.dataset.id); return; }
     else if (a === 'volver') { R.sel = null; R.d = null; R.form = null; cargarLista(); return; }
-    else if (a === 'tab') { R.tab = b.dataset.t; R.form = null; R.prev = null; } else if (a === 'cat') R.cat = b.dataset.c;
+    else if (a === 'tab') { R.tab = b.dataset.t; R.form = null; R.ce = null; R.rgv = null; } else if (a === 'cat') R.cat = b.dataset.c;
     else if (a === 'importar') R.form = R.form === 'importar' ? null : 'importar'; else if (a === 'importar-ok') { importar(); return; }
     else if (a === 'vincular') { vincular(val('vcTorneo'), true); return; } else if (a === 'desvincular') { vincular(b.dataset.id, false); return; }
-    else if (a === 'nueva-parada') { R.form = 'parada'; R.prev = null; } else if (a === 'calcular') { previsualizar(); return; } else if (a === 'confirmar-parada') { confirmarParada(); return; }
+    else if (a === 'sumar') { sumar(b.dataset.id); return; } else if (a === 'restar') { restar(b.dataset.id); return; }
     else if (a === 'editj') { R.form = 'jug'; R.ej = b.dataset.id; } else if (a === 'guardar-j') { guardarJugador(); return; } else if (a === 'eliminar-j') { eliminarJugador(); return; }
     else if (a === 'editt') { editarTorneo(b.dataset.id); return; }
-    else if (a === 'quitar-parada') { quitarParada(b.dataset.id); return; }
     else if (a === 'nuevo-asc') R.form = 'ascenso'; else if (a === 'ascender') { ascender(); return; }
+    else if (/^cat-(add|del|izq|der)$/.test(a)) { catAccion(a, b); return; }
     else if (a === 'guardar-reglas') { guardarReglas(); return; } else if (a === 'eliminar') { eliminarRanking(); return; }
     render();
   }
@@ -301,7 +306,7 @@
   }
 
   window.CourtRanking = {
-    conectar: function (a) { api = a; db = a.db; host = document.getElementById('rkHost'); if (host && !host._rk) { host._rk = true; host.addEventListener('click', click); host.addEventListener('input', entrada); } },
+    conectar: function (a) { api = a; db = a.db; host = document.getElementById('rkHost'); if (host && !host._rk) { host._rk = true; host.addEventListener('click', click); host.addEventListener('input', entrada); host.addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target.id === 'rgCatNew') { e.preventDefault(); catAccion('cat-add', e.target); } }); } },
     abrir: function (u) { uid = u; R.sel = null; R.d = null; R.form = null; R.msg = ''; R.torneos = null; R.lista = null; render(); cargarLista().catch(fallo); },
     cerrar: function () { R.lista = null; R.sel = null; R.d = null; if (host) host.innerHTML = ''; },
     _motor: { resultadosTorneo: resultadosTorneo, puntosDe: puntosDe, tabla: tabla, REGLAS0: REGLAS0, clave: clave }

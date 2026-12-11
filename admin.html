@@ -865,6 +865,14 @@
   .rk-back { background: none; border: none; color: var(--gray-500); font: inherit; font-size: 13px; font-weight: 600; padding: 0 0 6px; cursor: pointer; }
   .rk-card { padding: 18px 20px !important; gap: 12px; } .rk-act { display: flex; gap: 8px; justify-content: flex-end; margin-top: 4px; } .rk-act .btn-peligro { margin-right: auto; }
   .rk-f { display: block; font-size: 12px; font-weight: 600; color: var(--gray-500); } .rk-f input, .rk-f select, .rk .rk-card textarea, .rk-q { display: block; width: 100%; box-sizing: border-box; margin-top: 4px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; font: inherit; font-size: 14px; color: var(--ink); background: #fff; }
+  .rk-f { display: flex; flex-direction: column; justify-content: flex-end; } .rk-g3, .rk-g4 { align-items: end; }
+  .rk-th.rk-tt, .rk-tr.rk-tt { grid-template-columns: 1fr 230px auto; } .rk-tr.rk-tt span:nth-child(n+2) { text-align: left; } .rk-tr.rk-tt span:nth-child(3) { text-align: right; }
+  .rk-sw-w { display: flex; align-items: center; gap: 10px; } .rk-sw-w small { display: inline; min-width: 70px; }
+  .rk-sw { width: 40px; height: 22px; border-radius: 99px; border: 0; background: #D4D0C8; position: relative; cursor: pointer; padding: 0; flex-shrink: 0; transition: background .15s; } .rk-sw i { position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.25); transition: transform .15s; } .rk-sw.on { background: #2F7C31; } .rk-sw.on i { transform: translateX(18px); }
+  .rk-lk { border: 0; background: none; color: var(--accent); font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; padding: 0; }
+  .rk-cc { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 6px; } .rk-cc-i { display: inline-flex; align-items: center; gap: 2px; background: var(--gray-200); border-radius: 99px; padding: 4px 6px 4px 12px; font-size: 13.5px; font-weight: 600; } .rk-cc-i button { border: 0; background: none; color: var(--gray-500); cursor: pointer; font-size: 14px; padding: 0 5px; line-height: 1; } .rk-cc-i button:hover { color: var(--ink); }
+  .rk-cc-n { display: inline-flex; gap: 6px; } .rk-cc-n input { border: 1px solid var(--border); border-radius: 99px; padding: 7px 14px; font: inherit; font-size: 13.5px; width: 170px; }
+  .rk-chk { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 13px; color: var(--gray-700); cursor: pointer; }
   .rk .rk-card textarea { margin-top: 6px; resize: vertical; } .rk-q { margin: 0; width: 200px; }
   .rk-g3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; } .rk-g4 { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; }
   .rk-sec { font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--gray-500); margin-top: 8px; }
@@ -2638,7 +2646,7 @@
 <script src="ranking.js"></script>
 <script>
   // VERSIÓN DE LA APP — súbela cada vez que cambie el código (se muestra abajo en el menú lateral).
-  var APP_VERSION = '1.19.0';
+  var APP_VERSION = '1.20.0';
   (function(){ var v = document.getElementById('appVersion'); if (v) v.textContent = 'CourtOS · v' + APP_VERSION; var tv = document.getElementById('tpVersion'); if (tv) tv.textContent = 'CourtOS · v' + APP_VERSION; var c = document.getElementById('cfgVersion'); if (c) c.textContent = 'CourtOS v' + APP_VERSION; })();
 (function(){
   'use strict';
