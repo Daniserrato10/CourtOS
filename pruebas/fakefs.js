@@ -13,7 +13,7 @@ function crear() {
   const docsnap = (p, id) => ({ id, exists: !!(DB[p] && DB[p][id]), data: () => clon((DB[p] || {})[id]), ref: docref(p, id) });
   function aplicar(p, id, d, merge) {
     const o = (DB[p] = DB[p] || {});
-    if (merge) { o[id] = o[id] || {}; Object.keys(d).forEach(k => { if (d[k] && d[k].__borrar) delete o[id][k]; else o[id][k] = clon(d[k]); }); } else o[id] = clon(d);
+    if (merge) { o[id] = o[id] || {}; Object.keys(d).forEach(k => { const ps = k.split('.'); let c = o[id]; for (let i = 0; i < ps.length - 1; i++) c = (c[ps[i]] = c[ps[i]] || {}); const u = ps[ps.length - 1]; if (d[k] && d[k].__borrar) delete c[u]; else c[u] = clon(d[k]); }); } else o[id] = clon(d);
   }
   function docref(p, id, ya) {
     const r = { id, _p: p, path: p + '/' + id,

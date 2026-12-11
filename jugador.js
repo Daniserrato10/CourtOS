@@ -7,9 +7,9 @@
     storageBucket: "courtos-e6762.firebasestorage.app", messagingSenderId: "31452491361", appId: "1:31452491361:web:8196fcf96b1caed8cbc420"
   };
   var TONOS = ['#2A5D95', '#191919', '#C4554D', '#2F7C31', '#9F6702', '#43413C', '#4F86C6', '#787569'];
-  var db = null, app = null;
+  var db = null, app = null, auth = null;
   var S = { codigo: '', torneo: null, estado: 'inicio', lista: null, q: '', f: '*', modal: false, perfil: ls('cj_perfil'), cats: [], parejas: {}, cuadros: {}, partidos: [], prog: null, web: null,
-    nav: 'info', seg: 'vivo', sub: 'pos', catR: '', catP: '*', catI: '', dia: '', solo: false, yo: null, unsubs: [], cargo: {}, error: '' };
+    nav: 'info', seg: 'vivo', sub: 'pos', catR: '', catP: '*', catI: '', dia: '', solo: false, yo: null, unsubs: [], cargo: {}, error: '', user: null, cuenta: null, vinc: null, am: null };
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function norm(x) { return String(x || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim(); }
@@ -70,7 +70,7 @@
       if (!d.exists || d.data().activo === false) { S.estado = 'inicio'; S.error = 'No encontramos ese torneo. Revisa el código con el organizador.'; return render(); }
       S.torneo = d.data(); S.estado = 'torneo';
       var g = ls('cj_torneos') || []; g = g.filter(function (x) { return x.codigo !== codigo; }); g.unshift({ codigo: codigo, nombre: S.torneo.nombre, fechaInicio: S.torneo.fechaInicio || null, fechaFin: S.torneo.fechaFin || null }); ls('cj_torneos', g.slice(0, 12));
-      S.yo = ls('cj_yo_' + codigo); S.nav = 'info'; S.seg = 'vivo'; S.sub = 'pos'; S.catR = ''; S.catP = '*'; S.dia = ''; S.solo = false;
+      S.yo = S.user ? (S.vinc || {})[codigo] || null : ls('cj_yo_' + codigo); S.vincPend = false; S.nav = 'info'; S.seg = 'vivo'; S.sub = 'pos'; S.catR = ''; S.catP = '*'; S.dia = ''; S.solo = false;
       try { history.replaceState(null, '', '?t=' + codigo); } catch (e) {}
       S.unsubs.push(r.onSnapshot(function (x) { if (x.exists) { S.torneo = x.data(); } else { S.estado = 'inicio'; S.error = 'El organizador dejó de publicar este torneo.'; cerrar(); } render(); }));
       var sub = function (nom, fn) { S.unsubs.push(r.collection(nom).onSnapshot(function (s) { fn(s); S.cargo[nom] = true; render(); }, function (e) { console.error(nom, e); })); };
@@ -219,11 +219,13 @@
   function guardarStats() {
     var r = statsTorneo(), j = JSON.stringify(r);
     if (sigStats[S.codigo] === j) return; sigStats[S.codigo] = j; ls('cj_stats_' + S.codigo, r);
+    if (S.user && S.cuenta) { var u = {}; u['stats.' + S.codigo] = r; ref().update(u).catch(function () { var v = {}; v[S.codigo] = r; ref().set({ stats: v }, { merge: true }).catch(function () {}); }); }
   }
   function statsGlobal() {
     var g = { torneos: [], jugados: 0, ganados: 0, setsG: 0, setsP: 0, res: [], racha: 0 };
-    (ls('cj_torneos') || []).forEach(function (t) {
-      var x = ls('cj_stats_' + t.codigo); if (!x || !x.jugados) return;
+    var lista = S.user && S.cuenta ? Object.keys(S.cuenta.stats || {}).map(function (c) { return { codigo: c, nube: S.cuenta.stats[c] }; }) : (ls('cj_torneos') || []);
+    lista.forEach(function (t) {
+      var x = t.nube || ls('cj_stats_' + t.codigo); if (!x || !x.jugados) return;
       g.torneos.push(x); g.jugados += x.jugados; g.ganados += x.ganados; g.setsG += x.setsG; g.setsP += x.setsP;
       x.res.forEach(function (m) { g.res.push({ k: m.k, rival: m.rival, gano: m.gano, sets: m.sets, torneo: x.nombre, codigo: x.codigo, cat: m.cat, gG: m.gG, gP: m.gP }); });
     });
@@ -257,12 +259,72 @@
   }
   function piePag() { return '<footer class="foot"><div class="wrap"><span class="marca"><span class="wm">Court<span class="os">OS</span></span></span><span>Resultados de torneos de pádel · <a href="/admin">Administrar torneos</a></span></div></footer>'; }
   function botonPerfil() {
-    return S.perfil ? '<button class="yo-b" data-j="perfil-abrir"><span>' + esc(S.perfil.nombre.charAt(0).toUpperCase()) + '</span>' + esc(S.perfil.nombre.split(' ')[0]) + '</button>' : '<button class="yo-b crear" data-j="perfil-abrir">Crear perfil</button>';
+    return S.perfil ? '<button class="yo-b" data-j="perfil-abrir"><span>' + esc(S.perfil.nombre.charAt(0).toUpperCase()) + '</span>' + esc(S.perfil.nombre.split(' ')[0]) + '</button>' : '<button class="yo-b crear" data-j="perfil-abrir">' + (conCuenta() ? 'Entrar' : 'Crear perfil') + '</button>';
+  }
+  // ---------- cuenta del jugador (correo y clave) ----------
+  var unCuenta = null;
+  function conCuenta() { return !!auth; }
+  function ref() { return db.collection('jugadores').doc(S.user.uid); }
+  function errAuth(e) {
+    var c = e && e.code || '';
+    return /email-already-in-use/.test(c) ? 'Ese correo ya tiene cuenta. Entra con tu clave.' : /weak-password/.test(c) ? 'La clave debe tener mínimo 6 caracteres.' : /invalid-email/.test(c) ? 'Escribe un correo válido.' :
+      /invalid-credential|wrong-password|user-not-found|invalid-login/.test(c) ? 'Correo o clave incorrectos.' : /too-many/.test(c) ? 'Demasiados intentos. Espera unos minutos.' : /operation-not-allowed|configuration-not-found/.test(c) ? 'El registro con correo todavía no está activado.' : /network/.test(c) ? 'Sin conexión. Inténtalo de nuevo.' : 'No se pudo completar. Inténtalo de nuevo.';
+  }
+  function enCuenta(u) {
+    if (unCuenta) { unCuenta(); unCuenta = null; }
+    S.user = u; S.cuenta = null; S.vinc = null;
+    if (!u) { S.perfil = ls('cj_perfil'); S.yo = S.codigo ? ls('cj_yo_' + S.codigo) : null; return render(); }
+    unCuenta = db.collection('jugadores').doc(u.uid).onSnapshot(function (d) {
+      S.cuenta = d.exists ? d.data() : {}; S.vinc = S.cuenta.vinculos || {};
+      S.perfil = S.cuenta.perfil ? Object.assign({ nombre: S.cuenta.nombre }, S.cuenta.perfil) : null;
+      if (S.codigo) S.yo = S.vinc[S.codigo] || null;
+      render();
+    }, function (e) { console.error('jugadores', e); });
+  }
+  function guardarPerfilNube(d) {
+    var o = { nombre: d.nombre, perfil: d, email: S.user.email || null, actualizado: Date.now() };
+    return ref().set(o, { merge: true });
+  }
+  function fijarYo(j) {
+    S.yo = { key: j.key, nombre: j.nombre };
+    if (S.user) { var u = {}; u['vinculos.' + S.codigo] = S.yo; ref().update(u).catch(function () { var v = {}; v[S.codigo] = S.yo; ref().set({ vinculos: v }, { merge: true }); }); }
+    else ls('cj_yo_' + S.codigo, S.yo);
+  }
+  function soltarYo() {
+    S.yo = null;
+    if (S.user) { var u = {}; u['vinculos.' + S.codigo] = firebase.firestore.FieldValue.delete(); ref().update(u).catch(function () {}); } else ls('cj_yo_' + S.codigo, null);
+  }
+  function abrirAuth(modo) { S.am = { modo: modo || 'crear', nombre: '', correo: '', clave: '', err: '', ok: '', ocupado: false }; render(); var f = $(modo === 'entrar' ? '#au_mail' : '#au_nom'); if (f) f.focus(); }
+  function enviarAuth() {
+    var a = S.am; if (!a || a.ocupado) return;
+    var nom = (a.nombre || '').trim().replace(/\s+/g, ' '), mail = (a.correo || '').trim(), clave = a.clave || '';
+    if (a.modo === 'crear' && !nom) { a.err = 'Escribe tu nombre y apellido.'; return render(); }
+    if (!mail || !clave) { a.err = 'Escribe tu correo y tu clave.'; return render(); }
+    a.ocupado = true; a.err = ''; render();
+    var p = a.modo === 'crear' ? auth.createUserWithEmailAndPassword(mail, clave).then(function (c) { S.user = c.user; return db.collection('jugadores').doc(c.user.uid).set({ nombre: nom, email: mail, creado: Date.now() }, { merge: true }).then(function () { S.am = null; S.wz = null; abrirWz(nom); }); })
+      : auth.signInWithEmailAndPassword(mail, clave).then(function () { S.am = null; render(); });
+    p.catch(function (e) { a.ocupado = false; a.err = errAuth(e); render(); });
+  }
+  function olvidoClave() {
+    var a = S.am; if (!a || !(a.correo || '').trim()) { a.err = 'Escribe tu correo para enviarte el enlace.'; return render(); }
+    auth.sendPasswordResetEmail(a.correo.trim()).then(function () { a.err = ''; a.ok = 'Te enviamos un correo para crear una clave nueva.'; render(); }, function (e) { a.err = errAuth(e); render(); });
+  }
+  function modalCuenta() {
+    var a = S.am, cr = a.modo === 'crear';
+    return '<div class="modal wzm"><div class="wz"><div class="wz-top"><span></span><button class="wz-x" data-j="au-x" aria-label="Cerrar">×</button></div><div class="wz-c">' +
+      '<div class="fch">' + (cr ? 'Crea tu cuenta' : 'Bienvenido de nuevo') + '</div><h2>' + (cr ? 'Tu perfil de jugador' : 'Entra a tu perfil') + '</h2>' +
+      (cr ? '<label class="mf1">Nombre y apellido<input id="au_nom" class="inp" autocomplete="name" placeholder="Como apareces inscrito" value="' + esc(a.nombre) + '"></label>' : '') +
+      '<label class="mf1">Correo<input id="au_mail" class="inp" type="email" autocomplete="email" value="' + esc(a.correo) + '"></label>' +
+      '<label class="mf1">Clave<input id="au_pass" class="inp" type="password" autocomplete="' + (cr ? 'new-password' : 'current-password') + '" placeholder="' + (cr ? 'Mínimo 6 caracteres' : '') + '" value="' + esc(a.clave) + '"></label>' +
+      (a.err ? '<div class="au-e">' + esc(a.err) + '</div>' : '') + (a.ok ? '<div class="au-o">' + esc(a.ok) + '</div>' : '') +
+      '</div><div class="wz-pie"><button class="btn" data-j="' + (cr ? 'au-entrar' : 'au-crear') + '">' + (cr ? 'Ya tengo cuenta' : 'Crear cuenta') + '</button><button class="btn pri" data-j="au-ok"' + (a.ocupado ? ' disabled' : '') + '>' + (a.ocupado ? 'Un momento…' : cr ? 'Crear cuenta' : 'Entrar') + '</button></div>' +
+      (cr ? '' : '<button class="wz-q" data-j="au-olvido">Olvidé mi clave</button>') + '</div></div>';
   }
   function vincular() {
-    var t = norm(S.perfil.nombre).split(' ').filter(Boolean); if (!t.length) return;
-    var c = jugadoresLista().filter(function (j) { return t.every(function (x) { return j.key.indexOf(x) >= 0; }); });
-    if (c.length === 1) { S.yo = { key: c[0].key, nombre: c[0].nombre }; ls('cj_yo_' + S.codigo, S.yo); }
+    var nm = norm(S.perfil.nombre), t = nm.split(' ').filter(Boolean); if (!t.length) return;
+    var todos = jugadoresLista(), ex = todos.filter(function (j) { return j.key === nm; });
+    var c = ex.length ? ex : todos.filter(function (j) { return t.every(function (x) { return j.key.split(' ').indexOf(x) >= 0; }); });
+    if (c.length === 1 && !S.vincPend) { S.vincPend = true; fijarYo(c[0]); }
   }
   // ---------- nivel estadístico personal ----------
   var CATS6 = ['Sexta', 'Quinta', 'Cuarta', 'Tercera', 'Segunda', 'Primera'];
@@ -322,7 +384,7 @@
         '<div class="nv0"><span>Tu nivel inicial</span><b>' + (cat || 'Sin definir') + '</b><small>Sube o baja según tus resultados en torneos.</small></div>';
     }
     var ult = w.paso === 3, ok = w.paso === 0 ? !!(d.nombre || '').trim() : w.paso === 2 ? d.nivel != null : true;
-    h += '</div><div class="wz-pie">' + (w.paso > 0 ? '<button class="btn" data-j="wz-atras">Atrás</button>' : '<span></span>') + '<button class="btn pri" data-j="' + (ult ? 'wz-fin' : 'wz-sig') + '"' + (ok ? '' : ' disabled') + '>' + (ult ? (S.perfil ? 'Guardar cambios' : 'Crear mi perfil') : 'Continuar') + '</button></div>' + (ult && S.perfil ? '<button class="wz-q" data-j="perfil-quitar">Eliminar mi perfil</button>' : '') + '</div></div>';
+    h += '</div><div class="wz-pie">' + (w.paso > 0 ? '<button class="btn" data-j="wz-atras">Atrás</button>' : '<span></span>') + '<button class="btn pri" data-j="' + (ult ? 'wz-fin' : 'wz-sig') + '"' + (ok ? '' : ' disabled') + '>' + (ult ? (S.perfil ? 'Guardar cambios' : 'Crear mi perfil') : 'Continuar') + '</button></div>' + (ult && S.perfil ? '<button class="wz-q" data-j="perfil-quitar">' + (S.user ? 'Cerrar sesión' : 'Eliminar mi perfil') + '</button>' : '') + '</div></div>';
     return h;
   }
   function jugadoresLista() {
@@ -463,7 +525,7 @@
   function vistaPerfil() {
     var h = cabecera(S.yo ? esc(S.yo.nombre) : 'Mi perfil');
     if (!S.yo) {
-      if (!S.perfil) return h + '<div class="caja"><h2>Crea tu perfil</h2><p class="mut">Guárdalo una vez y verás tus partidos en cada torneo.</p><button class="btn pri" data-j="perfil-abrir">Crear perfil</button></div>';
+      if (!S.perfil) return h + '<div class="caja"><h2>Crea tu perfil</h2><p class="mut">Crea tu cuenta una vez y verás tus partidos en cada torneo, en cualquier celular.</p><button class="btn pri" data-j="perfil-abrir">' + (conCuenta() ? 'Crear cuenta o entrar' : 'Crear perfil') + '</button></div>';
       var sg = sugerencias(S.perfil.nombre.split(' ')[0]);
       return h + '<div class="caja"><h2>' + esc(S.perfil.nombre) + '</h2><p class="mut">Elige tu pareja en este torneo.</p><div class="sug">' + (sg || '') + '</div></div>';
     }
@@ -484,6 +546,7 @@
     el.innerHTML = S.estado === 'cargando' ? '<div class="vacio" style="margin-top:30vh">Cargando torneo…</div>' : S.estado === 'torneo' ? vistaTorneo() : S.estado === 'perfil' ? vistaPerfilG() : vistaEntrada();
     document.title = S.estado === 'torneo' && S.torneo ? tituloT(S.torneo) + ' · Court OS' : S.estado === 'perfil' ? 'Mi perfil · Court OS' : 'Court OS · Torneos';
     if (S.modal) el.insertAdjacentHTML('beforeend', modalPerfil());
+    if (S.am) el.insertAdjacentHTML('beforeend', modalCuenta());
     if (foco && $('#' + foco)) { var n = $('#' + foco); if (val != null) n.value = val; n.focus(); try { n.setSelectionRange(pos, pos); } catch (e) {} }
     if (y) window.scrollTo(0, y);
   }
@@ -506,30 +569,34 @@
     else if (a === 'ir-cat') { S.catR = b.dataset.c; S.nav = 'cuadros'; window.scrollTo(0, 0); render(); }
     else if (a === 'dia') { S.dia = b.dataset.c; render(); }
     else if (a === 'solo') { S.solo = !S.solo; render(); }
-    else if (a === 'yo') { var j = jugadoresLista().filter(function (x) { return x.key === b.dataset.k; })[0]; if (j) { S.yo = { key: j.key, nombre: j.nombre }; ls('cj_yo_' + S.codigo, S.yo); render(); } }
-    else if (a === 'perfil-abrir') { if (S.perfil) { if (S.estado !== 'perfil') S.antes = S.estado; S.estado = 'perfil'; window.scrollTo(0, 0); render(); } else abrirWz(); }
+    else if (a === 'yo') { var j = jugadoresLista().filter(function (x) { return x.key === b.dataset.k; })[0]; if (j) { fijarYo(j); render(); } }
+    else if (a === 'perfil-abrir') { if (S.perfil) { if (S.estado !== 'perfil') S.antes = S.estado; S.estado = 'perfil'; window.scrollTo(0, 0); render(); } else if (conCuenta() && !S.user) abrirAuth('crear'); else abrirWz(); }
     else if (a === 'perfil-editar') abrirWz();
+    else if (a === 'au-x') { S.am = null; render(); } else if (a === 'au-ok') enviarAuth(); else if (a === 'au-entrar') { S.am.modo = 'entrar'; S.am.err = ''; render(); } else if (a === 'au-crear') { S.am.modo = 'crear'; S.am.err = ''; render(); } else if (a === 'au-olvido') olvidoClave();
+    else if (a === 'salir') { auth.signOut().then(function () { if (S.estado === 'perfil') S.estado = S.antes || 'inicio'; S.vincPend = false; render(); }); }
     else if (a === 'wz-x') { S.modal = false; S.wz = null; render(); }
     else if (a === 'wz-set') { var wk = b.dataset.k, wv = b.dataset.v; S.wz.d[wk] = wk === 'nivel' ? +wv : (S.wz.d[wk] === wv ? '' : wv); render(); }
     else if (a === 'wz-sig') { S.wz.paso++; render(); }
     else if (a === 'wz-atras') { S.wz.paso--; render(); }
-    else if (a === 'wz-fin') { var d = S.wz.d; d.nombre = (d.nombre || '').trim().replace(/\s+/g, ' '); if (d.nombre) { S.perfil = d; ls('cj_perfil', d); S.yo = null; if (S.codigo) ls('cj_yo_' + S.codigo, null); } S.modal = false; S.wz = null; render(); }
+    else if (a === 'wz-fin') { var d = S.wz.d; d.nombre = (d.nombre || '').trim().replace(/\s+/g, ' '); if (d.nombre) { S.perfil = d; if (S.user) { S.vincPend = false; guardarPerfilNube(d).catch(function (e) { console.error(e); alert('No se pudo guardar tu perfil. Inténtalo de nuevo.'); }); } else { ls('cj_perfil', d); S.yo = null; if (S.codigo) ls('cj_yo_' + S.codigo, null); } } S.modal = false; S.wz = null; render(); }
     else if (a === 'volver-torneo') { S.estado = 'torneo'; window.scrollTo(0, 0); render(); }
     else if (a === 'seguir') { var sg = ls('cj_sigo') || []; var ix = sg.indexOf(S.codigo); if (ix >= 0) sg.splice(ix, 1); else sg.unshift(S.codigo); ls('cj_sigo', sg); render(); }
     else if (a === 'compartir') { var url = location.origin + '/?t=' + S.codigo; var listo = function () { S.copiado = true; render(); setTimeout(function () { S.copiado = false; render(); }, 2200); }; if (navigator.share) navigator.share({ title: tituloT(S.torneo), url: url }).catch(function () {}); else if (navigator.clipboard) navigator.clipboard.writeText(url).then(listo, function () {}); }
     else if (a === 'modal-x') { if (e.target === b) { S.modal = false; render(); } }
     else if (a === 'modal-cerrar') { S.modal = false; render(); }
+    else if (a === 'perfil-quitar' && S.user) { S.modal = false; S.wz = null; auth.signOut().then(function () { if (S.estado === 'perfil') S.estado = S.antes || 'inicio'; S.vincPend = false; render(); }); }
     else if (a === 'perfil-quitar') { if (S.estado === 'perfil') S.estado = S.antes || 'inicio'; S.perfil = null; ls('cj_perfil', null); S.yo = null; if (S.codigo) ls('cj_yo_' + S.codigo, null); S.modal = false; render(); }
     else if (a === 'ftor') { S.f = b.dataset.c; render(); }
-    else if (a === 'yo-cambiar') { S.yo = null; ls('cj_yo_' + S.codigo, null); render(); }
+    else if (a === 'yo-cambiar') { S.vincPend = true; soltarYo(); render(); }
   }
-  function entrada(e) { var wm = { wn: 'nombre', wc: 'ciudad', wa: 'anio' }; if (wm[e.target.id] && S.wz) { S.wz.d[wm[e.target.id]] = e.target.value; var sg = $('[data-j=wz-sig]'); if (sg && e.target.id === 'wn') sg.disabled = !e.target.value.trim(); } if (e.target.id === 'tq') { S.q = e.target.value; var tl = $('#tl'); if (tl) tl.innerHTML = listaT(); } if (e.target.id === 'jq') { S.jq = e.target.value; var l = $('#jl'); if (l) l.innerHTML = listaJ(); } if (e.target.id === 'yoq') { var s = $('#sug'); if (s) s.innerHTML = sugerencias(e.target.value); } }
-  function teclas(e) { if (e.key === 'Enter' && /^w[nca]$/.test(e.target.id)) { var g = $('[data-j=wz-sig]'); if (g && !g.disabled) g.click(); } }
-  function abrirWz() { var p = S.perfil || {}; S.wz = { paso: 0, d: { nombre: p.nombre || '', ciudad: p.ciudad || '', anio: p.anio || '', deporte: p.deporte || 'padel', mano: p.mano || '', pos: p.pos || '', exp: p.exp || '', frec: p.frec || '', nivel: p.nivel == null ? null : p.nivel, meta: p.meta || '' } }; S.modal = true; render(); var wn = $('#wn'); if (wn) wn.focus(); }
+  function entrada(e) { if (S.am && /^au_/.test(e.target.id)) { var am = { au_nom: 'nombre', au_mail: 'correo', au_pass: 'clave' }; S.am[am[e.target.id]] = e.target.value; return; } var wm = { wn: 'nombre', wc: 'ciudad', wa: 'anio' }; if (wm[e.target.id] && S.wz) { S.wz.d[wm[e.target.id]] = e.target.value; var sg = $('[data-j=wz-sig]'); if (sg && e.target.id === 'wn') sg.disabled = !e.target.value.trim(); } if (e.target.id === 'tq') { S.q = e.target.value; var tl = $('#tl'); if (tl) tl.innerHTML = listaT(); } if (e.target.id === 'jq') { S.jq = e.target.value; var l = $('#jl'); if (l) l.innerHTML = listaJ(); } if (e.target.id === 'yoq') { var s = $('#sug'); if (s) s.innerHTML = sugerencias(e.target.value); } }
+  function teclas(e) { if (e.key === 'Enter' && /^au_/.test(e.target.id)) { e.preventDefault(); enviarAuth(); return; } if (e.key === 'Enter' && /^w[nca]$/.test(e.target.id)) { var g = $('[data-j=wz-sig]'); if (g && !g.disabled) g.click(); } }
+  function abrirWz(nom) { var p = S.perfil || {}; S.wz = { paso: 0, d: { nombre: p.nombre || nom || '', ciudad: p.ciudad || '', anio: p.anio || '', deporte: p.deporte || 'padel', mano: p.mano || '', pos: p.pos || '', exp: p.exp || '', frec: p.frec || '', nivel: p.nivel == null ? null : p.nivel, meta: p.meta || '' } }; S.modal = true; render(); var wn = $('#wn'); if (wn) wn.focus(); }
 
   function iniciar() {
     if (typeof firebase === 'undefined') { $('#app').innerHTML = '<div class="vacio" style="margin-top:30vh"><b>Sin conexión</b>Conéctate a internet para abrir el torneo.</div>'; return; }
-    app = firebase.initializeApp(firebaseConfig); db = firebase.firestore(); cargarLista();
+    app = firebase.initializeApp(firebaseConfig); db = firebase.firestore(); auth = firebase.auth ? firebase.auth() : null; cargarLista();
+    if (auth) auth.onAuthStateChanged(function (u) { enCuenta(u); });
     var root = $('#app'); root.addEventListener('click', click); root.addEventListener('input', entrada); root.addEventListener('keydown', teclas);
     var t = (location.search.match(/[?&]t=([A-Za-z0-9]+)/) || [])[1];
     if (t) abrir(t); else render();

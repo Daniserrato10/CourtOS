@@ -406,3 +406,6 @@ h1, h2, h3, h4, p { margin: 0; }
 .nvl-n .up { color: var(--ok); font-style: normal; font-weight: 800; } .nvl-n .dn { color: var(--live); font-style: normal; font-weight: 800; }
 .nvl-c { width: 220px; color: var(--ac); } .spk { width: 100%; height: 56px; }
 @media (max-width: 760px) { .nvl { grid-template-columns: 1fr; gap: 16px; } .nvl-c { width: 100%; } }
+
+.au-e { margin-top: 12px; padding: 10px 12px; border-radius: 10px; background: #F9E1DE; color: #B23B31; font-size: 13.5px; font-weight: 600; }
+.au-o { margin-top: 12px; padding: 10px 12px; border-radius: 10px; background: #E4F2E5; color: #2F7C31; font-size: 13.5px; font-weight: 600; }
