@@ -25,7 +25,12 @@
     S.unsub = fire().collection('solicitudes').where('ownerUid', '==', info().ownerUid).where('codigo', '==', c).onSnapshot(function (s) {
       S.sol = s.docs.map(function (d) { var o = d.data(); o.id = d.id; return o; }).sort(function (a, b) { return (a.creado || 0) - (b.creado || 0); });
       barra(); if (S.abierto) pintar();
-    }, function (e) { console.error('solicitudes', e); });
+    }, function (e) {
+      console.error('solicitudes', e);
+      // Si falló (por ejemplo, reglas recién publicadas), se vuelve a intentar solo y también al abrir el panel.
+      if (S.unsub) { try { S.unsub(); } catch (x) {} } S.unsub = null; S.code = '';
+      setTimeout(escuchar, 20000);
+    });
   }
   function barra() {
     var b = byId('btnPagoLinea'); if (!b || !api) return;
