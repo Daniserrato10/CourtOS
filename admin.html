@@ -433,7 +433,7 @@
   .cs-trigger:disabled { background: #F7F6F2; color: var(--gray-500); cursor: not-allowed; }
   .cs-compact { width: auto; height: 36px; border-radius: 8px; border-color: var(--border); padding: 0 10px; font-size: 13px; font-weight: 600; box-shadow: none; }
   td .cs-compact { height: 32px; }
-  .cs-panel { position: fixed; z-index: 5000; box-sizing: border-box; background: #fff; border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 12px 32px rgba(15,23,42,0.14), 0 2px 6px rgba(15,23,42,0.06); padding: 6px; display: flex; flex-direction: column; gap: 2px; overflow-y: auto; animation: csIn 120ms ease-out; }
+  .cs-panel { position: fixed; z-index: 10002; box-sizing: border-box; background: #fff; border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 12px 32px rgba(15,23,42,0.14), 0 2px 6px rgba(15,23,42,0.06); padding: 6px; display: flex; flex-direction: column; gap: 2px; overflow-y: auto; animation: csIn 120ms ease-out; }
   @keyframes csIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
   .cs-op { padding: 10px 12px; border-radius: 8px; font-size: 14.5px; display: flex; justify-content: space-between; align-items: center; gap: 10px; cursor: pointer; color: var(--ink); }
   .cs-op.act { background: #F7F6F2; }
@@ -2648,7 +2648,7 @@
 <script src="ranking.js"></script>
 <script>
   // VERSIÓN DE LA APP — súbela cada vez que cambie el código (se muestra abajo en el menú lateral).
-  var APP_VERSION = '1.23.0';
+  var APP_VERSION = '1.23.1';
   (function(){ var v = document.getElementById('appVersion'); if (v) v.textContent = 'CourtOS · v' + APP_VERSION; var tv = document.getElementById('tpVersion'); if (tv) tv.textContent = 'CourtOS · v' + APP_VERSION; var c = document.getElementById('cfgVersion'); if (c) c.textContent = 'CourtOS v' + APP_VERSION; })();
 (function(){
   'use strict';
