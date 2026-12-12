@@ -23,7 +23,7 @@ const leer = f => fs.readFileSync(path.join(root, f), 'utf8');
   const E = j.CourtOSJugador.estado;
 
   // ----- jugador -----
-  t(J('[data-j=ins-nueva]'), 'con inscripción activa aparece el botón Inscribirme');
+  t(J('.in-cta [data-j=ins-nueva]'), 'con inscripción activa aparece el botón Inscribirme');
   jc(J('[data-j=ins-nueva]')); t(J('#in_cat') && J('#in_comp') && J('#in_monto') && J('#in_file'), 'se abre el formulario');
   t(!/Quinta/.test(J('#in_cat').innerHTML) && /Cuarta/.test(J('#in_cat').innerHTML), 'solo ofrece categorías con precio');
   t(/INS-\d{5}/.test(J('.in-ref').textContent) && J('.in-qr img') && /Nequi 300/.test(J('.in-qr').textContent), 'muestra QR, datos y referencia');
@@ -35,9 +35,11 @@ const leer = f => fs.readFileSync(path.join(root, f), 'utf8');
   E.ins.img = 'data:image/jpeg;base64,BBBB'; jc(J('[data-j=ins-ok]')); await esperar(100);
   const ids = Object.keys(F.DB.solicitudes || {}); const s1 = F.DB.solicitudes && F.DB.solicitudes[ids[0]];
   t(ids.length === 1 && s1.estado === 'PENDIENTE' && s1.tipo === 'inscripcion' && s1.monto === 150000 && s1.total === 300000 && s1.j1Nombre === 'Daniel Serrato' && s1.j2Nombre === 'Carlos Pérez' && s1.ownerUid === 'own1' && s1.uid === 'u9' && s1.codigo === cod && s1.categoriaId === 'c1' && s1.tarifaNombre === 'Preventa', 'se guarda el reporte con todos los datos');
-  t(!J('.modal') && /Por confirmar/.test(J('.in-it').textContent), 'el jugador ve su inscripción por confirmar');
-  jc(J('[data-j=ins-nueva]')); escribe('in_cat', 'c1', 'change'); escribe('in_comp', 'Otro Jugador'); E.ins.img = 'x'; jc(J('[data-j=ins-ok]'));
-  t(/Ya tienes una inscripción/.test(J('.au-e').textContent), 'no permite inscribirse dos veces en la misma categoría'); jc(J('[data-j=ins-x]'));
+  t(!J('.modal') && /Por confirmar/.test(J('.in-it').textContent) && !J('.in-cta'), 'el jugador ve su inscripción por confirmar');
+  t(!J('[data-j=ins-nueva]'), 'si ya está inscrito en todas las categorías no se ofrece inscribirse de nuevo');
+  F.DB['publico/' + cod + '/config'].pago.precios = { c1: 150000, c2: 120000 }; F.fs.collection('publico/' + cod + '/config').doc('pago').set(F.DB['publico/' + cod + '/config'].pago); await esperar(50);
+  t(J('.in-otra'), 'si quedan categorías aparece Inscribirme en otra categoría');
+  jc(J('.in-otra')); t(!/Cuarta/.test(J('#in_cat').innerHTML) && /Quinta/.test(J('#in_cat').innerHTML), 'la lista ya no ofrece la categoría en la que está inscrito'); jc(J('[data-j=ins-x]'));
 
   // ----- organizador -----
   const adm = new JSDOM('<button id="btnPagoLinea"></button>', { runScripts: 'outside-only', url: 'https://ejemplo.github.io/CourtOS/admin' });
@@ -60,7 +62,7 @@ const leer = f => fs.readFileSync(path.join(root, f), 'utf8');
   t(llamadas.join() === 'Daniel Serrato,Carlos Pérez', 'los jugadores se agregan a la base');
   await esperar(50); t(!/1/.test(A('#btnPagoLinea').textContent.replace('Inscripción en línea', '')), 'el aviso se limpia');
   // el jugador ve Reservada y reporta el abono del saldo
-  await esperar(50); t(/Reservada/.test(J('.in-it').textContent) && /\$150\.000 de \$300\.000/.test(J('.in-it').textContent), 'el jugador ve Reservada con 150.000 de 300.000');
+  await esperar(50); t(/Reservada/.test(J('.in-it').textContent) && /\$150\.000\s*de \$300\.000/.test(J('.in-it').textContent), 'el jugador ve Reservada con 150.000 de 300.000');
   jc(J('[data-j=ins-abono]')); t(J('#in_monto').value === '150000' && !J('#in_cat'), 'el abono sugiere el saldo'); E.ins.img = 'data:image/jpeg;base64,CCCC'; jc(J('[data-j=ins-ok]')); await esperar(100);
   const s2 = Object.keys(F.DB.solicitudes).filter(k => k !== ids[0]), sd2 = F.DB.solicitudes[s2[0]];
   t(sd2 && sd2.tipo === 'abono' && sd2.ref === s1.ref && sd2.monto === 150000 && sd2.j2Nombre === 'Carlos Pérez', 'el abono usa la misma referencia');

@@ -410,17 +410,24 @@ h1, h2, h3, h4, p { margin: 0; }
 .au-e { margin-top: 12px; padding: 10px 12px; border-radius: 10px; background: #F9E1DE; color: #B23B31; font-size: 13.5px; font-weight: 600; }
 .au-o { margin-top: 12px; padding: 10px 12px; border-radius: 10px; background: #E4F2E5; color: #2F7C31; font-size: 13.5px; font-weight: 600; }
 
-.in-bx { border: 1px solid var(--ink); border-radius: 8px; padding: 18px 20px; margin-bottom: 24px; }
-.in-hd { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
-.in-hd b { font-size: 17px; display: block; } .in-hd small, .in-t small { display: block; color: var(--mut); font-weight: 600; font-size: 12.5px; }
-.in-it { border-top: 1px solid var(--line); margin-top: 16px; padding-top: 14px; }
+.in-cta { display: flex; justify-content: space-between; align-items: center; gap: 16px; background: var(--ink); color: #fff; border-radius: 12px; padding: 22px 24px; margin-bottom: 24px; }
+.in-cta small { display: block; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; font-size: 12px; color: #9DB9DD; }
+.in-cta b { display: block; font-size: 24px; letter-spacing: -.02em; margin: 4px 0 2px; }
+.in-cta span { color: #C9C7C0; font-weight: 600; font-size: 14px; }
+.in-bt { background: #fff; color: var(--ink); border-radius: 99px; padding: 13px 24px; font-weight: 800; font-size: 15px; white-space: nowrap; flex: none; }
+.in-bt:hover { background: var(--acs); }
+.in-ls { display: grid; gap: 12px; margin-bottom: 12px; }
+.in-it { border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; background: #fff; }
 .in-t { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; }
-.in-p { font-size: 12px; font-weight: 800; border-radius: 99px; padding: 3px 10px; background: var(--soft); white-space: nowrap; }
+.in-t b { font-size: 18px; letter-spacing: -.01em; } .in-t small { display: block; color: var(--mut); font-weight: 600; font-size: 13.5px; margin-top: 2px; }
+.in-p { font-size: 12px; font-weight: 800; border-radius: 99px; padding: 4px 12px; background: var(--soft); white-space: nowrap; }
 .in-p.wa { background: #FDF0D5; color: #8A5A0A; } .in-p.ac { background: var(--acs); color: var(--ac); } .in-p.ok { background: var(--oks); color: var(--ok); } .in-p.no { background: var(--lives); color: var(--live); }
-.in-bar { height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; margin: 10px 0 6px; } .in-bar i { display: block; height: 100%; background: var(--ok); }
-.in-sd { display: flex; justify-content: space-between; font-weight: 700; font-size: 14px; }
-.in-ps { margin: 10px 0; font-size: 13px; color: var(--mut); } .in-ps > div { display: flex; justify-content: space-between; align-items: center; padding: 4px 0; }
-.in-it .btn { padding: 10px 16px; font-size: 14px; }
+.in-mt { display: flex; align-items: baseline; gap: 6px; margin-top: 14px; } .in-mt b { font-size: 26px; letter-spacing: -.03em; } .in-mt span { color: var(--mut); font-weight: 700; }
+.in-bar { height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; margin: 8px 0 10px; } .in-bar i { display: block; height: 100%; background: var(--ok); border-radius: 4px; }
+.in-sd { display: flex; justify-content: space-between; gap: 10px; color: var(--mut); font-weight: 600; font-size: 13px; }
+.in-ac { margin-top: 14px; }
+.in-bt2 { background: var(--soft); border-radius: 8px; padding: 11px 16px; font-weight: 800; font-size: 14px; } .in-bt2:hover { background: var(--line); }
+.in-otra { display: block; width: 100%; border: 1.5px dashed var(--line2); border-radius: 12px; padding: 14px; font-weight: 800; color: var(--ac); margin-bottom: 24px; } .in-otra:hover { border-color: var(--ac); background: var(--acs); }
 .in-pr { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 14px; padding: 12px 14px; background: var(--soft); border-radius: 8px; font-weight: 700; } .in-pr b { font-size: 18px; }
 .in-qr { display: flex; gap: 16px; align-items: center; margin-top: 16px; } .in-qr img { width: 120px; height: 120px; object-fit: contain; border: 1px solid var(--line); border-radius: 8px; }
 .in-qr small { display: block; color: var(--mut); font-weight: 600; font-size: 12.5px; margin-top: 6px; } .in-ref { font-size: 20px; letter-spacing: .04em; }

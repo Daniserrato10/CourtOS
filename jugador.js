@@ -347,7 +347,7 @@
   function abrirIns(ref) {
     if (!S.user) { if (conCuenta()) abrirAuth('crear'); return; }
     var base = ref ? misIns().filter(function (x) { return x.ref === ref; })[0] : null;
-    var ps = S.pago && S.pago.precios || {}, ids = S.cats.filter(function (c) { return ps[c.id]; });
+    var ids = catsLibres();
     S.ins = { modo: base ? 'abono' : 'nueva', ref: base ? base.ref : 'INS-' + (10000 + Math.floor(Math.random() * 90000)), base: base ? base.base : null, cat: base ? base.base.categoriaId : (ids.length === 1 ? ids[0].id : ''), comp: '', monto: '', manual: false, img: null, err: '', ocupado: false };
     fijarMonto(); render();
   }
@@ -397,7 +397,7 @@
     var m = S.ins, p = S.pago || {}, ps = p.precios || {}, total = m.modo === 'nueva' ? totalIns() : 0, nueva = m.modo === 'nueva', x = !nueva && misIns().filter(function (y) { return y.ref === m.ref; })[0];
     return '<div class="modal wzm"><div class="wz"><div class="wz-top"><span></span><button class="wz-x" data-j="ins-x" aria-label="Cerrar">×</button></div><div class="wz-c">' +
       '<div class="fch">' + (nueva ? 'Inscripción' : 'Abono · ' + esc(m.ref)) + '</div><h2>' + (nueva ? esc(tituloT(S.torneo)) : esc(m.base.categoriaNombre)) + '</h2>' +
-      (nueva ? '<label class="mf1">Categoría<select id="in_cat" class="inp"><option value="">Elige</option>' + S.cats.filter(function (c) { return ps[c.id]; }).map(function (c) { return '<option value="' + esc(c.id) + '"' + (m.cat === c.id ? ' selected' : '') + '>' + esc(c.nombre) + '</option>'; }).join('') + '</select></label>' +
+      (nueva ? '<label class="mf1">Categoría<select id="in_cat" class="inp"><option value="">Elige</option>' + catsLibres().map(function (c) { return '<option value="' + esc(c.id) + '"' + (m.cat === c.id ? ' selected' : '') + '>' + esc(c.nombre) + '</option>'; }).join('') + '</select></label>' +
         '<label class="mf1">Tu compañero<input id="in_comp" class="inp" autocomplete="off" placeholder="Nombre y apellido" value="' + esc(m.comp) + '"></label>' +
         (total ? '<div class="in-pr"><span>' + esc(p.tarifaNombre || 'Precio') + ' · ' + pesos(ps[m.cat]) + ' por jugador</span><b>' + pesos(total) + '</b></div>' : '') : (x ? '<div class="in-pr"><span>Pagado ' + pesos(x.pagado) + ' de ' + pesos(x.total) + '</span><b>Saldo ' + pesos(Math.max(0, x.total - x.pagado)) + '</b></div>' : '')) +
       '<div class="in-qr">' + (p.qr ? '<img alt="QR de pago" src="' + esc(p.qr) + '">' : '') + '<div>' + (p.datos ? '<b>' + esc(p.datos) + '</b>' : '') + '<small>Escribe esta referencia en el mensaje</small><b class="in-ref">' + esc(m.ref) + '</b></div></div>' +
@@ -407,18 +407,31 @@
       (m.err ? '<div class="au-e">' + esc(m.err) + '</div>' : '') +
       '</div><div class="wz-pie"><button class="btn" data-j="ins-x">Cancelar</button><button class="btn pri" data-j="ins-ok"' + (m.ocupado ? ' disabled' : '') + '>' + (m.ocupado ? 'Enviando…' : 'Reportar pago') + '</button></div></div></div>';
   }
+  function catsLibres() {
+    var ps = S.pago && S.pago.precios || {}, ya = misIns().filter(function (x) { return x.estado !== 'Rechazada'; }).map(function (x) { return x.base.categoriaId; });
+    return S.cats.filter(function (c) { return ps[c.id] && ya.indexOf(c.id) < 0; });
+  }
   function tarjetaIns() {
     var p = S.pago; if (!p || !p.activo) return '';
-    var lista = misIns(), cls = { 'Por confirmar': 'wa', 'Abono recibido': 'wa', Reservada: 'ac', Confirmada: 'ok', Rechazada: 'no' };
-    var h = '<div class="in-bx"><div class="in-hd"><div><b>Inscripciones abiertas</b>' + (p.limite ? '<small>Saldo hasta el ' + esc(fechaCorta(p.limite)) + '</small>' : '') + '</div><button class="btn pri" data-j="ins-nueva">Inscribirme</button></div>';
+    var lista = misIns(), libres = catsLibres(), cls = { 'Por confirmar': 'wa', 'Abono recibido': 'wa', Reservada: 'ac', Confirmada: 'ok', Rechazada: 'no' };
+    var limite = p.limite ? 'Saldo hasta el ' + esc(fechaCorta(p.limite)) : 'Reserva tu cupo en línea';
+    var h = '';
+    if (!lista.length) {
+      return '<div class="in-cta"><div><small>Inscripciones abiertas</small><b>Inscribe a tu pareja</b><span>' + limite + (p.minimo ? ' · reserva con ' + pesos(p.minimo) : '') + '</span></div><button class="in-bt" data-j="ins-nueva">Inscribirme</button></div>';
+    }
+    h += cabecera('Mis inscripciones') + '<div class="in-ls">';
     h += lista.map(function (x) {
-      var pc = x.total ? Math.min(100, Math.round(x.pagado * 100 / x.total)) : 0, base = x.base;
-      return '<div class="in-it"><div class="in-t"><div><b>' + esc(base.categoriaNombre) + '</b><small>' + esc(base.j1Nombre) + ' / ' + esc(base.j2Nombre) + ' · ' + esc(x.ref) + '</small></div><span class="in-p ' + (cls[x.estado] || '') + '">' + x.estado + '</span></div>' +
-        '<div class="in-bar"><i style="width:' + pc + '%"></i></div><div class="in-sd"><span>' + pesos(x.pagado) + ' de ' + pesos(x.total) + '</span>' + (x.pend && x.estado !== 'Por confirmar' ? '<span>Pago por confirmar</span>' : '') + '</div>' +
-        '<div class="in-ps">' + x.pagos.map(function (e) { return '<div><span>' + esc(new Date(e.creado).toLocaleDateString('es-CO', { day: 'numeric', month: 'short' })) + '</span><span>' + pesos(e.monto) + '</span><span class="in-p ' + (e.estado === 'ACEPTADA' ? 'ok' : e.estado === 'RECHAZADA' ? 'no' : 'wa') + '">' + (e.estado === 'ACEPTADA' ? 'Aceptado' : e.estado === 'RECHAZADA' ? 'Rechazado' : 'Esperando') + '</span></div>'; }).join('') + '</div>' +
-        (x.estado !== 'Confirmada' && x.estado !== 'Rechazada' ? '<button class="btn" data-j="ins-abono" data-r="' + esc(x.ref) + '">Reportar otro pago</button>' : '') + '</div>';
-    }).join('');
-    return h + '</div>';
+      var pc = x.total ? Math.min(100, Math.round(x.pagado * 100 / x.total)) : 0, base = x.base, ok = x.pagos.filter(function (e) { return e.estado === 'ACEPTADA'; }).length;
+      var pen = x.pagos.filter(function (e) { return e.estado === 'PENDIENTE'; }).length, rech = x.pagos.filter(function (e) { return e.estado === 'RECHAZADA'; }).length;
+      var notas = [ok ? ok + (ok === 1 ? ' pago aceptado' : ' pagos aceptados') : '', pen ? pen + (pen === 1 ? ' por confirmar' : ' por confirmar') : '', rech ? rech + (rech === 1 ? ' rechazado' : ' rechazados') : ''].filter(Boolean).join(' · ');
+      var falta = Math.max(0, x.total - x.pagado);
+      return '<div class="in-it"><div class="in-t"><div><b>' + esc(base.categoriaNombre) + '</b><small>' + esc(base.j1Nombre) + ' y ' + esc(base.j2Nombre) + '</small></div><span class="in-p ' + (cls[x.estado] || '') + '">' + x.estado + '</span></div>' +
+        '<div class="in-mt"><b>' + pesos(x.pagado) + '</b><span>de ' + pesos(x.total) + '</span></div><div class="in-bar"><i style="width:' + pc + '%"></i></div>' +
+        '<div class="in-sd"><span>' + esc(notas) + '</span><span>' + esc(x.ref) + '</span></div>' +
+        (x.estado !== 'Confirmada' && x.estado !== 'Rechazada' ? '<div class="in-ac"><button class="in-bt2" data-j="ins-abono" data-r="' + esc(x.ref) + '">Pagar saldo · ' + pesos(falta) + '</button></div>' : '') + '</div>';
+    }).join('') + '</div>';
+    if (libres.length) h += '<button class="in-otra" data-j="ins-nueva">+ Inscribirme en otra categoría</button>';
+    return h;
   }
   function vincular() {
     var nm = norm(S.perfil.nombre), t = nm.split(' ').filter(Boolean); if (!t.length) return;
