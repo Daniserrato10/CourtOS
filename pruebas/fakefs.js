@@ -39,6 +39,7 @@ function crear() {
     return { set: (r, d) => { revisar(d, r._p); marca(r); ops.push(() => aplicar(r._p, r.id, d, false)); }, update: (r, d) => { revisar(d, r._p); marca(r); ops.push(() => aplicar(r._p, r.id, d, true)); }, delete: r => { marca(r); ops.push(() => { if (DB[r._p]) delete DB[r._p][r.id]; }); },
       commit: () => { ops.forEach(o => o()); const vistos = {}; tocados.forEach(([p, id]) => { avisar(p, id); }); return Promise.resolve(); } }; } };
   const firestore = () => fs; firestore.FieldValue = { delete: () => ({ __borrar: true }) };
-  return { DB, firebase: { initializeApp: () => ({}), firestore }, fs };
+  const firebase = { firestore }; firebase.initializeApp = () => ({ firestore, auth: () => firebase.auth && firebase.auth() });
+  return { DB, firebase, fs };
 }
 module.exports = { crear };
