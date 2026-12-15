@@ -3,7 +3,7 @@
 (function () {
   'use strict';
   var db = null, uid = null, host = null, api = null;
-  var R = { lista: null, sel: null, d: null, tab: 'ranking', cat: '', q: '', msg: '', form: null, prev: null, torneos: null };
+  var R = { lista: null, sel: null, d: null, tab: 'ranking', cat: '', q: '', msg: '', form: null, prev: null, torneos: null, rep: {} };
   var REGLAS0 = { campeon: 1000, finalista: 750, semifinal: 500, cuartos: 250, octavos: 150, rrGana: 100, rrNo: 50, ascensoPct: 35, descarte: 0 };
   var CAT0 = ['Sexta', 'Quinta', 'Cuarta', 'Tercera'];
 
@@ -246,9 +246,11 @@
     var mios = R.torneos.filter(function (t) { return t.organizacionId === R.sel; }), libres = R.torneos.filter(function (t) { return !t.organizacionId; });
     var suman = {}; R.d.paradas.forEach(function (p) { suman[p.torneoId] = p; });
     var h = '<div class="rk-bar"><div class="muted">' + mios.length + (mios.length === 1 ? ' torneo' : ' torneos') + ' en la organización</div>' + (libres.length ? '<div style="display:flex;gap:8px"><select id="vcTorneo" class="rk-q" style="width:240px">' + libres.map(function (t) { return '<option value="' + esc(t.id) + '">' + esc(t.nombre || 'Torneo') + '</option>'; }).join('') + '</select><button class="btn btn-primary" data-rk="vincular">Agregar torneo</button></div>' : '') + '</div>';
+    var marc = mios.filter(function (t) { return R.rep[t.id]; });
+    if (mios.length) h += '<div class="rk-bar"><label class="rk-chk" style="margin:0"><input type="checkbox" data-rk="rep-todos"' + (marc.length === mios.length ? ' checked' : '') + '> Todos</label><button class="btn btn-primary" data-rk="rep-gen"' + (marc.length ? '' : ' disabled') + '>Reporte general' + (marc.length ? ' (' + marc.length + ')' : '') + '</button></div>';
     h += mios.length ? '<div class="card rk-tabla"><div class="rk-th rk-tt"><span>Torneo</span><span>Suma al ranking</span><span></span></div>' + mios.map(function (t) {
       var p = suman[t.id];
-      return '<div class="rk-tr rk-tt"><span class="nm"><b>' + esc(t.nombre || 'Torneo') + '</b><small>' + fechaTxt(t.fechaInicio) + (t.ciudad ? ' · ' + esc(t.ciudad) : '') + '</small></span>' +
+      return '<div class="rk-tr rk-tt"><span class="nm" style="display:flex;align-items:center;gap:10px"><input type="checkbox" data-rk="rep-uno" data-id="' + esc(t.id) + '"' + (R.rep[t.id] ? ' checked' : '') + '><span><b>' + esc(t.nombre || 'Torneo') + '</b><small>' + fechaTxt(t.fechaInicio) + (t.ciudad ? ' · ' + esc(t.ciudad) : '') + '</small></span></span>' +
         '<span class="rk-sw-w"><button class="rk-sw' + (p ? ' on' : '') + '" data-rk="' + (p ? 'restar' : 'sumar') + '" data-id="' + esc(t.id) + '" title="' + (p ? 'Dejar de sumar' : 'Sumar al ranking') + '"><i></i></button><small>' + (p ? (p.resultados || []).length + ' resultados' : 'No') + '</small>' + (p ? '<button class="rk-lk" data-rk="sumar" data-id="' + esc(t.id) + '">Actualizar</button>' : '') + '</span>' +
         '<span style="display:flex;gap:6px;justify-content:flex-end"><button class="btn" data-rk="editt" data-id="' + esc(t.id) + '">Editar</button><button class="btn" data-rk="desvincular" data-id="' + esc(t.id) + '">Quitar</button></span></div>';
     }).join('') + '</div>' : '<div class="card rk-card muted">Esta organización todavía no tiene torneos.</div>';
@@ -288,13 +290,19 @@
     var b = e.target.closest('[data-rk]'); if (!b) return; var a = b.dataset.rk; R.msg = '';
     if (a === 'nuevo') R.form = 'nuevo'; else if (a === 'cancelar') { R.form = null; }
     else if (a === 'crear') { crear(); return; } else if (a === 'abrir') { cargarRanking(b.dataset.id); return; }
-    else if (a === 'volver') { R.sel = null; R.d = null; R.form = null; cargarLista(); return; }
+    else if (a === 'volver') { R.rep = {}; R.sel = null; R.d = null; R.form = null; cargarLista(); return; }
     else if (a === 'tab') { R.tab = b.dataset.t; R.form = null; R.ce = null; R.rgv = null; } else if (a === 'cat') R.cat = b.dataset.c;
     else if (a === 'importar') R.form = R.form === 'importar' ? null : 'importar'; else if (a === 'importar-ok') { importar(); return; }
     else if (a === 'vincular') { vincular(val('vcTorneo'), true); return; } else if (a === 'desvincular') { vincular(b.dataset.id, false); return; }
     else if (a === 'sumar') { sumar(b.dataset.id); return; } else if (a === 'restar') { restar(b.dataset.id); return; }
     else if (a === 'editj') { R.form = 'jug'; R.ej = b.dataset.id; } else if (a === 'guardar-j') { guardarJugador(); return; } else if (a === 'eliminar-j') { eliminarJugador(); return; }
     else if (a === 'editt') { editarTorneo(b.dataset.id); return; }
+    else if (a === 'rep-uno') { R.rep[b.dataset.id] = b.checked; }
+    else if (a === 'rep-todos') { R.torneos.filter(function (t) { return t.organizacionId === R.sel; }).forEach(function (t) { R.rep[t.id] = b.checked; }); }
+    else if (a === 'rep-gen') {
+      var its = R.torneos.filter(function (t) { return t.organizacionId === R.sel && R.rep[t.id]; }).map(function (t) { return { uid: uid, id: t.id }; });
+      if (window.ReporteGeneral && its.length) ReporteGeneral.abrirSeleccion((R.d && R.d.r && R.d.r.nombre) || 'Organización', its); return;
+    }
     else if (a === 'nuevo-asc') R.form = 'ascenso'; else if (a === 'ascender') { ascender(); return; }
     else if (/^cat-(add|del|izq|der)$/.test(a)) { catAccion(a, b); return; }
     else if (a === 'guardar-reglas') { guardarReglas(); return; } else if (a === 'eliminar') { eliminarRanking(); return; }

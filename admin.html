@@ -2402,7 +2402,7 @@
           <div class="page-title">Reportes</div>
           <div class="page-sub">Cuánto entró, cuánto salió, en qué se gastó y cómo va contra lo presupuestado</div>
         </div>
-        <button class="btn btn-primary no-print" id="btnImprimirReporte">Imprimir / Exportar <span style="font-size:9px;font-weight:700;background:rgba(255,255,255,0.25);padding:1px 6px;border-radius:5px;margin-left:4px;">PRO</span></button>
+        <div class="no-print" style="display:flex;gap:8px;flex-wrap:wrap;"><button class="btn no-print" id="btnRepCompleto">Reporte general</button><button class="btn btn-primary no-print" id="btnImprimirReporte">Imprimir / Exportar <span style="font-size:9px;font-weight:700;background:rgba(255,255,255,0.25);padding:1px 6px;border-radius:5px;margin-left:4px;">PRO</span></button></div>
       </div>
 
       <div class="print-only" id="repPrintHead" style="display:none;">
@@ -2645,10 +2645,11 @@
 <script src="programacion.js"></script>
 <script src="publico.js"></script>
 <script src="inscripcion-linea.js"></script>
+<script src="reporte-general.js"></script>
 <script src="ranking.js"></script>
 <script>
   // VERSIÓN DE LA APP — súbela cada vez que cambie el código (se muestra abajo en el menú lateral).
-  var APP_VERSION = '1.23.1';
+  var APP_VERSION = '1.24.0';
   (function(){ var v = document.getElementById('appVersion'); if (v) v.textContent = 'CourtOS · v' + APP_VERSION; var tv = document.getElementById('tpVersion'); if (tv) tv.textContent = 'CourtOS · v' + APP_VERSION; var c = document.getElementById('cfgVersion'); if (c) c.textContent = 'CourtOS v' + APP_VERSION; })();
 (function(){
   'use strict';
@@ -5491,10 +5492,10 @@
       return cargar('https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js');
     });
   }
-  function expPDF(hojas, nombre){
+  function expPDF(hojas, nombre, tituloOpc){
     return expCargarPDF().then(function(){
       var doc = new window.jspdf.jsPDF({ unit: 'pt', format: 'a4' });
-      var titulo = torneoData.nombre || 'Torneo', fecha = new Date().toLocaleDateString('es-CO', { day: 'numeric', month: 'long', year: 'numeric' });
+      var titulo = tituloOpc || torneoData.nombre || 'Torneo', fecha = new Date().toLocaleDateString('es-CO', { day: 'numeric', month: 'long', year: 'numeric' });
       hojas.forEach(function(h, k){
         var ancho = (h.f[0] || []).length > 6;
         if (k > 0) doc.addPage('a4', ancho ? 'landscape' : 'portrait');
@@ -5507,7 +5508,7 @@
         doc.autoTable({
           startY: 78, head: [cab],
           body: cuerpo.map(function(r){ return r.map(function(v){ return typeof v === 'number' ? money(v) : (v == null ? '' : String(v)); }); }),
-          styles: { fontSize: 9, cellPadding: 5 }, headStyles: { fillColor: [236, 236, 230], textColor: 60, fontStyle: 'bold' },
+          styles: { fontSize: cab.length > 11 ? 6.5 : (cab.length > 8 ? 7.5 : 9), cellPadding: cab.length > 8 ? 3 : 5 }, headStyles: { fillColor: [236, 236, 230], textColor: 60, fontStyle: 'bold' },
           columnStyles: colStyles, margin: { left: 40, right: 40 },
           didParseCell: function(d){ if (d.section === 'body' && /^total/i.test(String(d.row.raw[0] || ''))) d.cell.styles.fontStyle = 'bold'; }
         });
@@ -6778,6 +6779,11 @@
     torneoRef: function(){ return torneoRef; }, categorias: function(){ return categorias; }, inscripciones: function(){ return inscripciones; }, jugadores: function(){ return jugadoresGlobal || []; },
     puedeVer: puedeVer, puedeEditar: puedeEditar, esDueno: esDueno, esc: esc, confirmar: confirmar,
     torneo: function(){ return { id: torneoId, ownerUid: torneoOwnerUid, data: torneoData || {} }; },
+    exportar: function(hojas, nombre, formato, titulo){
+      if (!esPro()) { alert('Exportar es una función PRO de tu cuenta. Actívala para poder descargar tus reportes.'); return Promise.resolve(); }
+      if (formato === 'csv') { expCSV(hojas, nombre); return Promise.resolve(); }
+      return formato === 'pdf' ? expPDF(hojas, nombre, titulo) : expXLSX(hojas, nombre);
+    },
     cuentas: function(){ return cuentas; }, usuario: function(){ return currentUserEmail; }, sincronizarJugador: sincronizarJugador,
     precioActual: function(cat){ return precioCategoria(cat, tarifaActivaId()); }, tarifaActual: function(){ var t = tarifaById(tarifaActivaId()); return { id: t.id, nombre: t.nombre }; }
   };
@@ -6785,6 +6791,7 @@
   if (window.CompetenciaProgUI) CompetenciaProgUI.conectar(window.CourtOSAPI, window.Competencia);
   if (window.CompetenciaPublico) CompetenciaPublico.conectar(window.CourtOSAPI, window.Competencia, window.CompetenciaProgUI);
   if (window.InscripcionLinea) InscripcionLinea.conectar(window.CourtOSAPI);
+  if (window.ReporteGeneral) ReporteGeneral.conectar(window.CourtOSAPI);
   if (window.CourtRanking) CourtRanking.conectar({ db: fsdb, esc: esc, confirmar: confirmar });
 
   function renderAll(){
