@@ -242,6 +242,23 @@
       if (!p.op && !p.fin) { alert('Tu acceso a este torneo no incluye inscripciones ni finanzas.'); return; }
       abrir(t.data.nombre || 'Torneo', [{ uid: t.ownerUid, id: t.id }], p);
     },
+    exportarJugadores: function (formato) {
+      var t = api.torneo();
+      return cargar(t.ownerUid, t.id).then(function (d) {
+        var T = analizar(d, { op: true, fin: false }), f = T.detJugadores;
+        if (!f.length) { // aún no se juega: salen todos los inscritos
+          var vistos = {}; f = [];
+          (d.inscripciones || []).filter(function (i) { return i.estadoIns !== 'CANCELADA'; }).forEach(function (i) {
+            var cn = (d.categorias || []).filter(function (c) { return c.id === i.categoriaId; })[0];
+            [i.j1Nombre].concat(i.individual ? [] : [i.j2Nombre]).forEach(function (n) { if (n && !vistos[norm(n)]) { vistos[norm(n)] = 1; f.push([0, n, (d.telefonos || {})[norm(n)] || '', cn ? cn.nombre : '']); } });
+          });
+          f.sort(function (a, b) { return ordenaTxt(a[1], b[1]); }); f.forEach(function (r, k) { r[0] = k + 1; });
+        }
+        if (!f.length) { alert('Este torneo todavía no tiene jugadores.'); return; }
+        var nombre = 'jugadores-' + norm(T.nombre).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '-' + new Date().toISOString().slice(0, 10);
+        return api.exportar([{ n: 'Jugadores', f: [['N°', 'Jugador', 'Teléfono', 'Categoría']].concat(f) }], nombre, formato, T.nombre + ' · Jugadores');
+      }).catch(function (e) { alert((e && e.message) || 'No se pudo crear el archivo.'); });
+    },
     abrirSeleccion: function (titulo, items) { if (!items.length) return; abrir(titulo, items, { op: true, fin: true }); },
     construir: construir
   };

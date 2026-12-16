@@ -2058,6 +2058,7 @@
         <div class="actions">
           <button class="btn" id="btnAbrirCategorias" data-toggle-form="categorias" style="display:none;">Categorías</button>
           <button class="btn" id="btnPagoLinea" style="display:none;">Inscripción en línea</button>
+          <button class="btn" id="btnJugadoresTorneo">Exportar jugadores</button>
           <button class="btn" id="btnImportarIns" data-w="inscripciones">Importar Excel / CSV</button>
           <button class="btn btn-primary" data-w="inscripciones" data-toggle-form="inscripcion">+ Nueva Inscripción</button>
         </div>
@@ -2649,7 +2650,7 @@
 <script src="ranking.js"></script>
 <script>
   // VERSIÓN DE LA APP — súbela cada vez que cambie el código (se muestra abajo en el menú lateral).
-  var APP_VERSION = '1.24.1';
+  var APP_VERSION = '1.24.2';
   (function(){ var v = document.getElementById('appVersion'); if (v) v.textContent = 'CourtOS · v' + APP_VERSION; var tv = document.getElementById('tpVersion'); if (tv) tv.textContent = 'CourtOS · v' + APP_VERSION; var c = document.getElementById('cfgVersion'); if (c) c.textContent = 'CourtOS v' + APP_VERSION; })();
 (function(){
   'use strict';
@@ -6792,6 +6793,10 @@
   if (window.CompetenciaPublico) CompetenciaPublico.conectar(window.CourtOSAPI, window.Competencia, window.CompetenciaProgUI);
   if (window.InscripcionLinea) InscripcionLinea.conectar(window.CourtOSAPI);
   if (window.ReporteGeneral) ReporteGeneral.conectar(window.CourtOSAPI);
+  byId('btnJugadoresTorneo').addEventListener('click', function(){
+    var b = this;
+    miniMenu(b, [{ t:'Excel', fn:function(){ ReporteGeneral.exportarJugadores('xlsx'); } }, { t:'CSV', fn:function(){ ReporteGeneral.exportarJugadores('csv'); } }, { t:'PDF', fn:function(){ ReporteGeneral.exportarJugadores('pdf'); } }]);
+  });
   if (window.CourtRanking) CourtRanking.conectar({ db: fsdb, esc: esc, confirmar: confirmar });
 
   function renderAll(){

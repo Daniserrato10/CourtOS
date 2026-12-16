@@ -56,3 +56,14 @@ console.log('reporte general OK');
   assert.deepEqual(por['Ana Ruiz / Luis Paz'], ['Sí', 1]); assert.deepEqual(por['Ana Ruiz / Eva Gil'], ['No', 0]); console.log('jugó OK'); })();
 (function () { var f = RG.construir([T('Open', 0)], 'Open', P).hojas.filter(function (h) { return h.n === 'Jugadores'; })[0].f;
   assert.equal(f.length, 1 + 4, 'solo quienes jugaron: Ana, Luis, Bo, Cy'); assert.deepEqual(f[0], ['N°', 'Jugador', 'Teléfono', 'Categoría']); assert.deepEqual(f[1], [1, 'Ana Ruiz', '', 'Cuarta']); assert(!f.some(function (r) { return r[1] === 'Eva Gil'; })); console.log('lista jugadores OK'); })();
+(function () {
+  var JSDOM = require(process.env.JSDOM_PATH).JSDOM, win = new JSDOM('<body></body>', { runScripts: 'outside-only' }).window, d = T('Open', 0);
+  function ref(d) { return { get: function () { return Promise.resolve({ exists: true, data: function () { return d.data; } }); }, collection: function (c) { return { get: function () { return Promise.resolve({ docs: (d[c] || []).map(function (x) { return { id: x.id, data: function () { var y = Object.assign({}, x); delete y.id; return y; } }; }) }); } }; } }; }
+  win.firebase = { firestore: function () { return { collection: function () { return { doc: function () { return { collection: function () { return { doc: function () { return ref(d); }, get: function () { return Promise.resolve({ docs: [{ data: function () { return { nombre: 'Ana Ruiz', telefono: '300' }; } }] }); } }; } }; } }; } }; } };
+  win.eval(fs.readFileSync(__dirname + '/../reporte-general.js', 'utf8'));
+  var got = null; win.ReporteGeneral.conectar({ esc: String, puedeVer: function () { return true; }, torneo: function () { return { id: 'Open', ownerUid: 'u', data: {} }; }, exportar: function (h, n, f) { got = { h: h, n: n, f: f }; return Promise.resolve(); } });
+  win.ReporteGeneral.exportarJugadores('csv').then(function () {
+    assert.equal(got.f, 'csv'); assert.equal(got.h.length, 1); var f = got.h[0].f; assert.deepEqual(f[0], ['N°', 'Jugador', 'Teléfono', 'Categoría']); assert.equal(f.length, 5); assert.deepEqual(f[1], [1, 'Ana Ruiz', '300', 'Cuarta']);
+    d.partidos = []; return win.ReporteGeneral.exportarJugadores('xlsx');
+  }).then(function () { assert.equal(got.h[0].f.length, 1 + 5, 'sin partidos: todos los inscritos'); console.log('exportar jugadores OK'); });
+})();
