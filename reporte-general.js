@@ -73,9 +73,12 @@
       return [nom(i), catNombre[i.categoriaId] || i.categoriaNombre || '', i.tarifaNombre || 'Regular', cobrable(i), pagado(i), Math.max(0, cobrable(i) - pagado(i)),
         i.estadoPago === 'APROBADO' ? 'Pagada' : (pagado(i) > 0 ? 'Abono' : 'Sin pago'), i.estadoIns === 'CONFIRMADA' ? 'Confirmada' : 'Pendiente', i.enLinea ? 'Sí' : '', jugo[i.id] ? 'Sí' : 'No', jugo[i.id] || 0];
     });
-    var lj = {}; act.forEach(function (i) { if (!jugo[i.id]) return; [i.j1Nombre].concat(i.individual ? [] : [i.j2Nombre]).forEach(function (n) {
-      if (!n) return; var x = lj[norm(n)] = lj[norm(n)] || { n: n, c: [], t: (d.telefonos || {})[norm(n)] || '' }; var c = catNombre[i.categoriaId] || i.categoriaNombre || ''; if (c && x.c.indexOf(c) < 0) x.c.push(c); }); });
-    T.detJugadores = Object.keys(lj).map(function (k) { return lj[k]; }).sort(function (a, b) { return ordenaTxt(a.n, b.n); }).map(function (x, k) { return [k + 1, x.n, x.t, x.c.join(', ')]; });
+    var tel = function (n) { return (d.telefonos || {})[norm(n)] || ''; };
+    var fila = function (i) { return [0, i.j1Nombre || '', tel(i.j1Nombre), i.individual ? '' : (i.j2Nombre || ''), i.individual ? '' : tel(i.j2Nombre), catNombre[i.categoriaId] || i.categoriaNombre || '']; };
+    var ordP = function (a, b) { return ordenaTxt(a[5], b[5]) || ordenaTxt(a[1], b[1]); };
+    var numerar = function (f) { return f.sort(ordP).map(function (r, k) { r[0] = k + 1; return r; }); };
+    T.detJugadores = numerar(act.filter(function (i) { return jugo[i.id]; }).map(fila));
+    T.detParejasTodas = numerar(act.map(fila));
     T.detCobrar = act.filter(function (i) { return cobrable(i) - pagado(i) > 0; }).map(function (i) { return [nom(i), catNombre[i.categoriaId] || i.categoriaNombre || '', cobrable(i), pagado(i), cobrable(i) - pagado(i)]; });
     T.jugPagos = {}; act.forEach(function (i) {
       [[i.j1Nombre, i.pagadoJ1], [i.individual ? null : i.j2Nombre, i.pagadoJ2]].forEach(function (p) { if (p[0]) { var k = norm(p[0]); T.jugPagos[k] = (T.jugPagos[k] || 0) + (p[1] || 0); } });
@@ -100,6 +103,7 @@
 
   // ---------- hojas ----------
   var FIN = function (T) { return T.perm.fin; }, OP = function (T) { return T.perm.op; };
+  var CAB_PAREJAS = ['N°', 'Jugador 1', 'Teléfono 1', 'Jugador 2', 'Teléfono 2', 'Categoría'];
   function hojasUno(T) {
     var h = [], r = [['Concepto', 'Valor'], ['Torneo', T.nombre], ['Ciudad / sede', [T.ciudad, T.club].filter(Boolean).join(' · ')], ['Fechas', T.inicio + (T.fin && T.fin !== T.inicio ? ' a ' + T.fin : '')], ['Estado', T.estadoT]];
     if (OP(T)) {
@@ -118,7 +122,7 @@
       c.push(['Total', T.parejas, T.confirmadas, T.valorIns, T.cobradoIns, T.porCobrar, T.partidos, T.jugados]);
       h.push({ n: 'Por categoría', f: c });
       h.push({ n: 'Inscripciones', f: [['Pareja', 'Categoría', 'Tarifa', 'Valor', 'Pagado', 'Saldo', 'Pago', 'Estado', 'En línea', 'Jugó', 'Partidos jugados']].concat(T.detIns) });
-      h.push({ n: 'Jugadores', f: [['N°', 'Jugador', 'Teléfono', 'Categoría']].concat(T.detJugadores) });
+      h.push({ n: 'Parejas que jugaron', f: [CAB_PAREJAS].concat(T.detJugadores) });
       h.push({ n: 'Partidos', f: [['Día', 'Hora', 'Cancha', 'Categoría', 'Fase', 'Pareja A', 'Pareja B', 'Marcador', 'Estado']].concat(T.detPartidos) });
     }
     if (FIN(T)) {
@@ -245,18 +249,10 @@
     exportarJugadores: function (formato) {
       var t = api.torneo();
       return cargar(t.ownerUid, t.id).then(function (d) {
-        var T = analizar(d, { op: true, fin: false }), f = T.detJugadores;
-        if (!f.length) { // aún no se juega: salen todos los inscritos
-          var vistos = {}; f = [];
-          (d.inscripciones || []).filter(function (i) { return i.estadoIns !== 'CANCELADA'; }).forEach(function (i) {
-            var cn = (d.categorias || []).filter(function (c) { return c.id === i.categoriaId; })[0];
-            [i.j1Nombre].concat(i.individual ? [] : [i.j2Nombre]).forEach(function (n) { if (n && !vistos[norm(n)]) { vistos[norm(n)] = 1; f.push([0, n, (d.telefonos || {})[norm(n)] || '', cn ? cn.nombre : '']); } });
-          });
-          f.sort(function (a, b) { return ordenaTxt(a[1], b[1]); }); f.forEach(function (r, k) { r[0] = k + 1; });
-        }
-        if (!f.length) { alert('Este torneo todavía no tiene jugadores.'); return; }
-        var nombre = 'jugadores-' + norm(T.nombre).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '-' + new Date().toISOString().slice(0, 10);
-        return api.exportar([{ n: 'Jugadores', f: [['N°', 'Jugador', 'Teléfono', 'Categoría']].concat(f) }], nombre, formato, T.nombre + ' · Jugadores');
+        var T = analizar(d, { op: true, fin: false }), f = T.detJugadores.length ? T.detJugadores : T.detParejasTodas; // aún sin partidos: todas las inscritas
+        if (!f.length) { alert('Este torneo todavía no tiene parejas.'); return; }
+        var nombre = 'parejas-' + norm(T.nombre).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '-' + new Date().toISOString().slice(0, 10);
+        return api.exportar([{ n: 'Parejas', f: [CAB_PAREJAS].concat(f) }], nombre, formato, T.nombre + ' · Parejas');
       }).catch(function (e) { alert((e && e.message) || 'No se pudo crear el archivo.'); });
     },
     abrirSeleccion: function (titulo, items) { if (!items.length) return; abrir(titulo, items, { op: true, fin: true }); },
