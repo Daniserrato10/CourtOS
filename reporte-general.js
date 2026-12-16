@@ -26,8 +26,10 @@
   var COLS = ['categorias', 'inscripciones', 'movimientos', 'cuentas', 'partidos', 'cuadros', 'programacion'];
   function cargar(uid, tid) {
     var tr = fire().collection('users').doc(uid).collection('torneos').doc(tid);
-    return Promise.all([tr.get()].concat(COLS.map(function (c) { return tr.collection(c).get(); }))).then(function (r) {
+    var bd = fire().collection('users').doc(uid).collection('jugadores').get().catch(function () { return { docs: [] }; });
+    return Promise.all([tr.get()].concat(COLS.map(function (c) { return tr.collection(c).get(); }), [bd])).then(function (r) {
       var o = { id: tid, uid: uid, data: r[0].exists ? r[0].data() : {} };
+      o.telefonos = {}; r[r.length - 1].docs.forEach(function (d) { var x = d.data(); if (x.nombre && x.telefono) o.telefonos[norm(x.nombre)] = x.telefono; });
       COLS.forEach(function (c, k) { o[c] = r[k + 1].docs.map(function (d) { var x = d.data(); x.id = d.id; return x; }); });
       return o;
     });
@@ -66,10 +68,14 @@
     });
     T.catMov = {}; movs.filter(function (m) { return !aparte(m); }).forEach(function (m) { var k = m.tipo + '|' + (m.categoria || 'Sin categoría'); T.catMov[k] = (T.catMov[k] || 0) + (m.valor || 0); });
     // detalle
+    var jugo = {}; par.forEach(function (m) { if (m.estado === 'JUGADO' || m.estado === 'RETIRO') ['regA', 'regB'].forEach(function (l) { if (m[l]) jugo[m[l]] = (jugo[m[l]] || 0) + 1; }); });
     T.detIns = act.slice().sort(function (a, b) { return ordenaTxt(catNombre[a.categoriaId] || a.categoriaNombre || '', catNombre[b.categoriaId] || b.categoriaNombre || '') || ordenaTxt(nom(a), nom(b)); }).map(function (i) {
       return [nom(i), catNombre[i.categoriaId] || i.categoriaNombre || '', i.tarifaNombre || 'Regular', cobrable(i), pagado(i), Math.max(0, cobrable(i) - pagado(i)),
-        i.estadoPago === 'APROBADO' ? 'Pagada' : (pagado(i) > 0 ? 'Abono' : 'Sin pago'), i.estadoIns === 'CONFIRMADA' ? 'Confirmada' : 'Pendiente', i.enLinea ? 'Sí' : ''];
+        i.estadoPago === 'APROBADO' ? 'Pagada' : (pagado(i) > 0 ? 'Abono' : 'Sin pago'), i.estadoIns === 'CONFIRMADA' ? 'Confirmada' : 'Pendiente', i.enLinea ? 'Sí' : '', jugo[i.id] ? 'Sí' : 'No', jugo[i.id] || 0];
     });
+    var lj = {}; act.forEach(function (i) { if (!jugo[i.id]) return; [i.j1Nombre].concat(i.individual ? [] : [i.j2Nombre]).forEach(function (n) {
+      if (!n) return; var x = lj[norm(n)] = lj[norm(n)] || { n: n, c: [], t: (d.telefonos || {})[norm(n)] || '' }; var c = catNombre[i.categoriaId] || i.categoriaNombre || ''; if (c && x.c.indexOf(c) < 0) x.c.push(c); }); });
+    T.detJugadores = Object.keys(lj).map(function (k) { return lj[k]; }).sort(function (a, b) { return ordenaTxt(a.n, b.n); }).map(function (x, k) { return [k + 1, x.n, x.t, x.c.join(', ')]; });
     T.detCobrar = act.filter(function (i) { return cobrable(i) - pagado(i) > 0; }).map(function (i) { return [nom(i), catNombre[i.categoriaId] || i.categoriaNombre || '', cobrable(i), pagado(i), cobrable(i) - pagado(i)]; });
     T.jugPagos = {}; act.forEach(function (i) {
       [[i.j1Nombre, i.pagadoJ1], [i.individual ? null : i.j2Nombre, i.pagadoJ2]].forEach(function (p) { if (p[0]) { var k = norm(p[0]); T.jugPagos[k] = (T.jugPagos[k] || 0) + (p[1] || 0); } });
@@ -111,7 +117,8 @@
       T.cats.forEach(function (x) { c.push([x.nombre, x.parejas, x.confirmadas, x.valor, x.cobrado, x.porCobrar, x.partidos, x.jugados]); });
       c.push(['Total', T.parejas, T.confirmadas, T.valorIns, T.cobradoIns, T.porCobrar, T.partidos, T.jugados]);
       h.push({ n: 'Por categoría', f: c });
-      h.push({ n: 'Inscripciones', f: [['Pareja', 'Categoría', 'Tarifa', 'Valor', 'Pagado', 'Saldo', 'Pago', 'Estado', 'En línea']].concat(T.detIns) });
+      h.push({ n: 'Inscripciones', f: [['Pareja', 'Categoría', 'Tarifa', 'Valor', 'Pagado', 'Saldo', 'Pago', 'Estado', 'En línea', 'Jugó', 'Partidos jugados']].concat(T.detIns) });
+      h.push({ n: 'Jugadores', f: [['N°', 'Jugador', 'Teléfono', 'Categoría']].concat(T.detJugadores) });
       h.push({ n: 'Partidos', f: [['Día', 'Hora', 'Cancha', 'Categoría', 'Fase', 'Pareja A', 'Pareja B', 'Marcador', 'Estado']].concat(T.detPartidos) });
     }
     if (FIN(T)) {

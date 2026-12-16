@@ -39,7 +39,7 @@ console.log('reporte general OK');
   var JSDOM = require(process.env.JSDOM_PATH).JSDOM, win = new JSDOM('<body><button id="btnRepCompleto"></button></body>', { runScripts: 'outside-only' }).window;
   var datos = { Open: T('Open', 0), Final: T('Final', 50000) };
   function ref(d) { var o = { get: function () { return Promise.resolve({ exists: true, data: function () { return d.data; } }); }, collection: function (c) { return { get: function () { return Promise.resolve({ docs: (d[c] || []).map(function (x) { return { id: x.id, data: function () { var y = Object.assign({}, x); delete y.id; return y; } }; }) }); } }; } }; return o; }
-  win.firebase = { firestore: function () { return { collection: function () { return { doc: function () { return { collection: function () { return { doc: function (id) { return ref(datos[id]); } }; } }; } }; } }; } };
+  win.firebase = { firestore: function () { return { collection: function () { return { doc: function () { return { collection: function () { return { doc: function (id) { return ref(datos[id]); }, get: function () { return Promise.resolve({ docs: [{ data: function () { return { nombre: 'Ana Ruiz', telefono: '3001112233' }; } }] }); } }; } }; } }; } }; } };
   win.eval(fs.readFileSync(__dirname + '/../reporte-general.js', 'utf8'));
   var bajado = null;
   win.ReporteGeneral.conectar({ esc: function (s) { return String(s); }, puedeVer: function () { return true; }, torneo: function () { return { id: 'Open', ownerUid: 'u', data: { nombre: 'Open' } }; }, exportar: function (h, n, f) { bajado = { h: h, n: n, f: f }; return Promise.resolve(); } });
@@ -51,3 +51,8 @@ console.log('reporte general OK');
       setTimeout(function () { var t = win.document.getElementById('rgModal').textContent; assert(/Torneos incluidos/.test(t) && /Final/.test(t), 'lista los torneos'); console.log('pantalla reporte OK'); }, 50); }, 50);
   }, 50);
 })();
+(function () { var f = RG.construir([T('Open', 0)], 'Open', { op: true, fin: false }).hojas.filter(function (h) { return h.n === 'Inscripciones'; })[0].f;
+  assert.deepEqual(f[0].slice(-2), ['Jugó', 'Partidos jugados']); var por = {}; f.slice(1).forEach(function (r) { por[r[0]] = r.slice(-2); });
+  assert.deepEqual(por['Ana Ruiz / Luis Paz'], ['Sí', 1]); assert.deepEqual(por['Ana Ruiz / Eva Gil'], ['No', 0]); console.log('jugó OK'); })();
+(function () { var f = RG.construir([T('Open', 0)], 'Open', P).hojas.filter(function (h) { return h.n === 'Jugadores'; })[0].f;
+  assert.equal(f.length, 1 + 4, 'solo quienes jugaron: Ana, Luis, Bo, Cy'); assert.deepEqual(f[0], ['N°', 'Jugador', 'Teléfono', 'Categoría']); assert.deepEqual(f[1], [1, 'Ana Ruiz', '', 'Cuarta']); assert(!f.some(function (r) { return r[1] === 'Eva Gil'; })); console.log('lista jugadores OK'); })();
