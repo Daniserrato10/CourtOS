@@ -1504,34 +1504,37 @@
       <div style="font-weight:700; font-size:15px;">Exportar</div>
       <button class="logout-btn" id="btnRepExpCerrar" title="Cerrar">✕</button>
     </div>
-    <div style="padding:16px 22px; display:flex; flex-direction:column; gap:12px;">
-      <div style="display:flex; align-items:center; justify-content:space-between;">
-        <span class="ins-lab">Financiero</span>
-        <span style="display:flex; gap:12px; font-size:12.5px; font-weight:600;"><a href="#" id="btnRepTodos" style="color:var(--accent);">Todos</a><a href="#" id="btnRepNinguno" style="color:var(--gray-500);">Ninguno</a></span>
+    <div style="padding:16px 22px; display:flex; flex-direction:column; gap:14px;">
+      <div class="rep-grupo" id="repGFin">
+        <label class="rep-chk" style="font-weight:700;"><input type="checkbox" data-rep-grupo="repGFin" checked> Financiero <span class="muted" style="font-size:12px;font-weight:500;">ingresos, gastos, flujo y cuentas por cobrar</span></label>
+        <details style="margin:4px 0 0 26px;"><summary style="font-size:12.5px;color:var(--gray-500);cursor:pointer;">Elegir hojas</summary>
+          <div style="display:flex;flex-direction:column;gap:8px;margin-top:8px;">
+            <label class="rep-chk"><input type="checkbox" data-report-toggle="estado" data-g="repGFin" checked> Estado de resultados</label>
+            <label class="rep-chk"><input type="checkbox" data-report-toggle="ingresos" data-g="repGFin" checked> Ingresos por categoría</label>
+            <label class="rep-chk"><input type="checkbox" data-report-toggle="gastos" data-g="repGFin" checked> Gastos por categoría</label>
+            <label class="rep-chk"><input type="checkbox" data-report-toggle="flujo" data-g="repGFin" checked> Flujo de caja</label>
+            <label class="rep-chk"><input type="checkbox" data-report-toggle="tarifas" data-g="repGFin" checked> Inscripciones por tarifa</label>
+            <label class="rep-chk"><input type="checkbox" data-report-toggle="cxc" data-g="repGFin" checked> Cuentas por cobrar</label>
+            <label class="rep-chk"><input type="checkbox" data-report-toggle="presupuesto" data-g="repGFin" checked> Presupuesto vs. real</label>
+            <label class="rep-chk"><input type="checkbox" data-report-toggle="detalle" data-g="repGFin" checked> Detalle de movimientos</label>
+          </div></details>
       </div>
-      <label class="rep-chk"><input type="checkbox" data-report-toggle="estado" checked> Estado de resultados</label>
-      <label class="rep-chk"><input type="checkbox" data-report-toggle="ingresos" checked> Ingresos por categoría</label>
-      <label class="rep-chk"><input type="checkbox" data-report-toggle="gastos" checked> Gastos por categoría</label>
-      <label class="rep-chk"><input type="checkbox" data-report-toggle="flujo" checked> Flujo de caja</label>
-      <label class="rep-chk"><input type="checkbox" data-report-toggle="tarifas" checked> Inscripciones por tarifa</label>
-      <label class="rep-chk"><input type="checkbox" data-report-toggle="cxc" checked> Cuentas por cobrar</label>
-      <label class="rep-chk"><input type="checkbox" data-report-toggle="presupuesto" checked> Presupuesto vs. real</label>
-      <label class="rep-chk"><input type="checkbox" data-report-toggle="detalle" checked> Detalle de movimientos <span class="muted" style="font-size:12px;font-weight:500;">no sale al imprimir</span></label>
-      <div id="repOpGrupo" style="display:flex; flex-direction:column; gap:12px;">
-        <span class="ins-lab" style="margin-top:4px;">Operativo <span class="muted" style="font-size:12px;font-weight:500;text-transform:none;letter-spacing:0;">solo en archivo</span></span>
-        <label class="rep-chk"><input type="checkbox" data-report-toggle="op_resumen" checked> Resumen del torneo</label>
-        <label class="rep-chk"><input type="checkbox" data-report-toggle="op_cats" checked> Por categoría</label>
-        <label class="rep-chk"><input type="checkbox" data-report-toggle="op_ins" checked> Inscripciones</label>
-        <label class="rep-chk"><input type="checkbox" data-report-toggle="op_par" checked> Partidos</label>
-        <label class="rep-chk"><input type="checkbox" data-report-toggle="op_jug" checked> Parejas que jugaron</label>
+      <div class="rep-grupo" id="repGOp">
+        <label class="rep-chk" style="font-weight:700;"><input type="checkbox" data-rep-grupo="repGOp" checked> Operativo <span class="muted" style="font-size:12px;font-weight:500;">inscripciones, partidos y jugadores — solo en archivo</span></label>
+        <details style="margin:4px 0 0 26px;"><summary style="font-size:12.5px;color:var(--gray-500);cursor:pointer;">Elegir hojas</summary>
+          <div style="display:flex;flex-direction:column;gap:8px;margin-top:8px;">
+            <label class="rep-chk"><input type="checkbox" data-report-toggle="op_resumen" data-g="repGOp" checked> Resumen del torneo</label>
+            <label class="rep-chk"><input type="checkbox" data-report-toggle="op_cats" data-g="repGOp" checked> Por categoría</label>
+            <label class="rep-chk"><input type="checkbox" data-report-toggle="op_ins" data-g="repGOp" checked> Inscripciones</label>
+            <label class="rep-chk"><input type="checkbox" data-report-toggle="op_par" data-g="repGOp" checked> Partidos</label>
+            <label class="rep-chk"><input type="checkbox" data-report-toggle="op_jug" data-g="repGOp" checked> Parejas que jugaron</label>
+          </div></details>
       </div>
     </div>
-    <div style="display:flex; justify-content:flex-end; gap:8px; padding:14px 20px; border-top:1px solid var(--border);">
-      <button class="btn" id="btnRepExpCancelar" style="margin-right:auto;">Cancelar</button>
-      <button class="btn" id="btnRepExpCsv">CSV</button>
-      <button class="btn" id="btnRepExpXlsx">Excel</button>
-      <button class="btn" id="btnRepExpImprimir">Imprimir</button>
-      <button class="btn btn-primary" id="btnRepExpPdf">Descargar PDF</button>
+    <div style="display:flex; align-items:center; gap:10px; padding:14px 20px; border-top:1px solid var(--border);">
+      <span style="margin-right:auto;display:flex;gap:14px;font-size:12.5px;font-weight:600;"><a href="#" id="btnRepExpCsv" style="color:var(--gray-500);">CSV</a><a href="#" id="btnRepExpImprimir" style="color:var(--gray-500);">Imprimir</a></span>
+      <button class="btn" id="btnRepExpPdf">PDF</button>
+      <button class="btn btn-primary" id="btnRepExpXlsx">Excel</button>
     </div>
   </div>
 </div>
@@ -2297,7 +2300,7 @@
       </div>
 
       <div class="formpanel" id="formDividendos">
-        <div class="panel-title">Pago de dividendos</div>
+        <div class="panel-title">Reparto a socios</div>
         <div class="formgrid">
           <div class="field"><label>Cuenta de donde sale</label><select id="d_cuenta"></select></div>
           <div class="field"><label>Total a repartir</label><input id="d_valor" type="number" min="0" placeholder="0"></div>
@@ -2313,7 +2316,7 @@
         <div class="muted" style="font-size:12px;margin:2px 0 10px;">Cada pago sale de la cuenta pero no cuenta como gasto del torneo, así que no cambia la utilidad. Si un socio ya recibió parte en efectivo, anótala en "Ya recibió": el total a repartir incluye ese efectivo y a la cuenta solo le descuenta lo que falta.</div>
         <div class="form-actions">
           <button class="btn" data-close-form="dividendos">Cancelar</button>
-          <button class="btn btn-primary" id="btnGuardarDividendos">Pagar dividendos</button>
+          <button class="btn btn-primary" id="btnGuardarDividendos">Repartir a socios</button>
         </div>
       </div>
 
@@ -2348,7 +2351,7 @@
         <button class="tab-btn" data-filter="INGRESO">Ingresos</button>
         <button class="tab-btn" data-filter="GASTO">Gastos</button>
         <button class="tab-btn" data-filter="TRANSFERENCIA">Transferencias</button>
-        <button class="tab-btn" data-filter="DIVIDENDO">Dividendos</button>
+        <button class="tab-btn" data-filter="DIVIDENDO">Reparto a socios</button>
         <button class="tab-btn" data-filter="ANULADOS">Anulados</button>
       </div>
       <div style="position:relative;flex:1;min-width:180px;max-width:300px;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="position:absolute;left:11px;top:50%;transform:translateY(-50%);color:var(--gray-500);pointer-events:none;"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="finBuscar" type="text" class="buscador" placeholder="Buscar movimiento" aria-label="Buscar movimiento" autocomplete="off"></div>
@@ -2651,7 +2654,7 @@
 <script src="ranking.js"></script>
 <script>
   // VERSIÓN DE LA APP — súbela cada vez que cambie el código (se muestra abajo en el menú lateral).
-  var APP_VERSION = '1.25.0';
+  var APP_VERSION = '1.25.1';
   (function(){ var v = document.getElementById('appVersion'); if (v) v.textContent = 'CourtOS · v' + APP_VERSION; var tv = document.getElementById('tpVersion'); if (tv) tv.textContent = 'CourtOS · v' + APP_VERSION; var c = document.getElementById('cfgVersion'); if (c) c.textContent = 'CourtOS v' + APP_VERSION; })();
 (function(){
   'use strict';
@@ -3548,7 +3551,7 @@
     ev.stopPropagation();
     var it = [];
     if (puedeEditar('financiero') && cuentas.length >= 2) it.push({ t:'Transferir entre cuentas', fn:function(){ byId('btnNuevaTransfReal').click(); } });
-    if (puedeEditar('financiero') && cuentas.length) it.push({ t:'Pagar dividendos', fn:function(){ byId('btnNuevaDividReal').click(); dividAbrir(); } });
+    if (puedeEditar('financiero') && cuentas.length) it.push({ t:'Reparto a socios', fn:function(){ byId('btnNuevaDividReal').click(); dividAbrir(); } });
     if (puedeEditar('dueno')) it.push({ t:'Nueva cuenta', fn:function(){ byId('btnNuevaCuentaReal').click(); } });
     it.push({ t:'Exportar movimientos', fn:function(){
       if (!movimientos.length){ alert('Aún no hay movimientos para exportar.'); return; }
@@ -4892,7 +4895,7 @@
       var ins = inscripciones.find(function(x){ return x.id === m.sourceId; });
       html += fila('Origen', ins ? 'Inscripción · ' + esc(ins.j1Nombre) + (ins.j2Nombre ? ' / ' + esc(ins.j2Nombre) : '') : 'Pago de una inscripción');
     } else if (esDividendo(m)) {
-      html += fila('Origen', 'Pago de dividendos' + (m.socio ? ' · ' + esc(m.socio) + (m.socioPct ? ' (' + m.socioPct + '%)' : '') : ''));
+      html += fila('Origen', 'Reparto a socios' + (m.socio ? ' · ' + esc(m.socio) + (m.socioPct ? ' (' + m.socioPct + '%)' : '') : ''));
     } else if (esTransf(m)) {
       html += fila('Origen', 'Transferencia entre cuentas');
     } else {
@@ -5384,14 +5387,13 @@
   });
   byId('btnImprimirReporte').addEventListener('click', function(){
     if (!esPro()) { alert('Exportar a PDF es una función PRO de tu cuenta. Actívala para poder descargar tus reportes.'); return; }
-    byId('repOpGrupo').style.display = puedeVer('inscripciones') ? '' : 'none';
+    byId('repGOp').style.display = puedeVer('inscripciones') ? '' : 'none';
     byId('repExportModal').classList.add('show');
   });
   function cerrarRepExport(){ byId('repExportModal').classList.remove('show'); }
   byId('btnRepExpCerrar').addEventListener('click', cerrarRepExport);
-  byId('btnRepExpCancelar').addEventListener('click', cerrarRepExport);
   byId('repExportModal').addEventListener('click', function(e){ if (e.target === byId('repExportModal')) cerrarRepExport(); });
-  byId('btnRepExpImprimir').addEventListener('click', function(){
+  byId('btnRepExpImprimir').addEventListener('click', function(e){ e.preventDefault();
     aplicarSeleccionReporte(); cerrarRepExport();
     setTimeout(function(){ window.print(); }, 150);
   });
@@ -5447,7 +5449,7 @@
       var f2 = [['Fecha', 'Hora', 'Tipo', 'Concepto', 'Categoría', 'Cuenta', 'Descripción', 'Valor']];
       movimientosEnRango().slice().sort(function(a, b){ return (a.fecha || 0) - (b.fecha || 0); }).forEach(function(m){
         var cu = cuentaById(m.cuentaId), ts = movHoraTs(m);
-        f2.push([dayKeyLocal(m.fecha), ts ? fmtHora(ts) : '', esDividendo(m) ? 'Dividendo' : esTransf(m) ? (m.tipo === 'INGRESO' ? 'Transferencia (entrada)' : 'Transferencia (salida)') : (m.tipo === 'INGRESO' ? 'Ingreso' : 'Gasto'), m.concepto || '', catEtiqueta(m), cu ? cu.nombre : '', m.descripcion || '', m.tipo === 'INGRESO' ? (m.valor || 0) : -(m.valor || 0)]);
+        f2.push([dayKeyLocal(m.fecha), ts ? fmtHora(ts) : '', esDividendo(m) ? 'Reparto a socios' : esTransf(m) ? (m.tipo === 'INGRESO' ? 'Transferencia (entrada)' : 'Transferencia (salida)') : (m.tipo === 'INGRESO' ? 'Ingreso' : 'Gasto'), m.concepto || '', catEtiqueta(m), cu ? cu.nombre : '', m.descripcion || '', m.tipo === 'INGRESO' ? (m.valor || 0) : -(m.valor || 0)]);
       });
       hojas.push({ n: 'Detalle de movimientos', f: f2 });
     }
@@ -5534,7 +5536,7 @@
       return formato === 'pdf' ? expPDF(todas, nombre) : expXLSX(todas, nombre);
     }).then(function(){ cerrarRepExport(); }).catch(function(e){ alert(e.message || 'No se pudo crear el archivo.'); }).then(function(){ btn.disabled = false; });
   }
-  byId('btnRepExpCsv').addEventListener('click', function(){ exportarReporte('csv'); });
+  byId('btnRepExpCsv').addEventListener('click', function(e){ e.preventDefault(); exportarReporte('csv'); });
   byId('btnRepExpXlsx').addEventListener('click', function(){ exportarReporte('xlsx'); });
   byId('btnRepExpPdf').addEventListener('click', function(){ exportarReporte('pdf'); });
   byId('btnExportarJugadores').addEventListener('click', function(){
@@ -5572,15 +5574,18 @@
   document.querySelectorAll('[data-report-toggle]').forEach(function(cb){
     cb.addEventListener('change', aplicarSeleccionReporte);
   });
-  byId('btnRepTodos').addEventListener('click', function(e){
-    e.preventDefault();
-    document.querySelectorAll('[data-report-toggle]').forEach(function(cb){ cb.checked = true; });
-    aplicarSeleccionReporte();
+  // grupos Financiero / Operativo: marcan o desmarcan todas sus hojas; el grupo queda marcado si queda alguna
+  document.querySelectorAll('[data-rep-grupo]').forEach(function(g){
+    g.addEventListener('change', function(){
+      document.querySelectorAll('[data-g="'+g.dataset.repGrupo+'"]').forEach(function(cb){ cb.checked = g.checked; });
+      aplicarSeleccionReporte();
+    });
   });
-  byId('btnRepNinguno').addEventListener('click', function(e){
-    e.preventDefault();
-    document.querySelectorAll('[data-report-toggle]').forEach(function(cb){ cb.checked = false; });
-    aplicarSeleccionReporte();
+  document.querySelectorAll('[data-report-toggle][data-g]').forEach(function(cb){
+    cb.addEventListener('change', function(){
+      var g = document.querySelector('[data-rep-grupo="'+cb.dataset.g+'"]');
+      g.checked = !!document.querySelector('[data-g="'+cb.dataset.g+'"]:checked');
+    });
   });
   aplicarSeleccionReporte();
 
@@ -7438,7 +7443,7 @@
       var ahora = Date.now(), did = 'd' + ahora.toString(36) + Math.random().toString(36).slice(2, 7);
       var lote = fsdb.batch(), col = torneoRef.collection('movimientos');
       function mov(x, valor, cId, extra){
-        lote.set(col.doc(), { tipo: 'GASTO', concepto: 'Dividendos — ' + x.nombre + (extra || ''), categoria: 'Dividendos', valor: valor, cuentaId: cId,
+        lote.set(col.doc(), { tipo: 'GASTO', concepto: 'Reparto a socios — ' + x.nombre + (extra || ''), categoria: 'Reparto a socios', valor: valor, cuentaId: cId,
           descripcion: desc, sourceType: 'DIVIDENDO', dividendoId: did, socio: x.nombre, socioPct: x.pct,
           estado: 'ACTIVO', fecha: ahora, creadoEn: ahora, registradoPor: currentUserEmail });
       }
@@ -7448,7 +7453,7 @@
         if (resto > 0) mov(x, resto, cuentaId, '');
       });
       lote.commit().then(function(){
-        closeForm('dividendos'); flashBarra('Dividendos registrados');
+        closeForm('dividendos'); flashBarra('Reparto registrado');
       }).catch(function(e){ alert('No se pudo guardar: ' + e.message); }).then(function(){ btn.disabled = false; });
     }
     if (faltan.length) {

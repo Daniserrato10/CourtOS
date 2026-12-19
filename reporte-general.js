@@ -96,7 +96,7 @@
     T.cuentas = Object.keys(cu).map(function (k) { return [cu[k].nombre, cu[k].ing, cu[k].gas, cu[k].ing - cu[k].gas]; });
     var cn = {}; (d.cuentas || []).forEach(function (c) { cn[c.id] = c.nombre; });
     T.detMov = movs.slice().sort(function (a, b) { return (a.fecha || 0) - (b.fecha || 0); }).map(function (m) {
-      return [new Date(m.fecha || 0).toISOString().slice(0, 10), m.sourceType === 'TRANSFERENCIA' ? (m.tipo === 'INGRESO' ? 'Transferencia (entrada)' : 'Transferencia (salida)') : m.sourceType === 'DIVIDENDO' ? 'Dividendo' : (m.tipo === 'INGRESO' ? 'Ingreso' : 'Gasto'), m.categoria || '', cn[m.cuentaId] || '', m.concepto || '', m.valor || 0];
+      return [new Date(m.fecha || 0).toISOString().slice(0, 10), m.sourceType === 'TRANSFERENCIA' ? (m.tipo === 'INGRESO' ? 'Transferencia (entrada)' : 'Transferencia (salida)') : m.sourceType === 'DIVIDENDO' ? 'Reparto a socios' : (m.tipo === 'INGRESO' ? 'Ingreso' : 'Gasto'), m.categoria || '', cn[m.cuentaId] || '', m.concepto || '', m.valor || 0];
     });
     return T;
   }
