@@ -183,6 +183,7 @@
   .page-title { font-weight: 800; font-size: 21px; letter-spacing: -0.02em; }
   .page-sub { font-size: 12.5px; color: var(--gray-500); margin-top: 3px; }
   .actions { display: flex; gap: 8px; }
+  .ins-oculto { display: none !important; }
 
 
   .btn-ico{padding:9px 13px;font-size:16px;line-height:1;letter-spacing:1px}
@@ -1500,12 +1501,12 @@
 <div id="repExportModal" style="position:fixed; inset:0; background:rgba(24,24,15,0.55); z-index:200; justify-content:center; align-items:center; padding:24px;">
   <div class="card" style="width:100%; max-width:460px; display:flex; flex-direction:column; padding:0; overflow:hidden;">
     <div style="display:flex; align-items:center; justify-content:space-between; padding:14px 20px; border-bottom:1px solid var(--border);">
-      <div style="font-weight:700; font-size:15px;">Imprimir / Exportar</div>
+      <div style="font-weight:700; font-size:15px;">Exportar</div>
       <button class="logout-btn" id="btnRepExpCerrar" title="Cerrar">✕</button>
     </div>
     <div style="padding:16px 22px; display:flex; flex-direction:column; gap:12px;">
       <div style="display:flex; align-items:center; justify-content:space-between;">
-        <span class="ins-lab">Qué incluir</span>
+        <span class="ins-lab">Financiero</span>
         <span style="display:flex; gap:12px; font-size:12.5px; font-weight:600;"><a href="#" id="btnRepTodos" style="color:var(--accent);">Todos</a><a href="#" id="btnRepNinguno" style="color:var(--gray-500);">Ninguno</a></span>
       </div>
       <label class="rep-chk"><input type="checkbox" data-report-toggle="estado" checked> Estado de resultados</label>
@@ -1516,6 +1517,14 @@
       <label class="rep-chk"><input type="checkbox" data-report-toggle="cxc" checked> Cuentas por cobrar</label>
       <label class="rep-chk"><input type="checkbox" data-report-toggle="presupuesto" checked> Presupuesto vs. real</label>
       <label class="rep-chk"><input type="checkbox" data-report-toggle="detalle" checked> Detalle de movimientos <span class="muted" style="font-size:12px;font-weight:500;">no sale al imprimir</span></label>
+      <div id="repOpGrupo" style="display:flex; flex-direction:column; gap:12px;">
+        <span class="ins-lab" style="margin-top:4px;">Operativo <span class="muted" style="font-size:12px;font-weight:500;text-transform:none;letter-spacing:0;">solo en archivo</span></span>
+        <label class="rep-chk"><input type="checkbox" data-report-toggle="op_resumen" checked> Resumen del torneo</label>
+        <label class="rep-chk"><input type="checkbox" data-report-toggle="op_cats" checked> Por categoría</label>
+        <label class="rep-chk"><input type="checkbox" data-report-toggle="op_ins" checked> Inscripciones</label>
+        <label class="rep-chk"><input type="checkbox" data-report-toggle="op_par" checked> Partidos</label>
+        <label class="rep-chk"><input type="checkbox" data-report-toggle="op_jug" checked> Parejas que jugaron</label>
+      </div>
     </div>
     <div style="display:flex; justify-content:flex-end; gap:8px; padding:14px 20px; border-top:1px solid var(--border);">
       <button class="btn" id="btnRepExpCancelar" style="margin-right:auto;">Cancelar</button>
@@ -2056,10 +2065,11 @@
           <div class="page-sub" id="insSub">0 inscripciones</div>
         </div>
         <div class="actions">
-          <button class="btn" id="btnAbrirCategorias" data-toggle-form="categorias" style="display:none;">Categorías</button>
-          <button class="btn" id="btnPagoLinea" style="display:none;">Inscripción en línea</button>
-          <button class="btn" id="btnJugadoresTorneo">Exportar parejas</button>
-          <button class="btn" id="btnImportarIns" data-w="inscripciones">Importar Excel / CSV</button>
+          <button class="btn ins-oculto" id="btnAbrirCategorias" data-toggle-form="categorias" style="display:none;">Categorías</button>
+          <button class="btn ins-oculto" id="btnPagoLinea" style="display:none;">Inscripción en línea</button>
+          <button class="btn ins-oculto" id="btnJugadoresTorneo">Exportar parejas</button>
+          <button class="btn ins-oculto" id="btnImportarIns" data-w="inscripciones">Importar Excel / CSV</button>
+          <button class="btn btn-ico" id="btnInsMas" aria-label="Más opciones" aria-haspopup="menu" style="position:relative;">⋯<span id="insMasN" style="display:none;position:absolute;top:-6px;right:-6px;background:#C4554D;color:#fff;border-radius:99px;padding:0 6px;font-size:11px;font-weight:700;line-height:17px;"></span></button>
           <button class="btn btn-primary" data-w="inscripciones" data-toggle-form="inscripcion">+ Nueva Inscripción</button>
         </div>
       </div>
@@ -2403,7 +2413,7 @@
           <div class="page-title">Reportes</div>
           <div class="page-sub">Cuánto entró, cuánto salió, en qué se gastó y cómo va contra lo presupuestado</div>
         </div>
-        <div class="no-print" style="display:flex;gap:8px;flex-wrap:wrap;"><button class="btn no-print" id="btnRepCompleto">Reporte general</button><button class="btn btn-primary no-print" id="btnImprimirReporte">Imprimir / Exportar <span style="font-size:9px;font-weight:700;background:rgba(255,255,255,0.25);padding:1px 6px;border-radius:5px;margin-left:4px;">PRO</span></button></div>
+        <button class="btn btn-primary no-print" id="btnImprimirReporte">Exportar <span style="font-size:9px;font-weight:700;background:rgba(255,255,255,0.25);padding:1px 6px;border-radius:5px;margin-left:4px;">PRO</span></button>
       </div>
 
       <div class="print-only" id="repPrintHead" style="display:none;">
@@ -2619,16 +2629,7 @@
         </div>
       </div>
 
-      <div class="card cfg-fila" id="reporteGeneralCard" style="display:none; padding:18px 20px;">
-        <div class="cfg-ico blue" style="margin:0;"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5Z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg></div>
-        <div>
-          <div class="cfg-titulo" style="font-size:14.5px;">Reporte General del Torneo</div>
-          <div class="cfg-sub" style="font-size:12.5px;margin-top:2px;">Este torneo ya está finalizado. Genera un PDF con todo lo financiero de principio a fin: Estado de Resultados, categorías, flujo de caja y presupuesto vs. real.</div>
-        </div>
-        <button class="btn btn-primary" id="btnReporteGeneral" style="flex-shrink:0;">Generar Reporte <span style="font-size:9px;font-weight:700;background:rgba(255,255,255,0.25);padding:1px 6px;border-radius:5px;margin-left:4px;">PRO</span></button>
-      </div>
-
-      <div class="muted" style="font-size:12px;">
+            <div class="muted" style="font-size:12px;">
         <a href="#" data-open-legal="terminos" style="color:inherit;text-decoration:underline;">Términos y Condiciones</a>
         &nbsp;·&nbsp;
         <a href="#" data-open-legal="privacidad" style="color:inherit;text-decoration:underline;">Política de Privacidad</a>
@@ -2650,7 +2651,7 @@
 <script src="ranking.js"></script>
 <script>
   // VERSIÓN DE LA APP — súbela cada vez que cambie el código (se muestra abajo en el menú lateral).
-  var APP_VERSION = '1.24.3';
+  var APP_VERSION = '1.25.0';
   (function(){ var v = document.getElementById('appVersion'); if (v) v.textContent = 'CourtOS · v' + APP_VERSION; var tv = document.getElementById('tpVersion'); if (tv) tv.textContent = 'CourtOS · v' + APP_VERSION; var c = document.getElementById('cfgVersion'); if (c) c.textContent = 'CourtOS v' + APP_VERSION; })();
 (function(){
   'use strict';
@@ -5383,6 +5384,7 @@
   });
   byId('btnImprimirReporte').addEventListener('click', function(){
     if (!esPro()) { alert('Exportar a PDF es una función PRO de tu cuenta. Actívala para poder descargar tus reportes.'); return; }
+    byId('repOpGrupo').style.display = puedeVer('inscripciones') ? '' : 'none';
     byId('repExportModal').classList.add('show');
   });
   function cerrarRepExport(){ byId('repExportModal').classList.remove('show'); }
@@ -5521,16 +5523,16 @@
   function exportarReporte(formato){
     if (!esPro()) { alert('Exportar es una función PRO de tu cuenta. Actívala para poder descargar tus reportes.'); return; }
     var hojas = expHojas();
-    if (!hojas.length) { alert('Marca al menos un reporte para exportar.'); return; }
+    var ops = {}; document.querySelectorAll('[data-report-toggle^="op_"]').forEach(function(cb){ if (cb.checked && puedeVer('inscripciones')) ops[cb.dataset.reportToggle] = 1; });
+    if (!hojas.length && !Object.keys(ops).length) { alert('Marca al menos un reporte para exportar.'); return; }
     var nombre = expNombre((torneoData.nombre || 'torneo').replace(/[^\w\-]+/g, '-') + '-reportes');
-    if (formato === 'csv') { expCSV(hojas, nombre); cerrarRepExport(); return; }
-    if (formato === 'pdf') {
-      var bp = byId('btnRepExpPdf'); bp.disabled = true;
-      expPDF(hojas, nombre).then(function(){ cerrarRepExport(); }).catch(function(e){ alert(e.message || 'No se pudo crear el PDF.'); }).then(function(){ bp.disabled = false; });
-      return;
-    }
-    var b = byId('btnRepExpXlsx'); b.disabled = true;
-    expXLSX(hojas, nombre).then(function(){ cerrarRepExport(); }).catch(function(e){ alert(e.message || 'No se pudo crear el Excel.'); }).then(function(){ b.disabled = false; });
+    var btn = byId(formato === 'csv' ? 'btnRepExpCsv' : formato === 'pdf' ? 'btnRepExpPdf' : 'btnRepExpXlsx'); btn.disabled = true;
+    (Object.keys(ops).length && window.ReporteGeneral ? ReporteGeneral.hojasTorneo(ops) : Promise.resolve([])).then(function(extra){
+      var todas = extra.concat(hojas);
+      if (!todas.length) throw new Error('No hay nada que exportar con esa selección.');
+      if (formato === 'csv') { expCSV(todas, nombre); return; }
+      return formato === 'pdf' ? expPDF(todas, nombre) : expXLSX(todas, nombre);
+    }).then(function(){ cerrarRepExport(); }).catch(function(e){ alert(e.message || 'No se pudo crear el archivo.'); }).then(function(){ btn.disabled = false; });
   }
   byId('btnRepExpCsv').addEventListener('click', function(){ exportarReporte('csv'); });
   byId('btnRepExpXlsx').addEventListener('click', function(){ exportarReporte('xlsx'); });
@@ -5559,20 +5561,6 @@
   });
   byId('btnLimpiarFiltroRep').addEventListener('click', function(){ byId('rep_periodo').value = 'TODO'; byId('repRango').style.display = 'none'; this.style.display = 'none'; });
   irPestanaRep('estado');
-
-  // Reporte General del Torneo (Configuración, solo cuando ya está
-  // FINALIZADA): reutiliza toda la pantalla de Reportes — quita el filtro
-  // de fechas para cubrir la vida completa del torneo, marca todas las
-  // secciones para exportar, y abre el diálogo de impresión/PDF.
-  byId('btnReporteGeneral').addEventListener('click', function(){
-    if (!esPro()) { alert('El Reporte General es una función PRO de tu cuenta. Actívala para poder generarlo.'); return; }
-    byId('rep_desde').value = ''; byId('rep_hasta').value = '';
-    document.querySelectorAll('[data-report-toggle]').forEach(function(cb){ cb.checked = true; });
-    aplicarSeleccionReporte();
-    renderReportes();
-    setView('reportes');
-    setTimeout(function(){ window.print(); }, 200);
-  });
 
   // ---------- selección de secciones a exportar/imprimir ----------
   function aplicarSeleccionReporte(){
@@ -5852,7 +5840,6 @@
     }
 
     byId('btnFinalizarTorneo').style.display = (isAdminMode && esDueno() && torneoData.estado !== 'FINALIZADA') ? 'inline-block' : 'none';
-    byId('reporteGeneralCard').style.display = (torneoData.estado === 'FINALIZADA') ? 'flex' : 'none';
   }
 
   // Panel de tarifas (Regular, Preventa, ...): tarifa vigente + alta/renombre/baja.
@@ -6793,10 +6780,24 @@
   if (window.CompetenciaPublico) CompetenciaPublico.conectar(window.CourtOSAPI, window.Competencia, window.CompetenciaProgUI);
   if (window.InscripcionLinea) InscripcionLinea.conectar(window.CourtOSAPI);
   if (window.ReporteGeneral) ReporteGeneral.conectar(window.CourtOSAPI);
-  byId('btnJugadoresTorneo').addEventListener('click', function(){
-    var b = this;
-    miniMenu(b, [{ t:'Excel', fn:function(){ ReporteGeneral.exportarJugadores('xlsx'); } }, { t:'CSV', fn:function(){ ReporteGeneral.exportarJugadores('csv'); } }, { t:'PDF', fn:function(){ ReporteGeneral.exportarJugadores('pdf'); } }]);
+  function insMasBadge(){
+    var n = (byId('btnPagoLinea').textContent.match(/(\d+)\s*$/) || [])[1] || '', e = byId('insMasN');
+    e.textContent = n; e.style.display = n ? '' : 'none';
+  }
+  new MutationObserver(insMasBadge).observe(byId('btnPagoLinea'), { childList: true, characterData: true, subtree: true });
+  byId('btnInsMas').addEventListener('click', function(ev){
+    ev.stopPropagation();
+    var vis = function(id){ var b = byId(id); return b.style.display !== 'none' && !b.classList.contains('perm-hide'); }, it = [];
+    if (vis('btnAbrirCategorias')) it.push({ t:'Categorías y tarifas', fn:function(){ byId('btnAbrirCategorias').click(); } });
+    if (vis('btnPagoLinea')) { var n = (byId('btnPagoLinea').textContent.match(/(\d+)\s*$/) || [])[1]; it.push({ t:'Inscripción en línea' + (n ? ' (' + n + ' por confirmar)' : ''), fn:function(){ byId('btnPagoLinea').click(); } }); }
+    if (vis('btnImportarIns')) it.push({ t:'Importar Excel / CSV', fn:function(){ byId('btnImportarIns').click(); } });
+    it.push({ t:'Exportar parejas', fn:function(){ menuParejas(byId('btnInsMas')); } });
+    miniMenu(this, it);
   });
+  function menuParejas(b){
+    miniMenu(b, [{ t:'Excel', fn:function(){ ReporteGeneral.exportarJugadores('xlsx'); } }, { t:'CSV', fn:function(){ ReporteGeneral.exportarJugadores('csv'); } }, { t:'PDF', fn:function(){ ReporteGeneral.exportarJugadores('pdf'); } }]);
+  }
+  byId('btnJugadoresTorneo').addEventListener('click', function(){ menuParejas(byId('btnInsMas')); });
   if (window.CourtRanking) CourtRanking.conectar({ db: fsdb, esc: esc, confirmar: confirmar });
 
   function renderAll(){

@@ -246,6 +246,20 @@
       if (!p.op && !p.fin) { alert('Tu acceso a este torneo no incluye inscripciones ni finanzas.'); return; }
       abrir(t.data.nombre || 'Torneo', [{ uid: t.ownerUid, id: t.id }], p);
     },
+    // Hojas operativas del torneo abierto, para el diálogo Exportar de Reportes. sel: {op_resumen, op_cats, op_ins, op_par, op_jug}
+    hojasTorneo: function (sel) {
+      var t = api.torneo(), nombres = { op_resumen: 'Resumen', op_cats: 'Por categoría', op_ins: 'Inscripciones', op_par: 'Partidos', op_jug: 'Parejas que jugaron' };
+      return cargar(t.ownerUid, t.id).then(function (d) {
+        var perm = permisos(), T = analizar(d, { op: perm.op, fin: perm.fin });
+        var res = construir([d], T.nombre, { op: perm.op, fin: perm.fin }).hojas, out = [];
+        Object.keys(nombres).forEach(function (k) {
+          if (!sel[k]) return;
+          var h = res.filter(function (x) { return x.n === nombres[k]; })[0];
+          if (h) out.push({ n: k === 'op_resumen' ? 'Resumen del torneo' : h.n, f: h.f });
+        });
+        return out;
+      });
+    },
     exportarJugadores: function (formato) {
       var t = api.torneo();
       return cargar(t.ownerUid, t.id).then(function (d) {

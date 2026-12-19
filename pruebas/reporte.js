@@ -67,3 +67,12 @@ console.log('reporte general OK');
     d.partidos = []; return win.ReporteGeneral.exportarJugadores('xlsx');
   }).then(function () { assert.equal(got.h[0].f.length, 1 + 3, 'sin partidos: todas las parejas inscritas'); console.log('exportar jugadores OK'); });
 })();
+(function () {
+  var JSDOM = require(process.env.JSDOM_PATH).JSDOM, win = new JSDOM('<body></body>', { runScripts: 'outside-only' }).window, d = T('Open', 0);
+  function ref(d) { return { get: function () { return Promise.resolve({ exists: true, data: function () { return d.data; } }); }, collection: function (c) { return { get: function () { return Promise.resolve({ docs: (d[c] || []).map(function (x) { return { id: x.id, data: function () { var y = Object.assign({}, x); delete y.id; return y; } }; }) }); } }; } }; }
+  win.firebase = { firestore: function () { return { collection: function () { return { doc: function () { return { collection: function () { return { doc: function () { return ref(d); }, get: function () { return Promise.resolve({ docs: [] }); } }; } }; } }; } }; } };
+  win.eval(fs.readFileSync(__dirname + '/../reporte-general.js', 'utf8'));
+  win.ReporteGeneral.conectar({ esc: String, puedeVer: function () { return true; }, torneo: function () { return { id: 'Open', ownerUid: 'u', data: {} }; } });
+  win.ReporteGeneral.hojasTorneo({ op_resumen: 1, op_ins: 1, op_jug: 1 }).then(function (h) {
+    assert.deepEqual(h.map(function (x) { return x.n; }), ['Resumen del torneo', 'Inscripciones', 'Parejas que jugaron']); console.log('hojas del diálogo OK'); });
+})();
