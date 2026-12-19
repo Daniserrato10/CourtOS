@@ -37,6 +37,7 @@
     b.style.display = api.esDueno() ? '' : 'none';
     var n = pendientes().length;
     b.innerHTML = 'Inscripción en línea' + (n ? ' <span style="background:#C4554D;color:#fff;border-radius:99px;padding:1px 8px;font-size:11.5px;font-weight:700;margin-left:4px;">' + n + '</span>' : '');
+    if (api.resumen) api.resumen();
   }
 
   // ---------- aceptar / rechazar ----------
@@ -182,6 +183,7 @@
 
   window.InscripcionLinea = {
     conectar: function (a) { api = a; var b = byId('btnPagoLinea'); if (b && !b._il) { b._il = true; b.addEventListener('click', abrir); } },
+    pendientes: pendientes,
     iniciar: function () { escuchar(); barra(); },
     render: function () { escuchar(); barra(); },
     limpiar: function () { if (S.unsub) { S.unsub(); S.unsub = null; } S.code = ''; S.sol = []; S.abierto = false; cerrar(); barra(); },

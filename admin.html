@@ -244,7 +244,7 @@
   .av-tx{flex:1;min-width:0}.av-tx b{display:block;font-size:14px;font-weight:600}.av-tx span{font-size:12px;color:var(--gray-500)}
   .av-x{background:none;border:0;color:var(--gray-500);font-size:16px;cursor:pointer;padding:4px 6px;line-height:1}
   .av-x:hover{color:var(--ink)}
-  .dash-two{display:grid;grid-template-columns:1fr 1fr;gap:14px}.dash-two .dash-card{margin-bottom:0}
+  .dash-two{display:grid;grid-template-columns:1fr;gap:14px}.dash-two .dash-card{margin-bottom:0}
   .dc-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 20px;border-top:1px solid var(--border)}
   .dc-row:first-child{border-top:0}.dc-row b{font-size:13.5px;font-weight:600;display:block}.dc-row small{font-size:12px;color:var(--gray-500)}
   .dc-row .btn{padding:5px 12px;font-size:12.5px}.dc-amt{font-weight:700;font-variant-numeric:tabular-nums;font-size:13.5px}
@@ -276,6 +276,7 @@
   .eq-acc-k{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--gray-500)}
   .eq-acc-i b,.eq-acc-t b{margin-left:4px;font-variant-numeric:tabular-nums}.eq-acc-t{margin-left:auto;font-size:14px}.eq-acc-t b{font-size:16px}
   .eq-acc-i .logout-btn{padding:0 4px;margin-left:2px;font-size:11px}
+  .cfg-wrap2[data-t="torneo"] [data-cfgtab]:not([data-cfgtab="torneo"]), .cfg-wrap2[data-t="equipo"] [data-cfgtab]:not([data-cfgtab="equipo"]), .cfg-wrap2[data-t="avisos"] [data-cfgtab]:not([data-cfgtab="avisos"]) { display: none !important; }
   .cfg-sec{font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--gray-500);margin:8px 0 -6px}
   .rep-desc{font-size:13.5px;margin:2px 0 12px}
   .rep-filtro{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:18px;font-size:13px}
@@ -2010,15 +2011,11 @@
       </div>
       <div class="dash-strip" id="dashStrip"></div>
       <div class="dash-card" id="dashAvisosCard">
-        <div class="dash-card-h"><div style="display:flex;align-items:center;gap:10px;"><b>Avisos</b><span class="dash-count" id="dashAvisosN">0</span></div>
+        <div class="dash-card-h"><div style="display:flex;align-items:center;gap:10px;"><b>Por hacer</b><span class="dash-count" id="dashAvisosN">0</span></div>
           <button class="dash-link" id="btnCfgAvisos"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>Configurar avisos</button></div>
         <div id="dashAvisos"></div>
       </div>
       <div class="dash-two">
-        <div class="dash-card">
-          <div class="dash-card-h"><b>Por cobrar</b><button class="dash-link" id="dashVerCobrar" data-nav="inscripciones"></button></div>
-          <div id="dashPorCobrar"></div>
-        </div>
         <div class="dash-card">
           <div class="dash-card-h"><b>Actividad reciente</b></div>
           <div id="dashActividad"></div>
@@ -2577,16 +2574,17 @@
 
     <!-- CONFIGURACIÓN -->
     <section class="view" data-view="configuracion">
-     <div class="cfg-wrap2">
+     <div class="cfg-wrap2" data-t="torneo">
       <div class="page-head">
         <div>
           <div class="page-title">Configuración</div>
           <div class="page-sub">Datos, equipo y seguridad de este torneo.</div>
         </div>
       </div>
+      <div class="rep-tabs" id="cfgTabs"><button class="on" data-cfg-go="torneo">Torneo</button><button data-cfg-go="equipo">Equipo y seguridad</button><button data-cfg-go="avisos">Avisos</button></div>
 
-      <div class="cfg-sec">Torneo</div>
-      <div class="card cfg-card" id="cfgPortada" style="gap:20px;padding:24px 26px !important;">
+      <div class="cfg-sec" data-cfgtab="torneo">Torneo</div>
+      <div class="card cfg-card" data-cfgtab="torneo" id="cfgPortada" style="gap:20px;padding:24px 26px !important;">
         <div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap;">
           <div class="cfg-mark" id="cfgMark">T</div>
           <div style="flex:1;min-width:180px;">
@@ -2600,8 +2598,8 @@
       </div>
 
 
-      <div class="cfg-sec" id="cfgSecEquipo">Equipo</div>
-      <div class="card cfg-card" id="compartirCard" style="display:none;padding:0 !important;gap:0;overflow:hidden;">
+      <div class="cfg-sec" id="cfgSecEquipo" data-cfgtab="equipo">Equipo</div>
+      <div class="card cfg-card" data-cfgtab="equipo" id="compartirCard" style="display:none;padding:0 !important;gap:0;overflow:hidden;">
         <div class="cfg-card-h" style="padding:18px 22px;border-bottom:1px solid var(--border);">
           <div><div class="cfg-card-t" style="margin:0;">Equipo</div><div class="muted" style="font-size:13px;margin-top:2px;">Quién puede ver y editar este torneo</div></div>
           <button class="btn" id="btnAbrirInvitar">+ Invitar persona</button>
@@ -2612,14 +2610,14 @@
         </div>
       </div>
 
-      <div class="cfg-sec">Avisos</div>
-      <div class="card cfg-card" id="cfgAvisosCard" style="flex-direction:row;align-items:center;gap:16px;padding:16px 22px !important;">
+      <div class="cfg-sec" data-cfgtab="avisos">Avisos</div>
+      <div class="card cfg-card" data-cfgtab="avisos" id="cfgAvisosCard" style="flex-direction:row;align-items:center;gap:16px;padding:16px 22px !important;">
         <div style="flex:1;"><div class="cfg-titulo" style="font-size:15px;">Avisos del Resumen</div><div class="cfg-sub">Elige qué te avisa el Resumen y desde cuándo.</div></div>
         <button class="dash-link" id="btnCfgAvisos2">Configurar ›</button>
       </div>
 
-      <div class="cfg-sec">Seguridad</div>
-      <div class="card cfg-card" id="adminBanner" style="flex-direction:row;align-items:center;gap:16px;flex-wrap:wrap;padding:16px 22px !important;">
+      <div class="cfg-sec" data-cfgtab="equipo">Seguridad</div>
+      <div class="card cfg-card" data-cfgtab="equipo" id="adminBanner" style="flex-direction:row;align-items:center;gap:16px;flex-wrap:wrap;padding:16px 22px !important;">
         <div class="cfg-ico" id="adminIcono" style="margin:0;"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="10.5" width="15" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg></div>
         <div style="flex:1;min-width:220px;">
           <div class="cfg-titulo" id="adminBannerTitulo" style="font-size:15px;">Modo Administrador</div>
@@ -2654,7 +2652,7 @@
 <script src="ranking.js"></script>
 <script>
   // VERSIÓN DE LA APP — súbela cada vez que cambie el código (se muestra abajo en el menú lateral).
-  var APP_VERSION = '1.25.1';
+  var APP_VERSION = '1.26.0';
   (function(){ var v = document.getElementById('appVersion'); if (v) v.textContent = 'CourtOS · v' + APP_VERSION; var tv = document.getElementById('tpVersion'); if (tv) tv.textContent = 'CourtOS · v' + APP_VERSION; var c = document.getElementById('cfgVersion'); if (c) c.textContent = 'CourtOS v' + APP_VERSION; })();
 (function(){
   'use strict';
@@ -4236,22 +4234,26 @@
 
     var av = avisosCalcular();
     byId('dashAvisosCard').style.display = '';
-    byId('dashAvisosN').textContent = av.length;
-    byId('dashAvisos').innerHTML = av.length ? av.map(function(a){
-      return '<div class="av-item"><div class="av-ic">'+esc(a.ic)+'</div><div class="av-tx"><b>'+esc(a.t)+'</b><span>'+esc(a.s)+'</span></div>' +
-        (a.nav ? '<button class="dash-link" data-av-nav="'+a.nav+'">'+esc(a.a)+'</button>' : '') +
-        '<button class="av-x" data-av-x="'+a.k+'" data-av-sig="'+esc(a.sig)+'" title="Descartar aviso" aria-label="Descartar aviso">×</button></div>';
-    }).join('') : '<div class="dc-empty">Todo al día. No hay avisos por ahora.</div>';
-
-    var vivas = inscripciones.filter(function(x){ return x.estadoIns !== 'CANCELADA' && x.estadoPago !== 'APROBADO' && valorCobrable(x) - pagadoTotalIns(x) > 0; })
+    var W = 'display:inline-block;min-width:58px;text-align:center;', P = W+'background:var(--red-bg);color:var(--red-tx);', A = W+'background:var(--amber-bg);color:var(--amber-tx);', G = W+'background:var(--green-bg);color:var(--green-tx);';
+    var fila = function(tag, est, t, sub, btn){ return '<div class="av-item"><span class="dash-count" style="'+est+'">'+tag+'</span><div class="av-tx"><b>'+t+'</b><span>'+sub+'</span></div>'+btn+'</div>'; };
+    var items = [];
+    if (window.InscripcionLinea && InscripcionLinea.pendientes) InscripcionLinea.pendientes().forEach(function(x){
+      items.push(fila('Pago', P, esc((x.j1Nombre||'') + (x.j2Nombre ? ' / '+x.j2Nombre : '')) + ' · ' + money(x.monto||0), esc(x.categoriaNombre||'') + ' · comprobante enviado', '<button class="btn btn-primary" data-ph-pago="1" style="padding:5px 12px;font-size:12.5px;">Revisar</button>'));
+    });
+    var vivas = (insOk ? inscripciones : []).filter(function(x){ return x.estadoIns !== 'CANCELADA' && x.estadoPago !== 'APROBADO' && valorCobrable(x) - pagadoTotalIns(x) > 0; })
       .sort(function(a,b){ return (valorCobrable(b)-pagadoTotalIns(b)) - (valorCobrable(a)-pagadoTotalIns(a)); });
-    var btnV = byId('dashVerCobrar'); btnV.textContent = vivas.length > 3 ? 'Ver las '+vivas.length : (vivas.length ? 'Ver inscripciones' : '');
-    byId('dashPorCobrar').innerHTML = vivas.length ? vivas.slice(0,3).map(function(i){
-      var canC = puedeEditar('inscripciones');
-      return '<div class="dc-row"><div><b>'+esc(i.j1Nombre + (i.j2Nombre ? ' / '+i.j2Nombre : ''))+'</b><small>'+esc(i.categoriaNombre||'')+'</small></div>' +
-        '<div style="display:flex;align-items:center;gap:12px;"><span class="dc-amt" style="color:var(--amber-tx);">'+money(valorCobrable(i)-pagadoTotalIns(i))+'</span>' +
-        (canC ? '<button class="btn" data-dash-cobrar="'+i.id+'">Cobrar</button>' : '') + '</div></div>';
-    }).join('') : '<div class="dc-empty">Nada por cobrar.</div>';
+    var canC = puedeEditar('inscripciones');
+    vivas.slice(0,3).forEach(function(i){
+      items.push(fila('Cobrar', A, esc(i.j1Nombre + (i.j2Nombre ? ' / '+i.j2Nombre : '')) + ' · debe ' + money(valorCobrable(i)-pagadoTotalIns(i)), esc(i.categoriaNombre||''), canC ? '<button class="btn" data-dash-cobrar="'+i.id+'" style="padding:5px 12px;font-size:12.5px;">Cobrar</button>' : ''));
+    });
+    if (vivas.length > 3) items.push('<div class="av-item"><div class="av-tx"><span>y '+(vivas.length-3)+' más con saldo por cobrar</span></div><button class="dash-link" data-av-nav="inscripciones">Ver inscripciones</button></div>');
+    av.filter(function(a){ return a.k !== 'saldo'; }).forEach(function(a){
+      items.push('<div class="av-item"><span class="dash-count" style="'+(a.k==='gastos' ? A : G)+'">'+(a.k==='gastos' ? 'Pagar' : 'Aviso')+'</span><div class="av-tx"><b>'+esc(a.t)+'</b><span>'+esc(a.s)+'</span></div>' +
+        (a.nav ? '<button class="dash-link" data-av-nav="'+a.nav+'">'+esc(a.a)+'</button>' : '') +
+        '<button class="av-x" data-av-x="'+a.k+'" data-av-sig="'+esc(a.sig)+'" title="Descartar aviso" aria-label="Descartar aviso">×</button></div>');
+    });
+    byId('dashAvisosN').textContent = items.length;
+    byId('dashAvisos').innerHTML = items.length ? items.join('') : '<div class="dc-empty">Todo al día. No hay nada por hacer.</div>';
 
     var recientes = !finOk ? [] : movimientos.filter(function(m){ return movActivo(m) && !esAparte(m); }).sort(function(a,b){ return (b.fecha||0)-(a.fecha||0); }).slice(0,3);
     byId('dashActividad').innerHTML = recientes.length ? recientes.map(function(m){
@@ -4268,11 +4270,13 @@
     return torneoRef.set(patch, { merge: true }).catch(function(e){ alert('No se pudo guardar: ' + e.message); });
   }
   byId('dashAvisos').addEventListener('click', function(e){
+    var pg = e.target.closest('[data-ph-pago]'); if (pg){ if (window.InscripcionLinea) InscripcionLinea.abrir(); return; }
+    var cb = e.target.closest('[data-dash-cobrar]'); if (cb){ setView('inscripciones'); abrirFormPago(cb.dataset.dashCobrar); return; }
     var n = e.target.closest('[data-av-nav]'); if (n){ setView(n.dataset.avNav); return; }
     var x = e.target.closest('[data-av-x]');
     if (x){ var o = Object.assign({}, torneoData.avisosOcultos || {}); o[x.dataset.avX] = x.dataset.avSig; guardarAvisos({ avisosOcultos: o }); }
   });
-  byId('dashPorCobrar').addEventListener('click', function(e){ var b = e.target.closest('[data-dash-cobrar]'); if (b){ setView('inscripciones'); abrirFormPago(b.dataset.dashCobrar); } });
+
   var avPropiosTmp = [];
   function avPintarPropios(){
     byId('avPropios').innerHTML = avPropiosTmp.map(function(p,i){ return '<div class="av-pr"><span>'+esc(p.texto)+(p.fecha?' · '+esc(fmtDateFull(p.fecha)):'')+'</span><button class="av-x" data-av-del="'+i+'" aria-label="Quitar">×</button></div>'; }).join('');
@@ -5548,6 +5552,10 @@
     var nombre = expNombre('jugadores-courtos'), h = [{ n: 'Jugadores', f: f }];
     expXLSX(h, nombre).catch(function(){ expCSV(h, nombre); flashBarra('Sin conexión al lector de Excel: se descargó en CSV'); });
   });
+  document.querySelectorAll('#cfgTabs button').forEach(function(b){ b.addEventListener('click', function(){
+    document.querySelectorAll('#cfgTabs button').forEach(function(x){ x.classList.toggle('on', x === b); });
+    b.closest('.cfg-wrap2').dataset.t = b.dataset.cfgGo;
+  }); });
   function irPestanaRep(k){
     document.querySelectorAll('#repTabs button').forEach(function(b){ b.classList.toggle('on', b.dataset.repGo === k); });
     document.querySelectorAll('#view-reportes [data-rep-tab], [data-view="reportes"] [data-rep-tab]').forEach(function(el){ el.classList.toggle('tab-off', el.dataset.repTab !== k); });
@@ -6777,7 +6785,7 @@
       if (formato === 'csv') { expCSV(hojas, nombre); return Promise.resolve(); }
       return formato === 'pdf' ? expPDF(hojas, nombre, titulo) : expXLSX(hojas, nombre);
     },
-    cuentas: function(){ return cuentas; }, usuario: function(){ return currentUserEmail; }, sincronizarJugador: sincronizarJugador,
+    cuentas: function(){ return cuentas; }, usuario: function(){ return currentUserEmail; }, sincronizarJugador: sincronizarJugador, resumen: function(){ try { renderDashboard(); } catch(e){} },
     precioActual: function(cat){ return precioCategoria(cat, tarifaActivaId()); }, tarifaActual: function(){ var t = tarifaById(tarifaActivaId()); return { id: t.id, nombre: t.nombre }; }
   };
   if (window.Competencia) Competencia.conectar(window.CourtOSAPI);
