@@ -46,10 +46,12 @@
   function mia(m) { return esMia(m.regA) || esMia(m.regB); }
   function nombreRonda(m) { var f = (m.totalRondas || 1) - m.ronda; return f === 0 ? 'Final' : f === 1 ? 'Semifinal' : f === 2 ? 'Cuartos de final' : f === 3 ? 'Octavos de final' : 'Ronda ' + m.ronda; }
   function faseTxt(m) { return m.fase === 'grupo' ? 'Grupo ' + m.grupo : nombreRonda(m); }
+  function reprog(m) { return !!m.reprog && !decidido(m); }
+  function chipRep(m) { return reprog(m) ? '<span class="rep">Reprogramado</span>' : ''; }
   function faltaTxt(m) {
     if (!m.dia || !m.hora) return 'Aún sin horario';
     var h = hoy();
-    if (m.dia === h) { var d = (+m.hora.slice(0, 2)) * 60 + (+m.hora.slice(3)) - ahoraMin(); if (d <= 0) return 'Hoy · ya te toca'; return 'Hoy · en ' + (d >= 60 ? Math.floor(d / 60) + ' h ' + (d % 60 ? d % 60 + ' min' : '') : d + ' min'); }
+    if (m.dia === h) { var d = (+m.hora.slice(0, 2)) * 60 + (+m.hora.slice(3)) - ahoraMin(); if (d <= 0) return 'Hoy'; return 'Hoy · en ' + (d >= 60 ? Math.floor(d / 60) + ' h ' + (d % 60 ? d % 60 + ' min' : '') : d + ' min'); }
     var dias = Math.round((new Date(m.dia + 'T12:00:00Z') - new Date(h + 'T12:00:00Z')) / 86400000);
     return dias === 1 ? 'Mañana' : diaTxt(m.dia, true);
   }
@@ -532,7 +534,7 @@
     return '';
   }
   function mini(m) {
-    return '<div class="mini' + (enVivo(m) ? ' live' : '') + (mia(m) ? ' mine' : '') + '"><div class="mt"><span>' + (m.hora ? esc(hora12(m.hora)) : '—') + '</span><span>' + esc(canchaNombre(m.canchaId)) + '</span></div>' +
+    return '<div class="mini' + (enVivo(m) ? ' live' : '') + (mia(m) ? ' mine' : '') + '"><div class="mt"><span>' + (m.hora ? esc(hora12(m.hora)) : '—') + '</span><span>' + esc(canchaNombre(m.canchaId)) + '</span></div>' + chipRep(m) +
       '<div class="ml"><b>' + esc(lado(m, 'A')) + '</b><em>' + esc(ptsLado(m, 0)) + '</em></div><div class="ml"><b>' + esc(lado(m, 'B')) + '</b><em>' + esc(ptsLado(m, 1)) + '</em></div></div>';
   }
   function proxLista() { return S.partidos.filter(function (m) { return !decidido(m) && !enVivo(m) && m.estado === 'PENDIENTE' && m.dia && m.canchaId; }).sort(function (a, b) { return clave(a) < clave(b) ? -1 : 1; }); }
@@ -546,10 +548,15 @@
     if (!S.yo) h += '';
     else if (prox) {
       var rival = esMia(prox.regA) ? 'B' : 'A';
-      h += '<div class="proximo">' + CANCHA + '<small>Tu próximo partido</small><div class="cuando">' + (prox.hora ? esc(hora12(prox.hora)) : 'Por definir') + '</div><div class="falta">' + esc(faltaTxt(prox)) + '</div><div class="rival">' + circulos(prox, rival) + '<span><small>contra</small><b>' + esc(lado(prox, rival)) + '</b></span></div>' + (prox.canchaId ? '<span class="cn2">' + esc(canchaNombre(prox.canchaId)) + '</span>' : '') + '</div>';
+      h += '<div class="proximo">' + CANCHA + '<small>Tu próximo partido</small><div class="cuando">' + (prox.hora ? esc(hora12(prox.hora)) : 'Por definir') + '</div><div class="falta">' + esc(faltaTxt(prox)) + '</div>' + chipRep(prox) + '<div class="rival">' + circulos(prox, rival) + '<span><small>contra</small><b>' + esc(lado(prox, rival)) + '</b></span></div>' + (prox.canchaId ? '<span class="cn2">' + esc(canchaNombre(prox.canchaId)) + '</span>' : '') + '</div>';
     } else h += '<div class="proximo vac"><small>Tu próximo partido</small><div class="falta">' + (lista.length ? 'No tienes más partidos por ahora' : 'Aún no tienes partidos programados') + '</div></div>';
     h += tarjetaIns();
     if (S.web && (S.web.descripcion || S.web.sede)) h += '<div class="sobre">' + (S.web.sede || S.web.ciudad ? '<div class="sd">' + (S.web.sede ? '<span>' + esc(S.web.sede) + '</span>' : '') + (S.web.ciudad ? '<span>' + esc(S.web.ciudad) + '</span>' : '') + '</div>' : '') + (S.web.descripcion ? '<p>' + esc(S.web.descripcion).replace(/\n/g, '<br>') + '</p>' : '') + '</div>';
+    var podios = S.cats.map(function (c) {
+      var pos = M.posiciones(S.partidos.filter(function (m) { return m.categoriaId === c.id; }));
+      return pos ? '<div class="podio"><b>' + esc(c.nombre) + '</b>' + pos.filter(function (p) { return p.puesto < 5 || esMia(p.id); }).map(function (p) { return '<div class="pd p' + p.puesto + (esMia(p.id) ? ' yo' : '') + '"><span>' + p.titulo + '</span><em>' + esc(nombre(p.id)) + '</em></div>'; }).join('') + '</div>' : '';
+    }).join('');
+    if (podios) h += cabecera('Posiciones') + '<div class="podios">' + podios + '</div>';
     h += cabecera('Categorías') + '<div class="catgrid">' + S.cats.map(function (c) {
       var n = Object.keys(S.parejas).filter(function (id) { return S.parejas[id].categoriaId === c.id; }).length;
       return '<button class="catc" data-j="ir-cat" data-c="' + esc(c.id) + '"><b>' + esc(c.nombre) + '</b><small>' + n + ' parejas</small></button>';
@@ -560,12 +567,14 @@
 
   function diasConPartidos() { var v = {}; S.partidos.forEach(function (m) { if (m.dia && m.canchaId) v[m.dia] = 1; }); return Object.keys(v).sort(); }
   function cel(m) {
-    return '<div class="cel' + (mia(m) ? ' mine' : '') + (enVivo(m) ? ' live' : '') + (decidido(m) ? ' fin' : '') + '"><small>' + esc(catNombre(m.categoriaId)) + ' · ' + esc(faseTxt(m)) + '</small><div><b>' + esc(lado(m, 'A')) + '</b><em>' + esc(ptsLado(m, 0)) + '</em></div><div><b>' + esc(lado(m, 'B')) + '</b><em>' + esc(ptsLado(m, 1)) + '</em></div></div>';
+    return '<div class="cel' + (mia(m) ? ' mine' : '') + (enVivo(m) ? ' live' : '') + (decidido(m) ? ' fin' : '') + '"><small>' + esc(catNombre(m.categoriaId)) + ' · ' + esc(faseTxt(m)) + '</small>' + chipRep(m) + '<div><b>' + esc(lado(m, 'A')) + '</b><em>' + esc(ptsLado(m, 0)) + '</em></div><div><b>' + esc(lado(m, 'B')) + '</b><em>' + esc(ptsLado(m, 1)) + '</em></div></div>';
   }
   function vistaProg() {
     var h = cabecera('Programación'), dias = diasConPartidos();
     if (!dias.length) return h + '<div class="vacio"><b>Aún no hay horarios</b>Cuando el organizador programe los partidos, aparecerán aquí.</div>';
     if (!S.dia || dias.indexOf(S.dia) < 0) S.dia = dias.indexOf(hoy()) >= 0 ? hoy() : dias[0];
+    var cambios = S.partidos.filter(reprog);
+    if (cambios.length) h += '<div class="rep-aviso"><b>Programación actualizada</b><span>' + cambios.length + (cambios.length === 1 ? ' partido reprogramado' : ' partidos reprogramados') + '</span></div>';
     h += chips(dias.map(function (d) { return [d, diaTxt(d, true)]; }), S.dia, 'dia') + catsChips(S.catP, 'cat-p', true);
     if (S.yo) h += '<div class="chips"><button class="chip' + (S.solo ? ' on' : '') + '" data-j="solo">Solo mis partidos</button></div>';
     var l = S.partidos.filter(function (m) { return m.dia === S.dia && m.canchaId && m.estado !== 'BYE' && (S.catP === '*' || m.categoriaId === S.catP) && (!S.solo || mia(m)); })

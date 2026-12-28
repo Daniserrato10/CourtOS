@@ -74,10 +74,16 @@
   function programar(id, canchaId, dia, hora) {
     var m = partidos().filter(function (x) { return x.id === id; })[0]; if (!m) return;
     var err = P.validar(ctx(), m, canchaId, dia, hora); if (err) { alert(err); return; }
-    api.torneoRef().collection('partidos').doc(id).update({ canchaId: canchaId, dia: dia, hora: hora, auto: false }).catch(function (e) { console.error(e); alert('No se pudo guardar. (' + (e && e.code || e) + ')'); });
+    api.torneoRef().collection('partidos').doc(id).update(cambio(m, { canchaId: canchaId, dia: dia, hora: hora, auto: false })).catch(function (e) { console.error(e); alert('No se pudo guardar. (' + (e && e.code || e) + ')'); });
     sel = null;
   }
-  function desprogramar(id) { api.torneoRef().collection('partidos').doc(id).update({ canchaId: null, dia: null, hora: null, auto: false }); }
+  // Si el torneo ya está publicado y el partido tenía horario, queda marcado como reprogramado para los jugadores.
+  function cambio(m, d) {
+    var t = api.torneo && api.torneo();
+    if (t && t.data && t.data.publicoCodigo && m && m.dia && m.hora && (m.dia !== d.dia || m.hora !== d.hora || m.canchaId !== d.canchaId)) d.reprog = Date.now();
+    return d;
+  }
+  function desprogramar(id) { var m = partidos().filter(function (x) { return x.id === id; })[0]; api.torneoRef().collection('partidos').doc(id).update(cambio(m, { canchaId: null, dia: null, hora: null, auto: false })); }
   function auto() {
     var c = conf(); if (!c.canchas.length || !c.dias.length) { alert('Primero configura las canchas y agrega los días del torneo.'); return; }
     var orden = {}; cats().forEach(function (x, i) { orden[x.id] = i; });
@@ -92,7 +98,7 @@
     var lista = partidos().filter(function (m) { return m.auto && m.canchaId && !M.decidido(m) && (!filtro || m.categoriaId === filtro); });
     if (!lista.length) { alert('No hay partidos programados automáticamente.'); return; }
     api.confirmar({ titulo: 'Deshacer la auto-programación', texto: 'Se quitan ' + lista.length + ' partidos programados automáticamente. Los que moviste a mano se quedan.', ok: 'Deshacer', peligro: true }, function () {
-      var b = fire().batch(), ref = api.torneoRef(); lista.forEach(function (m) { b.update(ref.collection('partidos').doc(m.id), { canchaId: null, dia: null, hora: null, auto: false }); }); b.commit();
+      var b = fire().batch(), ref = api.torneoRef(); lista.forEach(function (m) { b.update(ref.collection('partidos').doc(m.id), cambio(m, { canchaId: null, dia: null, hora: null, auto: false })); }); b.commit();
     });
   }
 
@@ -119,7 +125,7 @@
 
   // ---------- pantalla ----------
   function item(m) {
-    return '<div class="pg-item' + (sel === m.id ? ' sel' : '') + '" draggable="' + puedeEditar() + '" data-pg="item" data-id="' + m.id + '" style="--c:' + colorCat(m.categoriaId) + '"><span class="cat">' + esc(catNombre(m.categoriaId)) + '</span><span class="fase">' + esc(faseTxt(m)) + '</span><span>' + esc(corto(m)) + '</span></div>';
+    return '<div class="pg-item' + (sel === m.id ? ' sel' : '') + '" draggable="' + (puedeEditar() && !M.decidido(m)) + '" data-pg="item" data-id="' + m.id + '" style="--c:' + colorCat(m.categoriaId) + '"><span class="cat">' + esc(catNombre(m.categoriaId)) + '</span><span class="fase">' + esc(faseTxt(m)) + '</span><span>' + esc(corto(m)) + '</span></div>';
   }
   function tablero(c) {
     var hs = []; for (var t = P.aMin(c.inicio); t + c.duracion <= P.aMin(c.fin); t += c.intervalo) hs.push(t);
@@ -132,7 +138,7 @@
       c.canchas.map(function (k) {
         return '<tr><td class="h">' + esc(k.nombre) + '</td>' + hs.map(function (t) {
           var h = P.hhmm(t), m = puestos[k.id + '|' + d + '|' + h];
-          if (m) return '<td data-pg="celda" data-cancha="' + k.id + '" data-dia="' + d + '" data-hora="' + h + '"><div class="pg-card" draggable="' + puedeEditar() + '" data-pg="puesto" data-id="' + m.id + '" style="--c:' + colorCat(m.categoriaId) + '"><b>' + esc(catNombre(m.categoriaId)) + ' · ' + esc(faseTxt(m)) + '</b><span class="eq">' + esc(CO.lado(m, 'A')) + '</span><span class="vs">vs</span><span class="eq">' + esc(CO.lado(m, 'B')) + '</span>' + (puedeEditar() ? '<button class="x" data-pg="quitar" data-id="' + m.id + '" title="Quitar">✕</button>' : '') + '</div></td>';
+          if (m) return '<td data-pg="celda" data-cancha="' + k.id + '" data-dia="' + d + '" data-hora="' + h + '"><div class="pg-card" draggable="' + (puedeEditar() && !M.decidido(m)) + '" data-pg="puesto" data-id="' + m.id + '" style="--c:' + colorCat(m.categoriaId) + '"><b>' + esc(catNombre(m.categoriaId)) + ' · ' + esc(faseTxt(m)) + '</b><span class="eq">' + esc(CO.lado(m, 'A')) + '</span><span class="vs">vs</span><span class="eq">' + esc(CO.lado(m, 'B')) + '</span>' + (puedeEditar() ? '<button class="x" data-pg="quitar" data-id="' + m.id + '" title="Quitar">✕</button>' : '') + '</div></td>';
           return '<td class="libre" data-pg="celda" data-cancha="' + k.id + '" data-dia="' + d + '" data-hora="' + h + '"></td>';
         }).join('') + '</tr>';
       }).join('') + '</tbody></table></div></div>';

@@ -632,7 +632,7 @@
   @keyframes splashBarrido { from { transform: translateX(-110%); } to { transform: translateX(330%); } }
   #topBar { position: fixed; left: 0; top: 0; height: 3px; width: 0; z-index: 3500; background: var(--accent); border-radius: 0 2px 2px 0; opacity: 0; pointer-events: none; }
   @media (prefers-reduced-motion: reduce) { #topBar { transition: none !important; } }
-  #dlgModal { display: none; position: fixed; inset: 0; z-index: 4000; background: rgba(24,24,15,0.55); align-items: center; justify-content: center; padding: 24px; }
+  #dlgModal { display: none; position: fixed; inset: 0; z-index: 10500; background: rgba(24,24,15,0.55); align-items: center; justify-content: center; padding: 24px; }
   #dlgModal.show { display: flex; animation: introFundido 160ms ease-out both; }
   #dlgCard { width: 100%; max-width: 380px; background: #fff; border-radius: 18px; padding: 26px 24px 20px; text-align: center; box-shadow: 0 24px 60px rgba(0,0,0,0.28); animation: dlgIn 220ms cubic-bezier(.2,.8,.2,1) both; }
   @keyframes dlgIn { from { opacity: 0; transform: translateY(10px) scale(.96); } to { opacity: 1; transform: none; } }
@@ -2703,7 +2703,7 @@
 <script src="ranking.js"></script>
 <script>
   // VERSIÓN DE LA APP — súbela cada vez que cambie el código (se muestra abajo en el menú lateral).
-  var APP_VERSION = '1.28.1';
+  var APP_VERSION = '1.29.0';
   (function(){ var v = document.getElementById('appVersion'); if (v) v.textContent = 'CourtOS · v' + APP_VERSION; var tv = document.getElementById('tpVersion'); if (tv) tv.textContent = 'CourtOS · v' + APP_VERSION; var c = document.getElementById('cfgVersion'); if (c) c.textContent = 'CourtOS v' + APP_VERSION; })();
 (function(){
   'use strict';

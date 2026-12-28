@@ -265,7 +265,25 @@
     return cambios;
   }
 
-  var API = { ordenBracket: ordenBracket, potenciaDe2: potenciaDe2, clasificar: clasificar, ordenarClasificados: ordenarClasificados, modoAplicable: modoAplicable,
+  // ---- Posiciones finales: salen apenas se juega la final ----
+  function posiciones(partidos) {
+    var real = function (id) { return !!id && !/^(bye|pend)_/.test(id); };
+    var elim = partidos.filter(function (m) { return m.fase === 'elim' && m.estado !== 'BYE'; });
+    var total = 0; elim.forEach(function (m) { total = Math.max(total, m.totalRondas || m.ronda || 0); });
+    var final = elim.filter(function (m) { return m.ronda === total; })[0];
+    if (!final || !decidido(final) || !real(final.ganador)) return null;
+    var r = [], ya = {};
+    var dar = function (id, puesto, titulo) { if (real(id) && !ya[id]) { ya[id] = 1; r.push({ id: id, puesto: puesto, titulo: titulo }); } };
+    dar(final.ganador, 1, 'Campeón'); dar(final.ganador === final.regA ? final.regB : final.regA, 2, 'Finalista');
+    elim.slice().sort(function (a, b) { return b.ronda - a.ronda || a.pos - b.pos; }).forEach(function (m) {
+      var f = total - m.ronda; if (!f || !decidido(m)) return;
+      dar(m.ganador === m.regA ? m.regB : m.regA, Math.pow(2, f) + 1, f === 1 ? 'Semifinal' : f === 2 ? 'Cuartos' : f === 3 ? 'Octavos' : 'Ronda ' + m.ronda);
+    });
+    partidos.filter(function (m) { return m.fase === 'grupo'; }).forEach(function (m) { [m.regA, m.regB].forEach(function (id) { dar(id, Math.pow(2, total) + 1, 'Fase de grupos'); }); });
+    return r;
+  }
+
+  var API = { posiciones: posiciones, ordenBracket: ordenBracket, potenciaDe2: potenciaDe2, clasificar: clasificar, ordenarClasificados: ordenarClasificados, modoAplicable: modoAplicable,
     construir: construir, resolverByes: resolverByes, aplicarResultado: aplicarResultado, retirarPareja: retirarPareja, cerrarGrupos: cerrarGrupos,
     poblarEliminatoria: poblarEliminatoria, decidido: decidido, evaluarSets: evaluarSets};
   if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.CompetenciaMotor = API;

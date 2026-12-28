@@ -8,7 +8,7 @@
     var a = e.target.closest && e.target.closest('a[href="/"], a[href="/admin"]');
     if (a) { e.preventDefault(); location.href = a.getAttribute('href') === '/' ? '/demo' : '/demo/admin'; }
   }, true);
-  var LLAVE = 'courtos_demo_v3', ADMIN = 'demo-admin', JUG = 'demo-jugador', COD = 'DEMO2345';
+  var LLAVE = 'courtos_demo_v4', ADMIN = 'demo-admin', JUG = 'demo-jugador', COD = 'DEMO2345';
   var clon = function (x) { return x === undefined ? undefined : JSON.parse(JSON.stringify(x)); };
   var DB, oyentes = [], seq = 0;
   function dia(n) { var d = new Date(Date.now() + n * 86400000); return d.toLocaleDateString('en-CA', { timeZone: 'America/Bogota' }); }
@@ -88,6 +88,7 @@
         m.dia = dias[Math.min(d, 1)]; m.hora = ('0' + (8 + (h - 8) % 6)).slice(-2) + ':00'; m.canchaId = canchas[n % 3].id; n++;
         var o = clon(m); delete o.id; o.sets = (m.sets || []).map(function (x) { var y = { a: x[0], b: x[1] }; if (x[2]) y.tb = true; return y; });
         if (vivo && o.estado === 'PENDIENTE' && m.regA && m.regB) { vivo = false; o.vivo = { sets: [{ a: 6, b: 4 }, { a: 2, b: 3 }], puntos: { a: '30', b: '15' } }; }
+        if (!terminado && o.estado === 'PENDIENTE' && !o.vivo && m.regA === tid + 'q0') o.reprog = ahora;
         put(T + '/partidos', m.id, o); put(P + '/partidos', m.id, o);
       });
       put(T + '/cuadros', cid, { categoriaId: cid, categoriaNombre: c[1], formato: c[3], modoElegido: 'cross', modoReal: r.modoReal, avanzan: c[3] === 'GRUPOS' ? 2 : 0, tamano: r.tamano, grupos: r.grupos, gruposCerrados: cerrado, retirados: {}, reglas: { grupo: { mejorDe: 1, decisivo: 'supertb' }, elim: { mejorDe: 3, decisivo: 'supertb' } }, creadoEn: ahora });

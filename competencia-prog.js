@@ -31,7 +31,7 @@
 
   // Devuelve un texto con el motivo si no se puede, o null si se puede (regla igual a la del SaaS).
   function validar(ctx, m, canchaId, dia, hora) {
-    if (decidido(m)) return 'Ese partido ya no se puede programar.';
+    if (decidido(m)) return 'Ese partido ya se jugó.';
     var min = aMin(hora), s = instante(dia, min), e = s + ctx.duracion;
     var personas = personasDe(ctx, m);
     var b = bloqueado(ctx, personas, dia, min);

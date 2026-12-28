@@ -410,6 +410,9 @@
       (cu.formato === 'GRUPOS' ? '<span>·</span><span>Avanzan ' + cu.avanzan + ' por grupo · ' + (cu.modoReal === 'cross' ? 'Por llaves' : 'Mejor primero') + '</span>' + (cu.gruposCerrados ? '<span class="cq-chip ok">Grupos cerrados</span>' : '') : '') +
       '<span style="margin-left:auto;display:flex;gap:8px;">' + (puedeEditar() ? '<button class="btn" data-co="reemp">Reemplazar pareja</button>' : '') + (puedeEditar() && cu.gruposCerrados ? '<button class="btn" data-co="reabrir" data-id="' + cat.id + '">Reabrir grupos</button>' : '') +
       (api.esDueno() ? '<button class="btn btn-peligro" data-co="borrar" data-id="' + cat.id + '">Eliminar cuadro</button>' : '') + '</span></div>';
+    var pos = M.posiciones(mias);
+    if (pos) h += '<div class="cq-panel" style="margin-bottom:16px;"><div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;"><div class="panel-title" style="margin:0;">Posiciones finales</div><button class="btn" data-co="copiar-pos" data-id="' + cat.id + '" style="margin-left:auto;">Copiar</button></div>' +
+      pos.map(function (p) { return '<div style="display:flex;gap:12px;padding:7px 0;border-top:1px solid var(--border);"><b style="width:110px;flex:none;">' + p.titulo + '</b><span>' + api.esc(nombre(p.id)) + '</span></div>'; }).join('') + '</div>';
     h += panelReglas(cat, cu);
     if (reemp && reemp.cat === cat.id) h += panelReemplazo(cat, cu);
     var fase = cu.formato === 'GRUPOS' ? (faseSel[cat.id] || 'grupos') : 'elim';
@@ -481,6 +484,10 @@
     var a = b.dataset.co, cat = api.categorias().filter(function (c) { return c.id === catSel; })[0];
     if (a === 'cat') { catSel = b.dataset.id; abierto = null; render(); }
     else if (a === 'fase') { faseSel[catSel] = b.dataset.f; abierto = null; render(); }
+    else if (a === 'copiar-pos') {
+      var txt = (M.posiciones(partidos.filter(function (p) { return p.categoriaId === b.dataset.id; })) || []).map(function (p) { return p.titulo + ': ' + nombre(p.id); }).join('\n');
+      if (navigator.clipboard) navigator.clipboard.writeText(txt).then(function () { b.textContent = 'Copiado'; });
+    }
     else if (a === 'reemp') { reemp = { cat: catSel, viejo: b.dataset.reg || null, modo: b.dataset.reg && esPend(b.dataset.reg) ? 'pareja' : null, quien: null, q: '' }; render(); }
     else if (a === 'asignar') { reemp = { cat: catSel, slot: { id: b.dataset.id, lado: b.dataset.lado }, q: '' }; render(); }
     else if (a === 'reemp-x') { reemp = null; render(); }
