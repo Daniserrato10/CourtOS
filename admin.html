@@ -184,6 +184,22 @@
   .page-sub { font-size: 12.5px; color: var(--gray-500); margin-top: 3px; }
   .actions { display: flex; gap: 8px; }
   .ins-oculto { display: none !important; }
+  .tcard { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 0; }
+  .tc-bar { padding: 10px 12px; border-bottom: 1px solid var(--border); gap: 10px; }
+  .tc-bus { width: 250px; flex: 0 1 250px; min-width: 0; } .tc-bar .tc-bus input { border-color: transparent; background: var(--gray-100); border-radius: 99px; }
+  .tc-bar .ins-chips { flex: 1; min-width: 0; } .tc-bar .ins-chips:empty { display: flex; } .tc-bar .ins-fbtn { border-radius: 99px; }
+  .par { display: flex; align-items: center; gap: 10px; } .nj { white-space: nowrap; }
+  .view[data-view="inscripciones"] .datatable th, .view[data-view="inscripciones"] .datatable td { padding-left: 12px; padding-right: 12px; }
+  @media (min-width: 900px) and (max-width: 1279px) { .avs { display: none !important; } }
+  .avs { display: inline-flex; flex: none; } .avs i { font-style: normal; width: 28px; height: 28px; border-radius: 99px; display: inline-flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 800; background: var(--accent-bg); color: var(--accent); border: 2px solid #fff; } .avs i + i { margin-left: -9px; }
+  .pbar { display: block; height: 4px; width: 80px; margin: 5px 0 0 auto; border-radius: 9px; background: var(--gray-200); overflow: hidden; } .pbar b { display: block; height: 100%; background: currentColor; }
+  .ins-bar { display: flex; gap: 8px; align-items: center; } .ins-fwrap { position: relative; margin-left: auto; }
+  .ins-fbtn { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; } #insFiltrosN, #finFiltrosN { background: var(--accent); color: #fff; border-radius: 99px; min-width: 18px; padding: 0 5px; font-size: 11px; font-weight: 700; line-height: 18px; text-align: center; }
+  .ins-fpop { position: absolute; right: 0; top: calc(100% + 6px); z-index: 60; width: min(340px, calc(100vw - 32px)); background: #fff; border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--shadow-md); padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+  .ins-fpop[hidden] { display: none; } .ins-fpop .ins-lab { display: block; margin-bottom: 6px; } .ins-fpop select { width: 100%; }
+  .ins-fpop .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin: 0; width: 100%; }
+  .ins-chips { display: flex; gap: 6px; flex-wrap: wrap; } .ins-chips:empty { display: none; }
+  .ins-chips button { border: 0; border-radius: 99px; background: var(--accent-bg); color: var(--accent); font: inherit; font-size: 12.5px; font-weight: 700; padding: 5px 11px; cursor: pointer; }
   .wzt-barra { display: flex; gap: 6px; margin-bottom: 12px; } .wzt-barra i { flex: 1; height: 5px; border-radius: 9px; background: var(--gray-200); } .wzt-barra i.on { background: var(--accent); }
   .wzt-n { font-size: 11.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--gray-500); }
   .wzt-lista { display: flex; flex-direction: column; gap: 8px; } .wzt-fila { display: flex; gap: 8px; } .wzt-fila input { flex: 1; }
@@ -1079,6 +1095,8 @@
     .av-item .dash-link { order: 0; flex-basis: auto; margin-left: 0; white-space: nowrap; }
 
     /* ---- celular: tablas a tarjetas, franjas compactas ---- */
+    .view .tcard { border: 0; background: none; box-shadow: none; }
+    .view .tc-bar { flex-wrap: wrap; padding: 0 0 10px; border: 0; } .view .tc-bus { flex: 1 1 0; } .view .tc-bar .ins-chips { order: 3; flex-basis: 100%; } .view .tc-bar .ins-chips:empty { display: none; }
     .view[data-view="inscripciones"] .table-wrap, .view[data-view="financiero"] .table-wrap, .view[data-view="jugadores"] .table-wrap { border: 0; background: none; box-shadow: none; overflow: visible; border-radius: 0; }
     #insBody, #finBody, #jugadoresBody { display: block; }
     .view[data-view="inscripciones"] table.datatable, .view[data-view="financiero"] table.datatable, .view[data-view="jugadores"] table.datatable { display: block; min-width: 0; width: 100%; }
@@ -2220,25 +2238,34 @@
         <div class="ib-bar"><div class="ib-top"><span id="ibPct">0% del total cobrado</span><span id="ibPorCobrar">0 por cobrar</span></div><div class="ib-track"><i id="ibFill"></i></div></div>
       </div>
 
-      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
-      <div class="tabs" id="insTabs" style="margin-bottom:0;">
+      <div class="card tcard">
+      <div class="ins-bar tc-bar">
+      <div class="tc-bus" style="position:relative;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="position:absolute;left:11px;top:50%;transform:translateY(-50%);color:var(--gray-500);pointer-events:none;"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="insBuscar" type="text" placeholder="Buscar jugador o pareja" aria-label="Buscar por nombre" autocomplete="off"><button type="button" id="insBuscarX" aria-label="Borrar búsqueda" style="display:none;position:absolute;right:8px;top:50%;transform:translateY(-50%);width:22px;height:22px;border:0;border-radius:999px;background:var(--gray-200);color:var(--gray-700);font-size:12px;line-height:1;cursor:pointer;">✕</button></div>
+        <div class="ins-chips" id="insChips"></div>
+        <div class="ins-fwrap">
+          <button type="button" class="btn ins-fbtn" id="btnInsFiltros" aria-haspopup="true" aria-expanded="false"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>Filtros<span id="insFiltrosN" style="display:none;"></span></button>
+          <div class="ins-fpop" id="insFiltros" hidden>
+            <div><div class="ins-lab">Estado</div>
+      <div class="tabs" id="insTabs">
         <button class="tab-btn active" data-filter="TODAS">Todas</button>
         <button class="tab-btn" data-filter="CONFIRMADA">Confirmadas</button>
-        <button class="tab-btn" data-filter="PENDIENTE">Pendientes de pago</button>
+        <button class="tab-btn" data-filter="PENDIENTE">Sin pagar</button>
         <button class="tab-btn" data-filter="CANCELADA">Canceladas</button>
       </div>
-      <div style="position:relative;flex:1;min-width:180px;max-width:280px;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="position:absolute;left:11px;top:50%;transform:translateY(-50%);color:var(--gray-500);pointer-events:none;"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="insBuscar" type="text" placeholder="Buscar jugador o pareja" aria-label="Buscar por nombre" autocomplete="off"><button type="button" id="insBuscarX" aria-label="Borrar búsqueda" style="display:none;position:absolute;right:8px;top:50%;transform:translateY(-50%);width:22px;height:22px;border:0;border-radius:999px;background:var(--gray-200);color:var(--gray-700);font-size:12px;line-height:1;cursor:pointer;">✕</button></div>
-      <select id="insFiltroCat" aria-label="Filtrar por categoría" style="appearance:none;-webkit-appearance:none;background:#fff url(&quot;data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2712%27 height=%277%27 viewBox=%270 0 12 7%27 fill=%27none%27 stroke=%27%23666%27 stroke-width=%271.6%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27%3E%3Cpath d=%27m1 1 5 5 5-5%27/%3E%3C/svg%3E&quot;) no-repeat right 16px center;border:1px solid var(--border);border-radius:8px;padding:9px 38px 9px 13px;font-family:inherit;font-size:13px;"><option value="">Todas las categorías</option></select>
-      <select id="insFiltroTar" aria-label="Filtrar por tarifa" style="appearance:none;-webkit-appearance:none;background:#fff url(&quot;data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2712%27 height=%277%27 viewBox=%270 0 12 7%27 fill=%27none%27 stroke=%27%23666%27 stroke-width=%271.6%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27%3E%3Cpath d=%27m1 1 5 5 5-5%27/%3E%3C/svg%3E&quot;) no-repeat right 16px center;border:1px solid var(--border);border-radius:8px;padding:9px 38px 9px 13px;font-family:inherit;font-size:13px;"></select>
+            </div>
+            <label><div class="ins-lab">Categoría</div><select id="insFiltroCat" aria-label="Filtrar por categoría" style="appearance:none;-webkit-appearance:none;background:#fff url(&quot;data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2712%27 height=%277%27 viewBox=%270 0 12 7%27 fill=%27none%27 stroke=%27%23666%27 stroke-width=%271.6%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27%3E%3Cpath d=%27m1 1 5 5 5-5%27/%3E%3C/svg%3E&quot;) no-repeat right 16px center;border:1px solid var(--border);border-radius:8px;padding:9px 38px 9px 13px;font-family:inherit;font-size:13px;"><option value="">Todas las categorías</option></select></label>
+            <label id="insFTarWrap"><div class="ins-lab">Tarifa</div><select id="insFiltroTar" aria-label="Filtrar por tarifa" style="appearance:none;-webkit-appearance:none;background:#fff url(&quot;data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2712%27 height=%277%27 viewBox=%270 0 12 7%27 fill=%27none%27 stroke=%27%23666%27 stroke-width=%271.6%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27%3E%3Cpath d=%27m1 1 5 5 5-5%27/%3E%3C/svg%3E&quot;) no-repeat right 16px center;border:1px solid var(--border);border-radius:8px;padding:9px 38px 9px 13px;font-family:inherit;font-size:13px;"></select></label>
+          </div>
+        </div>
       </div>
-
-      <div class="card table-wrap" style="flex:1;">
+      <div class="table-wrap">
         <table class="datatable">
           <thead><tr>
             <th id="insThUnidad">Pareja</th><th>Categoría</th><th style="text-align:right">Valor</th><th style="text-align:right">Pagado</th><th>Estado</th><th></th>
           </tr></thead>
           <tbody id="insBody"></tbody>
         </table>
+      </div>
       </div>
     </section>
 
@@ -2330,8 +2357,16 @@
 
       <div class="eq-band" style="margin-bottom:22px;"><div id="finStats" style="display:contents;"></div><div class="eq-acc" id="finCuentas"></div></div>
 
-      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
-      <div class="tabs" id="finTabs" style="margin-bottom:0;">
+      <div id="finCuentaResumen" class="muted" style="display:none;margin-top:10px;font-size:13px;"></div>
+      <div class="card tcard">
+      <div class="ins-bar tc-bar">
+      <div class="tc-bus" style="position:relative;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="position:absolute;left:11px;top:50%;transform:translateY(-50%);color:var(--gray-500);pointer-events:none;"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="finBuscar" type="text" class="buscador" placeholder="Buscar movimiento" aria-label="Buscar movimiento" autocomplete="off"></div>
+        <div class="ins-chips" id="finChips"></div>
+        <div class="ins-fwrap" id="finFWrap">
+          <button type="button" class="btn ins-fbtn" id="btnFinFiltros" aria-haspopup="true" aria-expanded="false"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>Filtros<span id="finFiltrosN" style="display:none;"></span></button>
+          <div class="ins-fpop" id="finFiltros" hidden>
+            <div><div class="ins-lab">Tipo</div>
+      <div class="tabs" id="finTabs">
         <button class="tab-btn active" data-filter="TODOS">Todos</button>
         <button class="tab-btn" data-filter="INGRESO">Ingresos</button>
         <button class="tab-btn" data-filter="GASTO">Gastos</button>
@@ -2339,18 +2374,19 @@
         <button class="tab-btn" data-filter="DIVIDENDO">Reparto a socios</button>
         <button class="tab-btn" data-filter="ANULADOS">Anulados</button>
       </div>
-      <div style="position:relative;flex:1;min-width:180px;max-width:300px;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="position:absolute;left:11px;top:50%;transform:translateY(-50%);color:var(--gray-500);pointer-events:none;"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="finBuscar" type="text" class="buscador" placeholder="Buscar movimiento" aria-label="Buscar movimiento" autocomplete="off"></div>
-      <span style="display:inline-flex;align-items:center;gap:8px;"><span class="muted">Cuenta</span><select id="finCuenta" aria-label="Filtrar movimientos por cuenta"></select></span>
+            </div>
+            <label><div class="ins-lab">Cuenta</div><select id="finCuenta" aria-label="Filtrar movimientos por cuenta"></select></label>
+          </div>
+        </div>
       </div>
-      <div id="finCuentaResumen" class="muted" style="display:none;margin-top:10px;font-size:13px;"></div>
-
-      <div class="card table-wrap" style="flex:1;">
+      <div class="table-wrap">
         <table class="datatable">
           <thead><tr>
             <th>Fecha</th><th>Concepto</th><th>Cuenta</th><th style="text-align:right">Valor</th><th></th>
           </tr></thead>
           <tbody id="finBody"></tbody>
         </table>
+      </div>
       </div>
     </section>
 
@@ -2667,7 +2703,7 @@
 <script src="ranking.js"></script>
 <script>
   // VERSIÓN DE LA APP — súbela cada vez que cambie el código (se muestra abajo en el menú lateral).
-  var APP_VERSION = '1.27.0';
+  var APP_VERSION = '1.28.0';
   (function(){ var v = document.getElementById('appVersion'); if (v) v.textContent = 'CourtOS · v' + APP_VERSION; var tv = document.getElementById('tpVersion'); if (tv) tv.textContent = 'CourtOS · v' + APP_VERSION; var c = document.getElementById('cfgVersion'); if (c) c.textContent = 'CourtOS v' + APP_VERSION; })();
 (function(){
   'use strict';
@@ -3254,6 +3290,44 @@
   // ---------- Filtro por categoría y cambio de jugador en una inscripción ----------
   byId('insBuscar').addEventListener('input', function(){ insBusqueda = impNorm(this.value); byId('insBuscarX').style.display = this.value ? 'block' : 'none'; renderInscripciones(); });
   byId('insBuscarX').addEventListener('click', function(){ var b = byId('insBuscar'); b.value = ''; b.focus(); insBusqueda = ''; this.style.display = 'none'; renderInscripciones(); });
+  // Filtros compactos: un botón con ventana y una etiqueta por cada filtro puesto
+  function pintarChips(pre, out){
+    byId(pre+'Chips').innerHTML = out.map(function(x){ return '<button type="button" data-quitar="'+x[0]+'" aria-label="Quitar filtro '+esc(x[1])+'">'+esc(x[1])+' ✕</button>'; }).join('');
+    var n = byId(pre+'FiltrosN'); n.textContent = out.length; n.style.display = out.length ? '' : 'none';
+  }
+  function textoTab(tabs, valor){ var b = document.querySelector('#'+tabs+' [data-filter="'+valor+'"]'); return b ? b.textContent : valor; }
+  function insChips(tarifasVisibles){
+    var out = [];
+    if (insFilter !== 'TODAS') out.push(['estado', textoTab('insTabs', insFilter)]);
+    if (insCatFilter) { var c = categoriaById(insCatFilter); out.push(['cat', c ? c.nombre : 'Categoría']); }
+    if (insTarFilter) out.push(['tar', insTarFilter]);
+    pintarChips('ins', out);
+    byId('insFTarWrap').style.display = tarifasVisibles ? '' : 'none';
+  }
+  function finChips(){
+    var out = [], sel = byId('finCuenta');
+    if (finFilter !== 'TODOS') out.push(['tipo', textoTab('finTabs', finFilter)]);
+    if (sel.value) out.push(['cuenta', sel.options[sel.selectedIndex].textContent]);
+    pintarChips('fin', out);
+  }
+  ['ins', 'fin'].forEach(function(pre){
+    var pop = byId(pre+'Filtros'), btn = byId(pre === 'ins' ? 'btnInsFiltros' : 'btnFinFiltros');
+    function ver(abrir){ pop.hidden = !abrir; btn.setAttribute('aria-expanded', abrir ? 'true' : 'false'); }
+    btn.addEventListener('click', function(){ ver(pop.hidden); });
+    document.addEventListener('click', function(e){ if (!pop.hidden && !btn.parentNode.contains(e.target) && !e.target.closest('.cs-panel')) ver(false); });
+    document.addEventListener('keydown', function(e){ if (e.key === 'Escape') ver(false); });
+  });
+  byId('insChips').addEventListener('click', function(e){
+    var q = e.target.closest('[data-quitar]'); if (!q) return;
+    if (q.dataset.quitar === 'estado') { document.querySelector('#insTabs [data-filter="TODAS"]').click(); return; }
+    if (q.dataset.quitar === 'cat') insCatFilter = ''; else insTarFilter = '';
+    renderInscripciones();
+  });
+  byId('finChips').addEventListener('click', function(e){
+    var q = e.target.closest('[data-quitar]'); if (!q) return;
+    if (q.dataset.quitar === 'tipo') { document.querySelector('#finTabs [data-filter="TODOS"]').click(); return; }
+    byId('finCuenta').value = ''; renderFinanciero();
+  });
   byId('insFiltroCat').addEventListener('change', function(){ insCatFilter = byId('insFiltroCat').value; renderInscripciones(); });
   var insTarFilter = '';
   byId('insFiltroTar').addEventListener('change', function(){ insTarFilter = this.value; renderInscripciones(); });
@@ -4749,7 +4823,7 @@
     inscripciones.forEach(function(i){ if (nomT.indexOf(tarDe(i)) < 0) nomT.push(tarDe(i)); });
     if (insTarFilter && nomT.indexOf(insTarFilter) < 0) insTarFilter = '';
     if (selT.dataset.firma !== nomT.join('|')) { selT.innerHTML = '<option value="">Todas las tarifas</option>' + nomT.map(function(n){ return '<option value="'+esc(n)+'">'+esc(n)+'</option>'; }).join(''); selT.dataset.firma = nomT.join('|'); }
-    selT.value = insTarFilter; selT.style.display = nomT.length > 1 ? '' : 'none';
+    selT.value = insTarFilter; insChips(nomT.length > 1);
     if (insCatFilter) list = list.filter(function(i){ return i.categoriaId === insCatFilter; });
     if (insTarFilter) list = list.filter(function(i){ return tarDe(i) === insTarFilter; });
     if (insBusqueda) list = list.filter(function(i){ return impNorm((i.j1Nombre || '') + ' ' + (i.j2Nombre || '')).indexOf(insBusqueda) >= 0; });
@@ -4773,16 +4847,20 @@
       return;
     }
     byId('insBody').innerHTML = list.map(function(i){
-      var nombreUnidad = i.individual ? esc(i.j1Nombre) :
-        esc(i.j1Nombre) + ' / ' + (i.j2Nombre ? esc(i.j2Nombre) : '<span class="muted">Por confirmar</span>');
+      var nombreUnidad = i.individual ? '<span class="nj">'+esc(i.j1Nombre)+'</span>' :
+        '<span class="nj">'+esc(i.j1Nombre) + ' /</span> <span class="nj">' + (i.j2Nombre ? esc(i.j2Nombre) : '<span class="muted">Por confirmar</span>') + '</span>';
       var pagado = pagadoTotalIns(i);
       var puedeCobrar = i.estadoIns !== 'CANCELADA' && i.estadoPago !== 'APROBADO';
+      var avs = '<span class="avs" aria-hidden="true">' + [i.j1Nombre, i.individual ? '' : i.j2Nombre].filter(Boolean).map(function(n){ return '<i>'+esc(n.trim().charAt(0).toUpperCase())+'</i>'; }).join('') + '</span>';
+      var valor = valorCobrable(i), avance = valor > 0 ? Math.min(100, Math.round(pagado / valor * 100)) : 0;
+      var barra = i.estadoIns !== 'CANCELADA' && valor > 0 ? '<span class="pbar"><b style="width:'+avance+'%"></b></span>' : '';
+      var estadoHtml = i.estadoIns !== 'CANCELADA' && pagado > 0 && pagado < valor ? '<span class="chip chip-ambar">Abono</span>' : chip(ESTADO_INS, i.estadoIns);
       return '<tr data-ins-det="'+i.id+'">' +
-        '<td style="font-weight:600;">'+nombreUnidad+'</td>' +
+        '<td style="font-weight:600;"><span class="par">'+avs+'<span>'+nombreUnidad+'</span></span></td>' +
         '<td class="muted">'+esc(i.categoriaNombre)+(tarifasTorneo().length > 1 ? '<small style="display:block;font-size:11.5px;">'+esc(tarDe(i))+'</small>' : '')+'</td>' +
         '<td class="num" style="font-weight:700;">'+money(valorCobrable(i))+'</td>' +
-        '<td class="num pag-cell" style="font-weight:700;color:'+(pagado>=valorCobrable(i)?'var(--green-tx)':(pagado>0?'var(--amber-tx)':'var(--gray-500)'))+';">'+money(pagado)+'<small>'+(pagado>=valorCobrable(i) ? (valorCobrable(i) > 0 ? 'completo' : 'sin costo') : 'de '+money(valorCobrable(i)))+'</small></td>' +
-        '<td>'+chip(ESTADO_INS, i.estadoIns)+'</td>' +
+        '<td class="num pag-cell" style="font-weight:700;color:'+(pagado>=valorCobrable(i)?'var(--green-tx)':(pagado>0?'var(--amber-tx)':'var(--gray-500)'))+';">'+money(pagado)+'<small>'+(pagado>=valorCobrable(i) ? (valorCobrable(i) > 0 ? 'completo' : 'sin costo') : 'de '+money(valorCobrable(i)))+'</small>' + barra + '</td>' +
+        '<td>'+estadoHtml+'</td>' +
         '<td><div style="display:flex;gap:6px;align-items:center;justify-content:flex-end;">' +
           (puedeCobrar ? '<button class="btn" data-w="inscripciones" data-cobrar="'+i.id+'" style="padding:5px 10px;font-size:12px;">Cobrar</button>' : '') +
         '</div></td>' +
@@ -4837,6 +4915,7 @@
     }).join('') + (huerfanos.length ? '<option value="SIN">Sin cuenta ('+huerfanos.length+')</option>' : '');
     if (prevFC && (prevFC === 'SIN' ? huerfanos.length : cuentaById(prevFC))) selFC.value = prevFC;
     var finCuentaSel = selFC.value;
+    finChips();
     function enCuentaSel(m){ return finCuentaSel === 'SIN' ? !cuentaById(m.cuentaId) : m.cuentaId === finCuentaSel; }
     var resFC = byId('finCuentaResumen');
     if (finCuentaSel) {
