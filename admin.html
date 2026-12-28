@@ -184,6 +184,13 @@
   .page-sub { font-size: 12.5px; color: var(--gray-500); margin-top: 3px; }
   .actions { display: flex; gap: 8px; }
   .ins-oculto { display: none !important; }
+  .wzt-barra { display: flex; gap: 6px; margin-bottom: 12px; } .wzt-barra i { flex: 1; height: 5px; border-radius: 9px; background: var(--gray-200); } .wzt-barra i.on { background: var(--accent); }
+  .wzt-n { font-size: 11.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--gray-500); }
+  .wzt-lista { display: flex; flex-direction: column; gap: 8px; } .wzt-fila { display: flex; gap: 8px; } .wzt-fila input { flex: 1; }
+  .wzt-fila input, .wzt-tabla input { padding: 9px 11px; border: 1px solid var(--border); border-radius: 8px; font: inherit; font-size: 13.5px; min-width: 0; }
+  .wzt-tabla { overflow-x: auto; } .wzt-tabla table { border-collapse: collapse; width: 100%; } .wzt-tabla th { font-size: 11.5px; color: var(--gray-500); text-align: left; padding: 4px; }
+  .wzt-tabla td { padding: 4px; border-top: 1px solid var(--border); } .wzt-tabla input { width: 100%; min-width: 110px; }
+  .wzt-chk { display: flex; gap: 8px; align-items: center; font-size: 13.5px; font-weight: 600; }
 
 
   .btn-ico{padding:9px 13px;font-size:16px;line-height:1;letter-spacing:1px}
@@ -1736,8 +1743,8 @@
     <div id="limiteTorneoAviso" style="display:none;"></div>
 
     <div class="card" id="crearTorneoCard" style="padding:22px; display:none; flex-direction:column; gap:14px;">
-      <div class="panel-title">Crear nuevo torneo</div>
-      <div class="formgrid">
+      <div id="wztCab"></div>
+      <div class="formgrid" id="wztPaso1">
         <div class="field"><label>Nombre</label><input id="nt_nombre" placeholder="Ej: Copa Verano 2026"></div>
         <div class="field"><label>Deporte</label>
           <select id="nt_deporte">
@@ -1766,8 +1773,11 @@
           </select>
         </div>
       </div>
+      <div id="wztCuerpo" style="display:none;flex-direction:column;gap:12px;"></div>
       <div class="form-actions">
-        <button class="btn btn-primary" id="btnCrearTorneo">+ Crear Torneo</button>
+        <button type="button" class="btn" id="wztAtras" data-wzt="atras" style="margin-right:auto;display:none;">Atrás</button>
+        <button type="button" class="btn btn-primary" id="wztSig" data-wzt="sig">Siguiente</button>
+        <button class="btn btn-primary" id="btnCrearTorneo" style="display:none;">Crear torneo</button>
       </div>
     </div>
   </main>
@@ -1969,7 +1979,7 @@
     <div class="sidebar-foot">
       <button class="navitem" data-view="configuracion">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.6-1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg>
-          Configuración
+          Información del torneo
         </button>
       <button class="navitem" id="btnDeshacerSidebar" style="display:none;" aria-hidden="true" tabindex="-1">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>
@@ -2065,34 +2075,11 @@
           <div class="page-sub" id="insSub">0 inscripciones</div>
         </div>
         <div class="actions">
-          <button class="btn ins-oculto" id="btnAbrirCategorias" data-toggle-form="categorias" style="display:none;">Categorías</button>
           <button class="btn ins-oculto" id="btnPagoLinea" style="display:none;">Inscripción en línea</button>
           <button class="btn ins-oculto" id="btnJugadoresTorneo">Exportar parejas</button>
           <button class="btn ins-oculto" id="btnImportarIns" data-w="inscripciones">Importar Excel / CSV</button>
           <button class="btn btn-ico" id="btnInsMas" aria-label="Más opciones" aria-haspopup="menu" style="position:relative;">⋯<span id="insMasN" style="display:none;position:absolute;top:-6px;right:-6px;background:#C4554D;color:#fff;border-radius:99px;padding:0 6px;font-size:11px;font-weight:700;line-height:17px;"></span></button>
           <button class="btn btn-primary" data-w="inscripciones" data-toggle-form="inscripcion">+ Nueva Inscripción</button>
-        </div>
-      </div>
-
-      <div class="formpanel" id="formCategorias">
-        <div style="display:flex; align-items:center; justify-content:space-between;">
-          <div class="panel-title">Categorías</div>
-        </div>
-        <div id="tarifasAdmin" style="margin:6px 0 12px;padding:12px 14px;background:var(--sidebar);border:1px solid var(--border);border-radius:10px;"></div>
-        <div id="categoriasAdminList" style="margin-top:4px;"></div>
-        <div class="formgrid" style="margin-top:14px;">
-          <div class="field"><label>Nueva categoría</label><input id="cat_nombre" placeholder="Ej: Sexta"></div>
-          <div class="field"><label>Valor inscripción (tarifa Regular)</label><input id="cat_valor" type="number" placeholder="0"></div>
-          <div class="field" id="cat_modalidadWrap" style="display:none;"><label>Modalidad</label>
-            <select id="cat_modalidad">
-              <option value="PAREJAS">Dobles (parejas)</option>
-              <option value="INDIVIDUAL">Individual</option>
-            </select>
-          </div>
-        </div>
-        <div class="form-actions">
-          <button class="btn" data-close-form="categorias">Cerrar</button>
-          <button class="btn btn-primary" id="btnAgregarCategoria">+ Agregar Categoría</button>
         </div>
       </div>
 
@@ -2242,6 +2229,7 @@
       </div>
       <div style="position:relative;flex:1;min-width:180px;max-width:280px;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="position:absolute;left:11px;top:50%;transform:translateY(-50%);color:var(--gray-500);pointer-events:none;"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="insBuscar" type="text" placeholder="Buscar jugador o pareja" aria-label="Buscar por nombre" autocomplete="off"><button type="button" id="insBuscarX" aria-label="Borrar búsqueda" style="display:none;position:absolute;right:8px;top:50%;transform:translateY(-50%);width:22px;height:22px;border:0;border-radius:999px;background:var(--gray-200);color:var(--gray-700);font-size:12px;line-height:1;cursor:pointer;">✕</button></div>
       <select id="insFiltroCat" aria-label="Filtrar por categoría" style="appearance:none;-webkit-appearance:none;background:#fff url(&quot;data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2712%27 height=%277%27 viewBox=%270 0 12 7%27 fill=%27none%27 stroke=%27%23666%27 stroke-width=%271.6%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27%3E%3Cpath d=%27m1 1 5 5 5-5%27/%3E%3C/svg%3E&quot;) no-repeat right 16px center;border:1px solid var(--border);border-radius:8px;padding:9px 38px 9px 13px;font-family:inherit;font-size:13px;"><option value="">Todas las categorías</option></select>
+      <select id="insFiltroTar" aria-label="Filtrar por tarifa" style="appearance:none;-webkit-appearance:none;background:#fff url(&quot;data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2712%27 height=%277%27 viewBox=%270 0 12 7%27 fill=%27none%27 stroke=%27%23666%27 stroke-width=%271.6%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27%3E%3Cpath d=%27m1 1 5 5 5-5%27/%3E%3C/svg%3E&quot;) no-repeat right 16px center;border:1px solid var(--border);border-radius:8px;padding:9px 38px 9px 13px;font-family:inherit;font-size:13px;"></select>
       </div>
 
       <div class="card table-wrap" style="flex:1;">
@@ -2577,8 +2565,8 @@
      <div class="cfg-wrap2" data-t="torneo">
       <div class="page-head">
         <div>
-          <div class="page-title">Configuración</div>
-          <div class="page-sub">Datos, equipo y seguridad de este torneo.</div>
+          <div class="page-title">Información del torneo</div>
+          <div class="page-sub">Datos, tarifas, pago y equipo.</div>
         </div>
       </div>
       <div class="rep-tabs" id="cfgTabs"><button class="on" data-cfg-go="torneo">Torneo</button><button data-cfg-go="equipo">Equipo y seguridad</button><button data-cfg-go="avisos">Avisos</button></div>
@@ -2597,6 +2585,32 @@
         <div class="cfg-datos" id="cfgDatos"></div>
       </div>
 
+
+      <div class="formpanel static" id="formCategorias" data-cfgtab="torneo" style="max-width:none;">
+        <div style="display:flex; align-items:center; justify-content:space-between;">
+          <div class="panel-title">Tarifas y categorías</div>
+        </div>
+        <div id="tarifasAdmin" style="margin:6px 0 12px;padding:12px 14px;background:var(--sidebar);border:1px solid var(--border);border-radius:10px;"></div>
+        <div id="categoriasAdminList" style="margin-top:4px;"></div>
+        <div class="formgrid" style="margin-top:14px;">
+          <div class="field"><label>Nueva categoría</label><input id="cat_nombre" placeholder="Ej: Sexta"></div>
+          <div class="field"><label>Valor inscripción (tarifa Regular)</label><input id="cat_valor" type="number" placeholder="0"></div>
+          <div class="field" id="cat_modalidadWrap" style="display:none;"><label>Modalidad</label>
+            <select id="cat_modalidad">
+              <option value="PAREJAS">Dobles (parejas)</option>
+              <option value="INDIVIDUAL">Individual</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-actions">
+          <button class="btn btn-primary" id="btnAgregarCategoria">+ Agregar Categoría</button>
+        </div>
+      </div>
+
+      <div class="card cfg-card" data-cfgtab="torneo" id="cfgPagoCard" style="flex-direction:row;align-items:center;gap:16px;padding:16px 22px !important;">
+        <div style="flex:1;"><div class="cfg-titulo" style="font-size:15px;">Pago en línea</div><div class="cfg-sub">QR, datos de pago, abono mínimo y fecha del saldo.</div></div>
+        <button class="btn" id="btnCfgPago">Configurar</button>
+      </div>
 
       <div class="cfg-sec" id="cfgSecEquipo" data-cfgtab="equipo">Equipo</div>
       <div class="card cfg-card" data-cfgtab="equipo" id="compartirCard" style="display:none;padding:0 !important;gap:0;overflow:hidden;">
@@ -2649,10 +2663,11 @@
 <script src="publico.js"></script>
 <script src="inscripcion-linea.js"></script>
 <script src="reporte-general.js"></script>
+<script src="crear-torneo.js"></script>
 <script src="ranking.js"></script>
 <script>
   // VERSIÓN DE LA APP — súbela cada vez que cambie el código (se muestra abajo en el menú lateral).
-  var APP_VERSION = '1.26.0';
+  var APP_VERSION = '1.27.0';
   (function(){ var v = document.getElementById('appVersion'); if (v) v.textContent = 'CourtOS · v' + APP_VERSION; var tv = document.getElementById('tpVersion'); if (tv) tv.textContent = 'CourtOS · v' + APP_VERSION; var c = document.getElementById('cfgVersion'); if (c) c.textContent = 'CourtOS v' + APP_VERSION; })();
 (function(){
   'use strict';
@@ -3240,6 +3255,8 @@
   byId('insBuscar').addEventListener('input', function(){ insBusqueda = impNorm(this.value); byId('insBuscarX').style.display = this.value ? 'block' : 'none'; renderInscripciones(); });
   byId('insBuscarX').addEventListener('click', function(){ var b = byId('insBuscar'); b.value = ''; b.focus(); insBusqueda = ''; this.style.display = 'none'; renderInscripciones(); });
   byId('insFiltroCat').addEventListener('change', function(){ insCatFilter = byId('insFiltroCat').value; renderInscripciones(); });
+  var insTarFilter = '';
+  byId('insFiltroTar').addEventListener('change', function(){ insTarFilter = this.value; renderInscripciones(); });
   var repInsId = null;
   function abrirCambioJugador(id){
     var i = inscripciones.find(function(x){ return x.id === id; }); if (!i) return;
@@ -3323,6 +3340,18 @@
   function tarifaActivaId(){
     var id = torneoData && torneoData.tarifaActiva;
     return tarifasTorneo().some(function(t){ return t.id === id; }) ? id : TARIFA_BASE_ID;
+  }
+  function tarifaEnWeb(id){
+    var act = torneoData && torneoData.tarifasActivas;
+    return act && act.length ? act.indexOf(id) >= 0 : id === tarifaActivaId();
+  }
+  function tarifasEnLinea(){
+    var l = tarifasTorneo().filter(function(t){ return tarifaEnWeb(t.id); });
+    if (!l.length) l = [tarifaById(tarifaActivaId())];
+    return l.map(function(t){
+      var pr = {}; categorias.forEach(function(c){ var v = precioCategoria(c, t.id); if (v > 0) pr[c.id] = v; });
+      return { id: t.id, nombre: t.nombre, precios: pr };
+    });
   }
   function tarifaById(id){
     var l = tarifasTorneo();
@@ -3663,7 +3692,7 @@
       out += '<button type="button" class="ms-row" data-mv="' + it.view + '">' + it.svg + esc(it.t) + (it.pro ? '<span class="ms-pro">PRO</span>' : '') + '</button>';
     });
     h += out + '<div class="ms-sep"></div>';
-    h += '<button type="button" class="ms-row" data-mx="cfg">' + mobSvg(MOB_IC.cfg) + 'Configuración</button>';
+    h += '<button type="button" class="ms-row" data-mx="cfg">' + mobSvg(MOB_IC.cfg) + 'Información del torneo</button>';
     h += '<button type="button" class="ms-row" data-mx="torneo">' + mobSvg(MOB_IC.chev) + 'Cambiar de torneo</button>';
     h += '<button type="button" class="ms-row" data-mx="ayuda">' + mobSvg(MOB_IC.ayuda) + 'Ayuda</button>';
     h += '<button type="button" class="ms-row peligro" data-mx="salir">' + mobSvg(MOB_IC.x) + 'Cerrar sesión</button>';
@@ -4700,8 +4729,7 @@
   function renderInscripciones(){
     if (typeof quitarFilaCobro === 'function') quitarFilaCobro(true);
     if (insDetId) renderDetalleIns();
-    byId('btnAbrirCategorias').style.display = isAdminMode ? 'inline-block' : 'none';
-    if (isAdminMode) renderCategoriasAdmin();
+    renderInfoTorneo();
 
     byId('insThUnidad').textContent = torneoEsAmbas() ? 'Inscrito' : labelUnidad();
     byId('insSub').textContent = inscripciones.length + (inscripciones.length===1 ? ' inscripción' : ' inscripciones');
@@ -4716,11 +4744,18 @@
       selC.dataset.firma = firma;
     }
     selC.value = insCatFilter;
+    var tarDe = function(i){ return i.tarifaNombre || tarifasTorneo()[0].nombre; };
+    var selT = byId('insFiltroTar'), nomT = tarifasTorneo().map(function(t){ return t.nombre; });
+    inscripciones.forEach(function(i){ if (nomT.indexOf(tarDe(i)) < 0) nomT.push(tarDe(i)); });
+    if (insTarFilter && nomT.indexOf(insTarFilter) < 0) insTarFilter = '';
+    if (selT.dataset.firma !== nomT.join('|')) { selT.innerHTML = '<option value="">Todas las tarifas</option>' + nomT.map(function(n){ return '<option value="'+esc(n)+'">'+esc(n)+'</option>'; }).join(''); selT.dataset.firma = nomT.join('|'); }
+    selT.value = insTarFilter; selT.style.display = nomT.length > 1 ? '' : 'none';
     if (insCatFilter) list = list.filter(function(i){ return i.categoriaId === insCatFilter; });
+    if (insTarFilter) list = list.filter(function(i){ return tarDe(i) === insTarFilter; });
     if (insBusqueda) list = list.filter(function(i){ return impNorm((i.j1Nombre || '') + ' ' + (i.j2Nombre || '')).indexOf(insBusqueda) >= 0; });
-    if (insCatFilter || insBusqueda) byId('insSub').textContent = list.length + ' de ' + inscripciones.length + ' inscripciones';
+    if (insCatFilter || insTarFilter || insBusqueda) byId('insSub').textContent = list.length + ' de ' + inscripciones.length + ' inscripciones';
     (function(){
-      var vivas = inscripciones.filter(function(x){ return x.estadoIns !== 'CANCELADA'; });
+      var vivas = inscripciones.filter(function(x){ return x.estadoIns !== 'CANCELADA' && (!insCatFilter || x.categoriaId === insCatFilter) && (!insTarFilter || tarDe(x) === insTarFilter); });
       var tot = vivas.reduce(function(a, x){ return a + valorCobrable(x); }, 0);
       var cob = vivas.reduce(function(a, x){ return a + Math.min(pagadoTotalIns(x), valorCobrable(x)); }, 0);
       var porCobrar = vivas.filter(function(x){ return x.estadoPago !== 'APROBADO'; }).length;
@@ -4730,10 +4765,10 @@
       byId('ibFill').style.transform = 'scaleX(' + (pct / 100) + ')';
     })();
     if (!list.length){
-      byId('insBody').innerHTML = (insFilter !== 'TODAS' || insCatFilter || insBusqueda)
+      byId('insBody').innerHTML = (insFilter !== 'TODAS' || insCatFilter || insTarFilter || insBusqueda)
         ? vacioFila(6, vacioHtml('lista', 'No hay inscripciones con este filtro', insBusqueda ? 'No encontramos ese nombre. Revisa cómo está escrito o prueba con otro estado o categoría.' : 'Prueba con otro estado o con otra categoría.'))
         : (!categorias.length
-          ? vacioFila(6, vacioHtml('etiqueta', 'Primero crea tus categorías', 'Sin categorías no se puede inscribir a nadie. Se crean en modo administrador, con tu PIN.', isAdminMode ? { accion: 'categorias', texto: 'Crear categorías', modulo: 'dueno' } : null))
+          ? vacioFila(6, vacioHtml('etiqueta', 'Primero crea tus categorías', 'Se crean en Información del torneo.'))
           : vacioFila(6, vacioHtml('personas', 'Aún no hay inscripciones', 'Registra la primera pareja con su categoría y su pago. Aparecerá aquí.', { accion: 'inscripcion', texto: '+ Nueva inscripción', modulo: 'inscripciones' })));
       return;
     }
@@ -4744,7 +4779,7 @@
       var puedeCobrar = i.estadoIns !== 'CANCELADA' && i.estadoPago !== 'APROBADO';
       return '<tr data-ins-det="'+i.id+'">' +
         '<td style="font-weight:600;">'+nombreUnidad+'</td>' +
-        '<td class="muted">'+esc(i.categoriaNombre)+'</td>' +
+        '<td class="muted">'+esc(i.categoriaNombre)+(tarifasTorneo().length > 1 ? '<small style="display:block;font-size:11.5px;">'+esc(tarDe(i))+'</small>' : '')+'</td>' +
         '<td class="num" style="font-weight:700;">'+money(valorCobrable(i))+'</td>' +
         '<td class="num pag-cell" style="font-weight:700;color:'+(pagado>=valorCobrable(i)?'var(--green-tx)':(pagado>0?'var(--amber-tx)':'var(--gray-500)'))+';">'+money(pagado)+'<small>'+(pagado>=valorCobrable(i) ? (valorCobrable(i) > 0 ? 'completo' : 'sin costo') : 'de '+money(valorCobrable(i)))+'</small></td>' +
         '<td>'+chip(ESTADO_INS, i.estadoIns)+'</td>' +
@@ -5880,6 +5915,7 @@
           var esBase = t.id === TARIFA_BASE_ID;
           return '<span style="display:inline-flex;align-items:center;gap:4px;background:#fff;border:1px solid var(--border);border-radius:999px;padding:3px 6px 3px 12px;font-size:12.5px;font-weight:600;">' +
             esc(t.nombre) +
+            '<label title="Se ofrece al jugador en la web" style="display:inline-flex;align-items:center;gap:3px;margin-left:8px;font-weight:500;color:var(--gray-500);"><input type="checkbox" data-web-tarifa="'+t.id+'"'+(tarifaEnWeb(t.id) ? ' checked' : '')+'> Web</label>' +
             '<button class="logout-btn" data-ren-tarifa="'+t.id+'" title="Cambiar nombre" style="padding:2px 6px;">✎</button>' +
             (esBase ? '' : '<button class="logout-btn" data-del-tarifa="'+t.id+'" title="Eliminar tarifa" style="padding:2px 6px;">✕</button>') +
           '</span>';
@@ -5904,6 +5940,13 @@
       byId('tarifa_nueva').value = '';
       guardarTarifasTorneo({ tarifas: (torneoData.tarifas || []).concat([nueva]) });
     });
+    box.querySelectorAll('[data-web-tarifa]').forEach(function(cb){
+      cb.addEventListener('change', function(){
+        var act = tarifasTorneo().map(function(t){ return t.id; }).filter(function(id){ return id === cb.dataset.webTarifa ? cb.checked : tarifaEnWeb(id); });
+        if (!act.length) { cb.checked = true; alert('Deja al menos una tarifa activa en la web.'); return; }
+        guardarTarifasTorneo({ tarifasActivas: act });
+      });
+    });
     box.querySelectorAll('[data-ren-tarifa]').forEach(function(b){
       b.addEventListener('click', function(){
         var id = b.dataset.renTarifa, t = tarifaById(id);
@@ -5925,6 +5968,13 @@
     });
   }
 
+  // "Información del torneo": tarifas, categorías y pago. Con PIN creado, piden el modo administrador.
+  function renderInfoTorneo(){
+    var ver = !!torneoRef && esDueno() && (!torneoData.adminPin || isAdminMode);
+    byId('formCategorias').style.display = ver ? 'flex' : 'none';
+    byId('cfgPagoCard').style.display = (torneoRef && esDueno()) ? 'flex' : 'none';
+    if (ver) renderCategoriasAdmin();
+  }
   function renderCategoriasAdmin(){
     renderTarifasAdmin();
     var ambas = torneoEsAmbas();
@@ -6786,7 +6836,7 @@
       return formato === 'pdf' ? expPDF(hojas, nombre, titulo) : expXLSX(hojas, nombre);
     },
     cuentas: function(){ return cuentas; }, usuario: function(){ return currentUserEmail; }, sincronizarJugador: sincronizarJugador, resumen: function(){ try { renderDashboard(); } catch(e){} },
-    precioActual: function(cat){ return precioCategoria(cat, tarifaActivaId()); }, tarifaActual: function(){ var t = tarifaById(tarifaActivaId()); return { id: t.id, nombre: t.nombre }; }
+    tarifasEnLinea: tarifasEnLinea, precioActual: function(cat){ return precioCategoria(cat, tarifaActivaId()); }, tarifaActual: function(){ var t = tarifaById(tarifaActivaId()); return { id: t.id, nombre: t.nombre }; }
   };
   if (window.Competencia) Competencia.conectar(window.CourtOSAPI);
   if (window.CompetenciaProgUI) CompetenciaProgUI.conectar(window.CourtOSAPI, window.Competencia);
@@ -6801,7 +6851,6 @@
   byId('btnInsMas').addEventListener('click', function(ev){
     ev.stopPropagation();
     var vis = function(id){ var b = byId(id); return b.style.display !== 'none' && !b.classList.contains('perm-hide'); }, it = [];
-    if (vis('btnAbrirCategorias')) it.push({ t:'Categorías y tarifas', fn:function(){ byId('btnAbrirCategorias').click(); } });
     if (vis('btnPagoLinea')) { var n = (byId('btnPagoLinea').textContent.match(/(\d+)\s*$/) || [])[1]; it.push({ t:'Inscripción en línea' + (n ? ' (' + n + ' por confirmar)' : ''), fn:function(){ byId('btnPagoLinea').click(); } }); }
     if (vis('btnImportarIns')) it.push({ t:'Importar Excel / CSV', fn:function(){ byId('btnImportarIns').click(); } });
     it.push({ t:'Exportar parejas', fn:function(){ menuParejas(byId('btnInsMas')); } });
@@ -7488,7 +7537,7 @@
   }
 
   // ---------- semilla de datos por defecto para un torneo nuevo ----------
-  function seedDefaultData(ref, datos){
+  function seedDefaultData(ref, datos, propias){
     var batch = fsdb.batch();
     // Categorías de ejemplo: los nombres típicos de pádel (Tercera, Cuarta,
     // Femenino B...) no tienen sentido para un torneo de tenis, así que se
@@ -7523,6 +7572,7 @@
         {id:'cat-fem-c',   nombre:'Femenino C', orden:6, valorInscripcion:150000, modalidad:'PAREJAS'}
       ];
     }
+    if (propias) cats = propias;
     var cuentasSeed = [
       {id:'cta-principal', nombre:'Cuenta Principal'},
       {id:'cta-efectivo',  nombre:'Efectivo'},
@@ -7544,7 +7594,7 @@
       {id:'pl-proveedores',   tipo:'GASTO', concepto:'Proveedores', orden:9},
       {id:'pl-otros-gas',     tipo:'GASTO', concepto:'Otros gastos', orden:10}
     ];
-    cats.forEach(function(c){ batch.set(ref.collection('categorias').doc(c.id), {nombre:c.nombre, orden:c.orden, valorInscripcion:c.valorInscripcion, modalidad:c.modalidad}); });
+    cats.forEach(function(c){ var o = {nombre:c.nombre, orden:c.orden, valorInscripcion:c.valorInscripcion, modalidad:c.modalidad}; if (c.precios) o.precios = c.precios; batch.set(ref.collection('categorias').doc(c.id), o); });
     cuentasSeed.forEach(function(c){ batch.set(ref.collection('cuentas').doc(c.id), {nombre:c.nombre}); });
     presupuestoSeed.forEach(function(l){ batch.set(ref.collection('presupuesto').doc(l.id), {tipo:l.tipo, concepto:l.concepto, orden:l.orden, valorProyectado:0}); });
     return batch.commit();
@@ -8092,8 +8142,8 @@
     { id: 'importar', t: 'Importar inscripciones desde Excel o CSV', ir: 'importar', pasos: ['En <b>Inscripciones</b>, toca <b>Importar Excel / CSV</b>.', 'Descarga la plantilla, llénala con una pareja por fila y súbela.', 'Revisa la vista previa: las parejas que ya están inscritas no se duplican.', 'Toca <b>Importar</b>.'] },
     { id: 'cambiar', t: 'Cambiar un jugador de una inscripción', ir: 'configuracion', pasos: ['Activa el <b>modo administrador</b> en Configuración, con tu PIN.', 'Ve a <b>Inscripciones</b> y toca el lápiz ✎ junto al nombre de la pareja.', 'Elige a quién reemplazas y escribe el jugador nuevo. Lo pagado se queda en la inscripción.'] },
     { id: 'jugador', t: 'Corregir el nombre de un jugador', ir: 'configuracion', pasos: ['Activa el <b>modo administrador</b> en Configuración.', 'Entra a <b>Jugadores</b> y toca <b>Editar</b> en su fila.', 'Cambia el nombre: se corrige también en todas sus inscripciones.'] },
-    { id: 'categorias', t: 'Crear o cambiar categorías y precios', ir: 'configuracion', pasos: ['Activa el <b>modo administrador</b> en Configuración.', 'Ve a <b>Inscripciones</b> y toca <b>Categorías</b>.', 'Agrega categorías, cambia sus precios y crea tarifas como Preventa.'] },
-    { id: 'compartir', t: 'Compartir el torneo con tu equipo', ir: 'configuracion', pasos: ['Entra a <b>Configuración</b> y baja hasta <b>Compartir este torneo</b>.', 'Escribe el correo de la persona y elige si es lector o editor.', 'Toca <b>Enviar invitación</b>. La persona debe crear su cuenta con ese mismo correo.'] },
+    { id: 'categorias', t: 'Crear o cambiar categorías y precios', ir: 'configuracion', pasos: ['Abre <b>Información del torneo</b> y busca <b>Tarifas y categorías</b>.', 'Agrega categorías, cambia sus precios y crea tarifas como Preventa.'] },
+    { id: 'compartir', t: 'Compartir el torneo con tu equipo', ir: 'configuracion', pasos: ['Entra a <b>Información del torneo</b> y baja hasta <b>Compartir este torneo</b>.', 'Escribe el correo de la persona y elige si es lector o editor.', 'Toca <b>Enviar invitación</b>. La persona debe crear su cuenta con ese mismo correo.'] },
     { id: 'reportes', t: 'Sacar reportes en PDF', ir: 'reportes', pasos: ['Entra a <b>Reportes</b>.', 'Revisa el resumen y toca el botón para exportar a PDF.'] },
     { id: 'instalar', t: 'Instalar CourtOS como app', ir: 'instalar', pasos: ['Toca <b>Instalar app</b> en el menú, o el ícono de instalar en la barra del navegador.', 'En iPhone: abre la página en Safari, toca Compartir y elige <b>Añadir a pantalla de inicio</b>.'] }
   ];
@@ -8138,6 +8188,8 @@
       modalidad === 'AMBAS' ? 'Cupos totales (inscritos)' : 'Cupos totales (parejas)';
   }
   byId('nt_deporte').addEventListener('change', actualizarFormNuevoTorneo);
+  if (window.CrearTorneo) CrearTorneo.iniciar();
+  byId('btnCfgPago').addEventListener('click', function(){ if (window.InscripcionLinea) InscripcionLinea.abrir(); });
   byId('nt_modalidad').addEventListener('change', actualizarFormNuevoTorneo);
 
   byId('btnCrearTorneo').addEventListener('click', function(){
@@ -8158,9 +8210,12 @@
       estado: byId('nt_estado').value,
       creadoEn: Date.now()
     };
+    var wz = window.CrearTorneo ? CrearTorneo.resultado(datos.modalidad) : null;
+    if (wz) Object.assign(datos, wz.extra);
     userRef.collection('torneos').add(datos).then(function(ref){
-      return seedDefaultData(ref, datos).then(function(){ return ref; });
+      return seedDefaultData(ref, datos, wz && wz.categorias).then(function(){ return ref; });
     }).then(function(ref){
+      if (window.CrearTorneo) CrearTorneo.reiniciar();
       ['nt_nombre','nt_ciudad','nt_club','nt_fechaInicio','nt_fechaFin'].forEach(function(id){ byId(id).value = ''; });
       byId('nt_cupos').value = 32;
       byId('nt_deporte').value = 'PADEL';

@@ -11,7 +11,7 @@ const leer = f => fs.readFileSync(path.join(root, f), 'utf8');
   const cod = 'ABCD2345', TOR = 'users/own1/torneos/t1';
   F.DB['publico'] = { [cod]: { nombre: 'Copa Pago', activo: true, ownerUid: 'own1' } };
   F.DB['publico/' + cod + '/categorias'] = { c1: { nombre: 'Cuarta', orden: 0 }, c2: { nombre: 'Quinta', orden: 1 } };
-  F.DB['publico/' + cod + '/config'] = { pago: { activo: true, qr: 'data:image/jpeg;base64,AAAA', datos: 'Nequi 300 123 4567', minimo: 100000, limite: '2026-12-20', tarifaId: 'preventa', tarifaNombre: 'Preventa', precios: { c1: 150000 } } };
+  F.DB['publico/' + cod + '/config'] = { pago: { activo: true, qr: 'data:image/jpeg;base64,AAAA', datos: 'Nequi 300 123 4567', minimo: 100000, limite: '2026-12-20', tarifaId: 'preventa', tarifaNombre: 'Preventa', precios: { c1: 300000 } } };
   F.DB['jugadores'] = { u9: { nombre: 'Daniel Serrato', email: 'dan@ejemplo.com', perfil: { nombre: 'Daniel Serrato', nivel: 2 } } };
   let user = { uid: 'u9', email: 'dan@ejemplo.com' }, oyentes = [];
   const auth = { onAuthStateChanged: cb => { oyentes.push(cb); cb(user); }, signOut: () => Promise.resolve() };
@@ -37,8 +37,19 @@ const leer = f => fs.readFileSync(path.join(root, f), 'utf8');
   t(ids.length === 1 && s1.estado === 'PENDIENTE' && s1.tipo === 'inscripcion' && s1.monto === 150000 && s1.total === 300000 && s1.j1Nombre === 'Daniel Serrato' && s1.j2Nombre === 'Carlos Pérez' && s1.ownerUid === 'own1' && s1.uid === 'u9' && s1.codigo === cod && s1.categoriaId === 'c1' && s1.tarifaNombre === 'Preventa', 'se guarda el reporte con todos los datos');
   t(!J('.modal') && /Por confirmar/.test(J('.in-it').textContent) && !J('.in-cta'), 'el jugador ve su inscripción por confirmar');
   t(!J('[data-j=ins-nueva]'), 'si ya está inscrito en todas las categorías no se ofrece inscribirse de nuevo');
-  F.DB['publico/' + cod + '/config'].pago.precios = { c1: 150000, c2: 120000 }; F.fs.collection('publico/' + cod + '/config').doc('pago').set(F.DB['publico/' + cod + '/config'].pago); await esperar(50);
+  F.DB['publico/' + cod + '/config'].pago.precios = { c1: 300000, c2: 240000 }; F.fs.collection('publico/' + cod + '/config').doc('pago').set(F.DB['publico/' + cod + '/config'].pago); await esperar(50);
   t(J('.in-otra'), 'si quedan categorías aparece Inscribirme en otra categoría');
+  // dos tarifas: el jugador elige
+  F.fs.collection('publico/' + cod + '/config').doc('pago').set({ activo: true, datos: 'Nequi 300', minimo: 100000, tarifas: [{ id: 'regular', nombre: 'Con camiseta', precios: { c2: 340000 } }, { id: 'sin', nombre: 'Sin camiseta', precios: { c2: 300000 } }] }); await esperar(50);
+  jc(J('.in-otra')); escribe('in_cat', 'c2', 'change');
+  t(j.document.querySelectorAll('.in-tar').length === 2 && J('#in_monto').value === '', 'con dos tarifas se pide elegir');
+  jc(J('[data-t=sin]')); t(J('#in_monto').value === '300000' && /\$150\.000 por jugador/.test(J('.in-pr').textContent), 'precio de la tarifa elegida');
+  jc(J('[data-j=ins-monto]')); t(J('#in_monto').value === '100000', 'atajo de abono mínimo');
+  escribe('in_comp', 'Luis Paz'); E.ins.img = 'data:image/jpeg;base64,BBBB'; jc(J('[data-j=ins-ok]')); await esperar(100);
+  const sT = Object.values(F.DB.solicitudes).filter(x => x.categoriaId === 'c2')[0];
+  t(sT && sT.total === 300000 && sT.valorJugador === 150000 && sT.tarifaNombre === 'Sin camiseta', 'la solicitud lleva la tarifa y el precio por pareja');
+  for (const k of Object.keys(F.DB.solicitudes)) if (F.DB.solicitudes[k] === sT) await F.fs.collection('solicitudes').doc(k).delete(); await esperar(50);
+  F.fs.collection('publico/' + cod + '/config').doc('pago').set({ activo: true, datos: 'Nequi 300', minimo: 100000, tarifas: [{ id: 'regular', nombre: 'Regular', precios: { c1: 300000, c2: 240000 } }] }); await esperar(50);
   jc(J('.in-otra')); t(!/Cuarta/.test(J('#in_cat').innerHTML) && /Quinta/.test(J('#in_cat').innerHTML), 'la lista ya no ofrece la categoría en la que está inscrito'); jc(J('[data-j=ins-x]'));
 
   // ----- organizador -----

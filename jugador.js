@@ -351,7 +351,11 @@
     S.ins = { modo: base ? 'abono' : 'nueva', ref: base ? base.ref : 'INS-' + (10000 + Math.floor(Math.random() * 90000)), base: base ? base.base : null, cat: base ? base.base.categoriaId : (ids.length === 1 ? ids[0].id : ''), comp: '', monto: '', manual: false, img: null, err: '', ocupado: false };
     fijarMonto(); render();
   }
-  function totalIns() { var m = S.ins, pj = S.pago && S.pago.precios && S.pago.precios[m.cat] || 0; return pj * 2; }
+  // Tarifas activas. El precio es el de la inscripción completa (la pareja).
+  function tarifas() { var p = S.pago || {}; return p.tarifas || (p.precios ? [{ id: p.tarifaId, nombre: p.tarifaNombre, precios: p.precios }] : []); }
+  function tarifasDe(cat) { return tarifas().filter(function (t) { return t.precios && t.precios[cat] > 0; }); }
+  function tarifaElegida() { var m = S.ins, l = tarifasDe(m.cat); return l.filter(function (t) { return t.id === m.tar; })[0] || (l.length === 1 ? l[0] : null); }
+  function totalIns() { var t = tarifaElegida(); return t ? t.precios[S.ins.cat] : 0; }
   function fijarMonto() {
     var m = S.ins; if (!m || m.manual) return;
     if (m.modo === 'nueva') m.monto = totalIns() ? String(totalIns()) : '';
@@ -372,10 +376,11 @@
   function enviarIns() {
     var m = S.ins, p = S.pago; if (!m || m.ocupado || !p) return;
     var err = function (t) { m.err = t; render(); };
-    var yo = nombreYo(), comp = (m.comp || '').trim().replace(/\s+/g, ' '), monto = Math.round(+m.monto || 0), cat = S.cats.filter(function (c) { return c.id === m.cat; })[0], b = m.base, pj = (p.precios || {})[m.cat] || (b && b.valorJugador) || 0;
+    var yo = nombreYo(), comp = (m.comp || '').trim().replace(/\s+/g, ' '), monto = Math.round(+m.monto || 0), cat = S.cats.filter(function (c) { return c.id === m.cat; })[0], b = m.base, tf = m.modo === 'nueva' ? tarifaElegida() : null, total = tf ? tf.precios[m.cat] : (b && b.total) || 0;
     if (!yo) return err('Completa tu perfil antes de inscribirte.');
     if (m.modo === 'nueva') {
-      if (!cat || !pj) return err('Elige la categoría.');
+      if (!cat || !tarifasDe(m.cat).length) return err('Elige la categoría.');
+      if (!tf) return err('Elige la tarifa.');
       if (comp.length < 3) return err('Escribe el nombre de tu compañero.');
       if (norm(comp) === norm(yo)) return err('Tu compañero debe ser otra persona.');
       if (misIns().some(function (x) { return x.base.categoriaId === m.cat && x.estado !== 'Rechazada'; })) return err('Ya tienes una inscripción en esta categoría.');
@@ -386,7 +391,7 @@
       codigo: S.codigo, ownerUid: S.torneo.ownerUid, uid: S.user.uid, ref: m.ref, tipo: m.modo === 'nueva' ? 'inscripcion' : 'abono',
       categoriaId: m.modo === 'nueva' ? cat.id : b.categoriaId, categoriaNombre: m.modo === 'nueva' ? cat.nombre : b.categoriaNombre,
       j1Nombre: m.modo === 'nueva' ? yo : b.j1Nombre, j2Nombre: m.modo === 'nueva' ? comp : b.j2Nombre,
-      valorJugador: pj, total: pj * 2, tarifaId: p.tarifaId || null, tarifaNombre: p.tarifaNombre || null, minimo: p.minimo || 0,
+      valorJugador: total / 2, total: total, tarifaId: (tf ? tf.id : b.tarifaId) || null, tarifaNombre: (tf ? tf.nombre : b.tarifaNombre) || null, minimo: p.minimo || 0,
       monto: monto, comprobante: m.img, estado: 'PENDIENTE', creado: Date.now()
     };
     m.ocupado = true; m.err = ''; render();
@@ -394,30 +399,38 @@
       .catch(function (e) { console.error(e); m.ocupado = false; m.err = /permission/.test(e && e.code || '') ? 'No tienes permiso para enviar. Avisa al organizador.' : 'No se pudo enviar. Inténtalo de nuevo.'; render(); });
   }
   function modalIns() {
-    var m = S.ins, p = S.pago || {}, ps = p.precios || {}, total = m.modo === 'nueva' ? totalIns() : 0, nueva = m.modo === 'nueva', x = !nueva && misIns().filter(function (y) { return y.ref === m.ref; })[0];
+    var m = S.ins, p = S.pago || {}, total = m.modo === 'nueva' ? totalIns() : 0, opc = m.cat ? tarifasDe(m.cat) : [], nueva = m.modo === 'nueva', x = !nueva && misIns().filter(function (y) { return y.ref === m.ref; })[0];
     return '<div class="modal wzm"><div class="wz"><div class="wz-top"><span></span><button class="wz-x" data-j="ins-x" aria-label="Cerrar">×</button></div><div class="wz-c">' +
       '<div class="fch">' + (nueva ? 'Inscripción' : 'Abono · ' + esc(m.ref)) + '</div><h2>' + (nueva ? esc(tituloT(S.torneo)) : esc(m.base.categoriaNombre)) + '</h2>' +
       (nueva ? '<label class="mf1">Categoría<select id="in_cat" class="inp"><option value="">Elige</option>' + catsLibres().map(function (c) { return '<option value="' + esc(c.id) + '"' + (m.cat === c.id ? ' selected' : '') + '>' + esc(c.nombre) + '</option>'; }).join('') + '</select></label>' +
         '<label class="mf1">Tu compañero<input id="in_comp" class="inp" autocomplete="off" placeholder="Nombre y apellido" value="' + esc(m.comp) + '"></label>' +
-        (total ? '<div class="in-pr"><span>' + esc(p.tarifaNombre || 'Precio') + ' · ' + pesos(ps[m.cat]) + ' por jugador</span><b>' + pesos(total) + '</b></div>' : '') : (x ? '<div class="in-pr"><span>Pagado ' + pesos(x.pagado) + ' de ' + pesos(x.total) + '</span><b>Saldo ' + pesos(Math.max(0, x.total - x.pagado)) + '</b></div>' : '')) +
-      '<div class="in-qr">' + (p.qr ? '<img alt="QR de pago" src="' + esc(p.qr) + '">' : '') + '<div>' + (p.datos ? '<b>' + esc(p.datos) + '</b>' : '') + '<small>Escribe esta referencia en el mensaje</small><b class="in-ref">' + esc(m.ref) + '</b></div></div>' +
+        (opc.length > 1 ? '<div class="mf1">Tarifa<div class="in-tars">' + opc.map(function (t) { return '<button type="button" class="in-tar' + (m.tar === t.id ? ' on' : '') + '" data-j="ins-tar" data-t="' + esc(t.id) + '"><span>' + esc(t.nombre) + '</span><b>' + pesos(t.precios[m.cat]) + '</b></button>'; }).join('') + '</div></div>' : '') +
+        (total ? '<div class="in-pr"><span>' + esc(tarifaElegida().nombre || 'Precio') + ' · ' + pesos(total / 2) + ' por jugador</span><b>' + pesos(total) + '</b></div>' : '') : (x ? '<div class="in-pr"><span>Pagado ' + pesos(x.pagado) + ' de ' + pesos(x.total) + '</span><b>Saldo ' + pesos(Math.max(0, x.total - x.pagado)) + '</b></div>' : '')) +
+      '<div class="in-qr">' + (p.qr ? '<img alt="QR de pago" src="' + esc(p.qr) + '">' : '') + '<div>' + (p.datos ? '<b>' + esc(p.datos) + '</b><button type="button" class="in-cp" data-j="ins-copiar">' + (m.copiado ? 'Copiado' : 'Copiar') + '</button>' : '') + '<small>Escribe esta referencia en el mensaje</small><b class="in-ref">' + esc(m.ref) + '</b></div></div>' +
       (p.minimo ? '<div class="in-mn">Mínimo para reservar: ' + pesos(p.minimo) + ' por pareja</div>' : '') +
+      atajos() +
       '<label class="mf1">Monto pagado<input id="in_monto" class="inp" inputmode="numeric" autocomplete="off" placeholder="150000" value="' + esc(m.monto) + '"></label>' +
       '<div class="mf1">Comprobante<div class="in-f"><label class="btn">' + (m.img ? 'Cambiar foto' : 'Adjuntar foto') + '<input id="in_file" type="file" accept="image/*" hidden></label>' + (m.img ? '<img alt="Comprobante" src="' + m.img + '">' : '') + '</div></div>' +
       (m.err ? '<div class="au-e">' + esc(m.err) + '</div>' : '') +
       '</div><div class="wz-pie"><button class="btn" data-j="ins-x">Cancelar</button><button class="btn pri" data-j="ins-ok"' + (m.ocupado ? ' disabled' : '') + '>' + (m.ocupado ? 'Enviando…' : 'Reportar pago') + '</button></div></div></div>';
   }
+  function atajos() {
+    var m = S.ins, p = S.pago || {}, x = m.modo !== 'nueva' && misIns().filter(function (y) { return y.ref === m.ref; })[0];
+    var todo = x ? Math.max(0, x.total - x.pagado) : totalIns(), min = x ? 0 : p.minimo || 0;
+    if (!todo || !min || min >= todo) return '';
+    return '<div class="in-at">' + [['Abono mínimo', min], ['Todo', todo]].map(function (a) { return '<button type="button" class="' + (+m.monto === a[1] ? 'on' : '') + '" data-j="ins-monto" data-v="' + a[1] + '">' + a[0] + ' ' + pesos(a[1]) + '</button>'; }).join('') + '</div>';
+  }
   function catsLibres() {
-    var ps = S.pago && S.pago.precios || {}, ya = misIns().filter(function (x) { return x.estado !== 'Rechazada'; }).map(function (x) { return x.base.categoriaId; });
-    return S.cats.filter(function (c) { return ps[c.id] && ya.indexOf(c.id) < 0; });
+    var ya = misIns().filter(function (x) { return x.estado !== 'Rechazada'; }).map(function (x) { return x.base.categoriaId; });
+    return S.cats.filter(function (c) { return tarifasDe(c.id).length && ya.indexOf(c.id) < 0; });
   }
   function tarjetaIns() {
     var p = S.pago; if (!p || !p.activo) return '';
     var lista = misIns(), libres = catsLibres(), cls = { 'Por confirmar': 'wa', 'Abono recibido': 'wa', Reservada: 'ac', Confirmada: 'ok', Rechazada: 'no' };
-    var limite = p.limite ? 'Saldo hasta el ' + esc(fechaCorta(p.limite)) : 'Reserva tu cupo en línea';
     var h = '';
     if (!lista.length) {
-      return '<div class="in-cta"><div><small>Inscripciones abiertas</small><b>Inscribe a tu pareja</b><span>' + limite + (p.minimo ? ' · reserva con ' + pesos(p.minimo) : '') + '</span></div><button class="in-bt" data-j="ins-nueva">Inscribirme</button></div>';
+      var nota = [p.limite ? 'Saldo hasta el ' + esc(fechaCorta(p.limite)) : '', p.minimo ? 'Reserva con ' + pesos(p.minimo) : ''].filter(Boolean).join(' · ');
+      return '<div class="in-cta"><button class="in-bt" data-j="ins-nueva">Inscribirme</button>' + (nota ? '<span>' + nota + '</span>' : '') + '</div>';
     }
     h += cabecera('Mis inscripciones') + '<div class="in-ls">';
     h += lista.map(function (x) {
@@ -688,6 +701,9 @@
     else if (a === 'perfil-abrir') { if (S.perfil) { if (S.estado !== 'perfil') S.antes = S.estado; S.estado = 'perfil'; window.scrollTo(0, 0); render(); } else if (conCuenta() && !S.user) abrirAuth('crear'); else abrirWz(); }
     else if (a === 'perfil-editar') abrirWz();
     else if (a === 'ins-nueva') abrirIns(); else if (a === 'ins-abono') abrirIns(b.dataset.r); else if (a === 'ins-x') { S.ins = null; render(); } else if (a === 'ins-ok') enviarIns();
+    else if (a === 'ins-tar' && S.ins) { S.ins.tar = b.dataset.t; S.ins.manual = false; fijarMonto(); render(); }
+    else if (a === 'ins-monto' && S.ins) { S.ins.monto = b.dataset.v; S.ins.manual = true; render(); }
+    else if (a === 'ins-copiar' && S.ins) { var dt = (S.pago && S.pago.datos) || ''; if (navigator.clipboard) navigator.clipboard.writeText(dt).catch(function () {}); S.ins.copiado = true; render(); }
     else if (a === 'au-x') { S.am = null; render(); } else if (a === 'au-ok') enviarAuth(); else if (a === 'au-entrar') { S.am.modo = 'entrar'; S.am.err = ''; render(); } else if (a === 'au-crear') { S.am.modo = 'crear'; S.am.err = ''; render(); } else if (a === 'au-olvido') olvidoClave();
     else if (a === 'salir') { auth.signOut().then(function () { if (S.estado === 'perfil') S.estado = S.antes || 'inicio'; S.vincPend = false; render(); }); }
     else if (a === 'wz-x') { S.modal = false; S.wz = null; render(); }

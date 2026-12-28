@@ -1,0 +1,26 @@
+// Crear torneo en 4 pantallas y elección de tarifa del jugador.
+const path = require('path'), fs = require('fs'), assert = require('assert');
+const { JSDOM } = require(process.env.JSDOM_PATH || 'jsdom');
+const leer = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
+const html = leer('admin.html');
+const card = html.slice(html.indexOf('<div class="card" id="crearTorneoCard"'), html.indexOf('<div class="card"', html.indexOf('id="btnCrearTorneo"')) );
+const w = new JSDOM('<body>' + card + '</body>', { runScripts: 'outside-only' }).window, d = w.document;
+const avisos = []; w.alert = m => avisos.push(m);
+w.eval(leer('crear-torneo.js')); w.CrearTorneo.iniciar();
+const $ = s => d.querySelector(s), click = s => $(s).dispatchEvent(new w.MouseEvent('click', { bubbles: true }));
+const escribe = (s, v) => { const e = $(s); e.value = v; e.dispatchEvent(new w.Event('input', { bubbles: true })); };
+click('#wztSig'); assert.equal(w.CrearTorneo.paso(), 1); assert(/nombre/.test(avisos.pop()), 'pide el nombre');
+escribe('#nt_nombre', 'Copa'); click('#wztSig'); assert.equal(w.CrearTorneo.paso(), 2);
+escribe('[data-wzt-tar="0"]', 'Preventa con camiseta'); click('[data-wzt=add-tar]'); escribe('[data-wzt-tar="1"]', 'Preventa sin camiseta'); click('#wztSig');
+assert.equal(w.CrearTorneo.paso(), 3); assert.equal(d.querySelectorAll('[data-wzt-cat]').length, 3);
+const celdas = d.querySelectorAll('[data-wzt-precio="0"]'); assert.equal(celdas.length, 2);
+celdas[0].value = '340.000'; celdas[0].dispatchEvent(new w.Event('input', { bubbles: true }));
+celdas[1].value = '300.000'; celdas[1].dispatchEvent(new w.Event('input', { bubbles: true }));
+click('#wztSig'); assert.equal(w.CrearTorneo.paso(), 4); assert.equal($('#btnCrearTorneo').style.display, '');
+escribe('[data-wzt-pago=datos]', 'Nequi 300');
+const r = w.CrearTorneo.resultado('PAREJAS');
+assert.equal(r.extra.tarifaBaseNombre, 'Preventa con camiseta'); assert.equal(r.extra.tarifas[0].nombre, 'Preventa sin camiseta');
+assert.equal(r.extra.tarifasActivas.length, 2); assert.equal(r.extra.pagoLinea.minimo, 100000); assert.equal(r.extra.pagoLinea.activo, false);
+assert.equal(r.categorias.length, 3); assert.equal(r.categorias[0].valorInscripcion, 340000); assert.equal(Object.values(r.categorias[0].precios)[0], 300000);
+w.CrearTorneo.reiniciar(); assert.equal(w.CrearTorneo.paso(), 1); assert.equal(w.CrearTorneo.resultado('PAREJAS').categorias, null, 'sin tocar usa las de ejemplo');
+console.log('OK crear torneo');
