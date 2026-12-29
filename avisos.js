@@ -57,44 +57,43 @@ window.AVISOS_LLAVE = 'BJh6PSCyT-ctZAQVjYbaT0x9kJvO1JIsQECO5ApwTYTlL-Lx-X9O0fyG3
   }
 
   // ---------- avisos que manda el organizador ----------
-  function porSaldo() {
-    var debe = {}, uids = {};
-    api.inscripciones().forEach(function (i) {
-      if (i.estadoIns === 'CANCELADA' || i.estadoPago === 'APROBADO') return;
-      if (i.uidJugador) uids[i.uidJugador] = 1;
-      debe[norm(i.j1Nombre)] = 1; if (i.j2Nombre) debe[norm(i.j2Nombre)] = 1;
-    });
-    return suscritos().then(function (l) { return enviar(l.filter(function (x) { return uids[x.uid] || debe[x.vinc] || debe[x.nombre]; }), 'Tienes un saldo pendiente', torneo() + ' · revisa tu inscripción'); });
+  // Recordatorio de saldo a una sola inscripción.
+  function saldo(id) {
+    var i = api.inscripciones().filter(function (x) { return x.id === id; })[0]; if (!i) return Promise.resolve({ total: 0 });
+    var n = {}; n[norm(i.j1Nombre)] = 1; if (i.j2Nombre) n[norm(i.j2Nombre)] = 1;
+    return suscritos().then(function (l) { return enviar(l.filter(function (x) { return (i.uidJugador && x.uid === i.uidJugador) || n[x.vinc] || n[x.nombre]; }), 'Tienes un saldo pendiente', torneo() + ' · revisa tu inscripción'); });
   }
   // A todos los que activaron avisos en cualquiera de mis torneos.
-  function porInscripciones() {
+  function inscripciones() {
     var t = info();
     return firebase.firestore().collection('avisos').where('ownerUid', '==', t.ownerUid).get().then(function (s) {
       return enviar(s.docs.map(function (d) { return d.data(); }), 'Inscripciones abiertas', torneo());
-    });
+    }).catch(fallo);
   }
-  function porMensaje(texto) { return suscritos().then(function (l) { return enviar(l, torneo(), texto); }); }
+  // Solo el dueño de un torneo publicado puede enviar.
+  function puede() {
+    var t = info(), u = window.firebase && firebase.auth && firebase.auth().currentUser;
+    return !!(t && t.data && t.data.publicoCodigo && u && u.uid === t.ownerUid);
+  }
 
-  function abrir() {
-    var t = info(); if (!t) return;
+  function mensaje() {
+    if (!puede()) return;
     var m = document.createElement('div'); m.id = 'avModal';
     m.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(25,25,25,.5);display:flex;align-items:center;justify-content:center;padding:16px;';
-    var publicado = !!(t.data && t.data.publicoCodigo), abiertas = publicado && t.data.pagoLinea && t.data.pagoLinea.activo;
     m.innerHTML = '<div style="background:#fff;border-radius:14px;width:100%;max-width:420px;padding:20px;">' +
-      '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;"><b style="font-size:17px;">Avisar a jugadores</b><button type="button" class="btn" data-av="cerrar">Cerrar</button></div>' +
-      (publicado ? '<textarea id="avTexto" maxlength="160" rows="3" placeholder="Ej: Se suspende por lluvia" aria-label="Mensaje" style="width:100%;box-sizing:border-box;border:1px solid var(--border);border-radius:8px;padding:10px;font:inherit;"></textarea>' +
-        '<button type="button" class="btn btn-primary" data-av="mensaje" style="width:100%;margin-top:8px;">Enviar mensaje</button>' +
-        '<div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap;"><button type="button" class="btn" data-av="saldo" style="flex:1;">Recordar saldos</button>' + (abiertas ? '<button type="button" class="btn" data-av="inscripciones" style="flex:1;">Inscripciones abiertas</button>' : '') + '</div>' +
-        '<div id="avEstado" role="status" style="margin-top:10px;font-size:13px;font-weight:600;"></div>' : '<div>Primero publica el torneo.</div>') + '</div>';
+      '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;"><b style="font-size:17px;">Enviar mensaje</b><button type="button" class="btn" data-av="cerrar">Cerrar</button></div>' +
+      '<textarea id="avTexto" maxlength="160" rows="3" placeholder="Ej: Se suspende por lluvia" aria-label="Mensaje" style="width:100%;box-sizing:border-box;border:1px solid var(--border);border-radius:8px;padding:10px;font:inherit;"></textarea>' +
+      '<button type="button" class="btn btn-primary" data-av="enviar" style="width:100%;margin-top:8px;">Enviar</button>' +
+      '<div id="avEstado" role="status" style="margin-top:10px;font-size:13px;font-weight:600;"></div></div>';
     document.body.appendChild(m);
     m.addEventListener('click', function (e) {
       var b = e.target.closest('[data-av]');
       if (e.target === m || (b && b.dataset.av === 'cerrar')) return m.remove();
       if (!b) return;
-      var est = m.querySelector('#avEstado'), texto = (m.querySelector('#avTexto').value || '').trim();
-      if (b.dataset.av === 'mensaje' && !texto) { est.textContent = 'Escribe el mensaje.'; return; }
+      var est = m.querySelector('#avEstado'), texto = m.querySelector('#avTexto').value.trim();
+      if (!texto) { est.textContent = 'Escribe el mensaje.'; return; }
       b.disabled = true; est.textContent = 'Enviando…';
-      (b.dataset.av === 'mensaje' ? porMensaje(texto) : b.dataset.av === 'saldo' ? porSaldo() : porInscripciones()).then(function (r) {
+      suscritos().then(function (l) { return enviar(l, torneo(), texto); }).then(function (r) {
         var n = r.demo || r.enviados == null ? r.total : r.enviados;
         est.textContent = !r.total ? 'Nadie tiene los avisos activados.' : (r.demo ? 'Demo: llegaría a ' : 'Enviado a ') + n + (n === 1 ? ' celular.' : ' celulares.');
         b.disabled = false;
@@ -113,6 +112,9 @@ window.AVISOS_LLAVE = 'BJh6PSCyT-ctZAQVjYbaT0x9kJvO1JIsQECO5ApwTYTlL-Lx-X9O0fyG3
     programado: function (m) { juntar('nuevo', m); },
     cuadro: function (cat, regs) { aParejas(regs, 'Ya están los cuadros', torneo() + ' · ' + cat); },
     rivales: rivales,
-    abrir: abrir
+    saldo: saldo,
+    inscripciones: inscripciones,
+    puede: puede,
+    mensaje: mensaje
   };
 })();

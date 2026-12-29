@@ -2038,7 +2038,6 @@
           <span id="dashEstadoChip"></span>
         </div>
         <div class="actions">
-          <button class="btn" type="button" id="btnAvisar" style="display:none;">Avisar</button>
           <button class="btn" data-w="inscripciones" data-nav="inscripciones" data-open-form="inscripcion" id="btnDashNuevaIns">+ Nueva inscripción</button>
         </div>
       </div>
@@ -2709,7 +2708,7 @@
 <script src="ranking.js"></script>
 <script>
   // VERSIÓN DE LA APP — súbela cada vez que cambie el código (se muestra abajo en el menú lateral).
-  var APP_VERSION = '1.31.0';
+  var APP_VERSION = '1.32.0';
   (function(){ var v = document.getElementById('appVersion'); if (v) v.textContent = 'CourtOS · v' + APP_VERSION; var tv = document.getElementById('tpVersion'); if (tv) tv.textContent = 'CourtOS · v' + APP_VERSION; var c = document.getElementById('cfgVersion'); if (c) c.textContent = 'CourtOS v' + APP_VERSION; })();
 (function(){
   'use strict';
@@ -4330,7 +4329,6 @@
     return d1.getDate()+' '+mes(d1)+' – '+d2.getDate()+' '+mes(d2)+' '+d2.getFullYear();
   }
   function renderDashboard(){
-    byId('btnAvisar').style.display = esDueno() ? '' : 'none';
     var parejas = torneoCuposOcupados(), cuposTotales = torneoData.cuposTotales || 0;
     var finOk = puedeVer('financiero'), insOk = puedeVer('inscripciones') || puedeVer('financiero');
     byId('dashTitulo').textContent = torneoData.nombre || 'Resumen';
@@ -4354,7 +4352,7 @@
       .sort(function(a,b){ return (valorCobrable(b)-pagadoTotalIns(b)) - (valorCobrable(a)-pagadoTotalIns(a)); });
     var canC = puedeEditar('inscripciones');
     vivas.slice(0,3).forEach(function(i){
-      items.push(fila('Cobrar', A, esc(i.j1Nombre + (i.j2Nombre ? ' / '+i.j2Nombre : '')) + ' · debe ' + money(valorCobrable(i)-pagadoTotalIns(i)), esc(i.categoriaNombre||''), canC ? '<button class="btn" data-dash-cobrar="'+i.id+'" style="padding:5px 12px;font-size:12.5px;">Cobrar</button>' : ''));
+      items.push(fila('Cobrar', A, esc(i.j1Nombre + (i.j2Nombre ? ' / '+i.j2Nombre : '')) + ' · debe ' + money(valorCobrable(i)-pagadoTotalIns(i)), esc(i.categoriaNombre||''), (window.Avisos && Avisos.puede() ? '<button class="btn" data-dash-recordar="'+i.id+'" style="padding:5px 12px;font-size:12.5px;">Recordar</button> ' : '') + (canC ? '<button class="btn" data-dash-cobrar="'+i.id+'" style="padding:5px 12px;font-size:12.5px;">Cobrar</button>' : '')));
     });
     if (vivas.length > 3) items.push('<div class="av-item"><div class="av-tx"><span>y '+(vivas.length-3)+' más con saldo por cobrar</span></div><button class="dash-link" data-av-nav="inscripciones">Ver inscripciones</button></div>');
     av.filter(function(a){ return a.k !== 'saldo'; }).forEach(function(a){
@@ -4381,6 +4379,12 @@
   }
   byId('dashAvisos').addEventListener('click', function(e){
     var pg = e.target.closest('[data-ph-pago]'); if (pg){ if (window.InscripcionLinea) InscripcionLinea.abrir(); return; }
+    var rb = e.target.closest('[data-dash-recordar]'); if (rb){
+      rb.disabled = true; rb.textContent = 'Enviando…';
+      Avisos.saldo(rb.dataset.dashRecordar).then(function(r){ rb.textContent = r.total ? 'Enviado ✓' : 'Sin avisos activos'; })
+        .catch(function(err){ console.warn(err); rb.disabled = false; rb.textContent = 'No se envió'; });
+      return;
+    }
     var cb = e.target.closest('[data-dash-cobrar]'); if (cb){ setView('inscripciones'); abrirFormPago(cb.dataset.dashCobrar); return; }
     var n = e.target.closest('[data-av-nav]'); if (n){ setView(n.dataset.avNav); return; }
     var x = e.target.closest('[data-av-x]');
@@ -6929,7 +6933,6 @@
   if (window.CompetenciaPublico) CompetenciaPublico.conectar(window.CourtOSAPI, window.Competencia, window.CompetenciaProgUI);
   if (window.InscripcionLinea) InscripcionLinea.conectar(window.CourtOSAPI);
   if (window.Avisos) Avisos.conectar(window.CourtOSAPI, window.Competencia);
-  byId('btnAvisar').addEventListener('click', function(){ Avisos.abrir(); });
   if (window.ReporteGeneral) ReporteGeneral.conectar(window.CourtOSAPI);
   function insMasBadge(){
     var n = (byId('btnPagoLinea').textContent.match(/(\d+)\s*$/) || [])[1] || '', e = byId('insMasN');

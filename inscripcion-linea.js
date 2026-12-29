@@ -116,8 +116,9 @@
     o.activo = !!byId('ilActivo').checked;
     if (o.activo && !codigo()) { alert('Primero publica el torneo desde la pestaña Cuadros.'); return; }
     if (o.activo && !o.qr && !o.datos) { alert('Sube tu QR o escribe los datos de pago.'); return; }
-    var b = byId('ilGuardar'); b.disabled = true;
+    var b = byId('ilGuardar'), abre = o.activo && !cfg().activo; b.disabled = true;
     api.torneoRef().update({ pagoLinea: o }).then(function () {
+      if (abre && window.Avisos) window.Avisos.inscripciones();
       S.msg = 'Guardado.'; S.activo = o.activo; if (window.CompetenciaPublico) CompetenciaPublico.cambio(); b.disabled = false; pintar();
     }).catch(function (e) { console.error(e); b.disabled = false; alert('No se pudo guardar. (' + (e && e.code || e) + ')'); });
   }
