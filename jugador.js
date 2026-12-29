@@ -764,8 +764,8 @@
 
   function iniciar() {
     if (typeof firebase === 'undefined') { $('#app').innerHTML = '<div class="vacio" style="margin-top:30vh"><b>Sin conexión</b>Conéctate a internet para abrir el torneo.</div>'; return; }
-    // App propia para jugadores: así su sesión no se mezcla con la del organizador en /admin (mismo dominio).
-    app = firebase.initializeApp(firebaseConfig, 'jugadores'); db = app.firestore(); auth = firebase.auth ? app.auth() : null; cargarLista();
+    // La misma app que /admin: se inicia sesión una sola vez para las dos.
+    app = firebase.initializeApp(firebaseConfig); db = app.firestore(); auth = firebase.auth ? app.auth() : null; cargarLista();
     if (auth) auth.onAuthStateChanged(function (u) { enCuenta(u); });
     var root = $('#app'); root.addEventListener('click', click); root.addEventListener('input', entrada); root.addEventListener('change', function (e) { if (e.target.id === 'in_file' && S.ins) { var f = e.target.files && e.target.files[0]; if (!f) return; foto(f, 1000, .62, function (g) { if (!g) { S.ins.err = 'No se pudo leer esa imagen.'; } else { S.ins.img = g; S.ins.err = ''; } render(); }); } else if (e.target.id === 'in_cat') entrada(e); }); root.addEventListener('keydown', teclas);
     var t = (location.search.match(/[?&]t=([A-Za-z0-9]+)/) || [])[1];

@@ -205,6 +205,6 @@
     arrayUnion: function () { return { __op: 'union', v: [].slice.call(arguments) }; }, arrayRemove: function () { return { __op: 'quitar', v: [].slice.call(arguments) }; }, serverTimestamp: function () { return Date.now(); } };
   var apps = [];
   window.firebase = { apps: apps, firestore: firestore, auth: function () { return admin; },
-    initializeApp: function (cfg, nombre) { var app = { name: nombre || '[DEFAULT]', firestore: firestore, auth: function () { return nombre ? jugador : admin; } }; apps.push(app); return app; },
+    initializeApp: function (cfg, nombre) { var app = { name: nombre || '[DEFAULT]', firestore: firestore, auth: function () { return nombre || !/admin/.test(location.pathname) ? jugador : admin; } }; apps.push(app); return app; },
     app: function () { return apps[0]; } };
 })();
