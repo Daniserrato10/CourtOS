@@ -263,6 +263,32 @@
   function botonPerfil() {
     return S.perfil ? '<button class="yo-b" data-j="perfil-abrir"><span>' + esc(S.perfil.nombre.charAt(0).toUpperCase()) + '</span>' + esc(S.perfil.nombre.split(' ')[0]) + '</button>' : '<button class="yo-b crear" data-j="perfil-abrir">' + (conCuenta() ? 'Entrar' : 'Crear perfil') + '</button>';
   }
+  // ---------- avisos al celular ----------
+  function puedeAvisos() { return !!(window.AVISOS_LLAVE && navigator.serviceWorker && window.PushManager && window.Notification); }
+  function iphoneSinInstalar() { return /iPhone|iPad/.test(navigator.userAgent) && !navigator.standalone; }
+  function botonAvisos() {
+    if (!S.torneo || !conCuenta() || (!puedeAvisos() && !iphoneSinInstalar())) return '';
+    if (S.user && ls('cj_avisos_' + S.codigo) === S.user.uid && (window.demoAviso || (window.Notification && Notification.permission === 'granted'))) return '<div class="avisos on">Avisos activados ✓</div>';
+    return '<button class="avisos" data-j="avisos">Activar avisos</button>' + (S.avisoErr ? '<p class="mut">' + esc(S.avisoErr) + '</p>' : '');
+  }
+  function bytes(b64) { var t = atob((b64 + '==='.slice((b64.length + 3) % 4)).replace(/-/g, '+').replace(/_/g, '/')), a = new Uint8Array(t.length); for (var i = 0; i < t.length; i++) a[i] = t.charCodeAt(i); return a; }
+  function activarAvisos() {
+    if (window.demoAviso) { ls('cj_avisos_' + S.codigo, S.user ? S.user.uid : 'demo'); window.demoAviso('Avisos activados', 'Así te van a llegar.'); return render(); }
+    if (!puedeAvisos()) { S.avisoErr = 'En iPhone, primero agrega la app a tu pantalla de inicio.'; return render(); }
+    if (!S.user) return abrirAuth('crear');
+    var codigo = S.codigo, duenio = S.torneo.ownerUid;
+    Notification.requestPermission().then(function (p) {
+      if (p !== 'granted') throw new Error('permiso');
+      return navigator.serviceWorker.ready;
+    }).then(function (reg) {
+      return reg.pushManager.getSubscription().then(function (s) { return s || reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: bytes(window.AVISOS_LLAVE) }); });
+    }).then(function (s) {
+      var id = codigo + '_' + S.user.uid + '_' + s.endpoint.slice(-24).replace(/[^A-Za-z0-9]/g, '');
+      return db.collection('avisos').doc(id).set({ codigo: codigo, ownerUid: duenio, uid: S.user.uid, nombre: norm(nombreYo()), vinc: (S.yo && S.yo.key) || '', sub: JSON.stringify(s), creado: Date.now() });
+    }).then(function () { ls('cj_avisos_' + codigo, S.user.uid); S.avisoErr = ''; render(); })
+      .catch(function (e) { console.warn(e); S.avisoErr = e && e.message === 'permiso' ? 'Permite las notificaciones en tu navegador.' : 'No se pudieron activar.'; render(); });
+  }
+
   // ---------- cuenta del jugador (correo y clave) ----------
   var unCuenta = null;
   function conCuenta() { return !!auth; }
@@ -551,6 +577,7 @@
       h += '<div class="proximo">' + CANCHA + '<small>Tu próximo partido</small><div class="cuando">' + (prox.hora ? esc(hora12(prox.hora)) : 'Por definir') + '</div><div class="falta">' + esc(faltaTxt(prox)) + '</div>' + chipRep(prox) + '<div class="rival">' + circulos(prox, rival) + '<span><small>contra</small><b>' + esc(lado(prox, rival)) + '</b></span></div>' + (prox.canchaId ? '<span class="cn2">' + esc(canchaNombre(prox.canchaId)) + '</span>' : '') + '</div>';
     } else h += '<div class="proximo vac"><small>Tu próximo partido</small><div class="falta">' + (lista.length ? 'No tienes más partidos por ahora' : 'Aún no tienes partidos programados') + '</div></div>';
     h += tarjetaIns();
+    h += botonAvisos();
     if (S.web && (S.web.descripcion || S.web.sede)) h += '<div class="sobre">' + (S.web.sede || S.web.ciudad ? '<div class="sd">' + (S.web.sede ? '<span>' + esc(S.web.sede) + '</span>' : '') + (S.web.ciudad ? '<span>' + esc(S.web.ciudad) + '</span>' : '') + '</div>' : '') + (S.web.descripcion ? '<p>' + esc(S.web.descripcion).replace(/\n/g, '<br>') + '</p>' : '') + '</div>';
     var podios = S.cats.map(function (c) {
       var pos = M.posiciones(S.partidos.filter(function (m) { return m.categoriaId === c.id; }));
@@ -721,6 +748,7 @@
     else if (a === 'wz-atras') { S.wz.paso--; render(); }
     else if (a === 'wz-fin') { var d = S.wz.d; d.nombre = (d.nombre || '').trim().replace(/\s+/g, ' '); if (d.nombre) { S.perfil = d; if (S.user) { S.vincPend = false; guardarPerfilNube(d).catch(function (e) { console.error(e); alert('No se pudo guardar tu perfil. Inténtalo de nuevo.'); }); } else { ls('cj_perfil', d); S.yo = null; if (S.codigo) ls('cj_yo_' + S.codigo, null); } } S.modal = false; S.wz = null; render(); }
     else if (a === 'volver-torneo') { S.estado = 'torneo'; window.scrollTo(0, 0); render(); }
+    else if (a === 'avisos') activarAvisos();
     else if (a === 'seguir') { var sg = ls('cj_sigo') || []; var ix = sg.indexOf(S.codigo); if (ix >= 0) sg.splice(ix, 1); else sg.unshift(S.codigo); ls('cj_sigo', sg); render(); }
     else if (a === 'compartir') { var url = location.origin + '/?t=' + S.codigo; var listo = function () { S.copiado = true; render(); setTimeout(function () { S.copiado = false; render(); }, 2200); }; if (navigator.share) navigator.share({ title: tituloT(S.torneo), url: url }).catch(function () {}); else if (navigator.clipboard) navigator.clipboard.writeText(url).then(listo, function () {}); }
     else if (a === 'modal-x') { if (e.target === b) { S.modal = false; render(); } }

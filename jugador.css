@@ -449,3 +449,5 @@ select.inp { appearance: auto; }
 .pd { display: flex; gap: 12px; align-items: baseline; padding: 6px 0; border-top: 1px solid var(--line); font-size: 14px; }
 .pd span { width: 92px; flex: none; color: var(--mut); font-weight: 700; font-size: 12px; }
 .pd em { font-style: normal; font-weight: 700; } .pd.p1 em { font-size: 16px; font-weight: 800; } .pd.p1 span { color: #B7791F; }
+.avisos { display: block; width: 100%; border: 1px solid var(--line); background: #fff; border-radius: 10px; padding: 12px; margin-bottom: 24px; font: inherit; font-weight: 800; font-size: 14px; color: var(--ink); text-align: center; cursor: pointer; }
+.avisos.on { color: var(--mut); cursor: default; }

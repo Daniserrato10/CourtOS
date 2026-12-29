@@ -70,6 +70,7 @@
     try { localStorage.setItem('courtos_ultCobro', JSON.stringify({ cuenta: cuentaId, metodo: 'Transferencia' })); } catch (e) {}
     S.ocupado[id] = 1; pintar();
     b.commit().then(function () {
+      if (window.Avisos) window.Avisos.pago(s, true);
       if (!nuevo || !api.sincronizarJugador) return null;
       return api.sincronizarJugador(s.j1Nombre, s.categoriaNombre, insRef.id, true).then(function () { return api.sincronizarJugador(s.j2Nombre, s.categoriaNombre, insRef.id, true); }).catch(function () {});
     }).then(function () {
@@ -84,7 +85,7 @@
     api.confirmar({ titulo: 'Rechazar pago', texto: 'El jugador verá que el pago no fue aceptado. No se registra ningún ingreso.', ok: 'Rechazar', peligro: true }, function () {
       S.ocupado[id] = 1; pintar();
       fire().collection('solicitudes').doc(id).update({ estado: 'RECHAZADA', procesado: Date.now() })
-        .then(function () { delete S.ocupado[id]; pintar(); })
+        .then(function () { if (window.Avisos) window.Avisos.pago(s, false); delete S.ocupado[id]; pintar(); })
         .catch(function (e) { console.error(e); delete S.ocupado[id]; alert('No se pudo rechazar. (' + (e && e.code || e) + ')'); pintar(); });
     });
   }

@@ -128,6 +128,18 @@
 
   function avisar(rutas) { oyentes.slice().forEach(function (o) { if (!rutas || rutas.indexOf(o.p) >= 0) o.f(); }); }
   window.addEventListener('storage', function (e) { if (e.key === 'demo:' + LLAVE) { DB = leer() || semilla(); avisar(); } });
+  // Cómo se vería el aviso en el celular.
+  window.demoAviso = function (titulo, texto) {
+    var c = document.getElementById('demoAvisos');
+    if (!c) { c = document.createElement('div'); c.id = 'demoAvisos'; c.style.cssText = 'position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:100000;width:min(370px,calc(100vw - 20px));max-height:calc(100vh - 80px);overflow:auto;display:flex;flex-direction:column;gap:8px;font-family:-apple-system,sans-serif'; document.body.appendChild(c); }
+    var n = document.createElement('div');
+    n.style.cssText = 'display:flex;gap:10px;align-items:flex-start;background:rgba(246,246,246,.97);color:#111;border-radius:18px;padding:11px 13px;box-shadow:0 10px 30px rgba(0,0,0,.28);cursor:pointer;flex:none';
+    n.innerHTML = '<img src="/icon-192.png" alt="" style="width:36px;height:36px;border-radius:9px;flex:none"><div style="flex:1;min-width:0"><div style="display:flex;justify-content:space-between;gap:8px"><b style="font-size:14px"></b><span style="font-size:11.5px;color:#888">ahora</span></div><div style="font-size:13.5px;line-height:1.35"></div></div>';
+    n.querySelector('b').textContent = titulo; n.querySelector('b').parentNode.nextSibling.textContent = texto;
+    n.onclick = function () { n.remove(); };
+    c.appendChild(n);
+    setTimeout(function () { n.remove(); }, 12000);
+  };
   window.demoReiniciar = function () { localStorage.removeItem(LLAVE); location.reload(); };
 
   function valorNuevo(prev, v) {

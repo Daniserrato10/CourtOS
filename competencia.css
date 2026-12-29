@@ -167,7 +167,7 @@
 .pg-grid td.h { min-width: 56px; width: 56px; max-width: 56px; }
 .pg-card { height: 100%; box-sizing: border-box; display: flex; flex-direction: column; justify-content: center; gap: 1px; padding: 6px 22px 6px 9px; }
 .pg-card b { margin-bottom: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.pg-card .eq { font-size: 12px; font-weight: 600; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pg-card .eq { font-size: 12px; font-weight: 600; line-height: 1.2; overflow-wrap: anywhere; }
 .pg-card .vs { font-size: 9.5px; color: var(--gray-500); text-transform: uppercase; letter-spacing: .06em; }
 
 /* Programación: configuración alineada, viabilidad simple y días por pestañas */

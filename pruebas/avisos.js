@@ -1,0 +1,33 @@
+// La función de avisos rechaza lo que no es de Court OS, y el aviso llega solo a quien corresponde.
+const assert = require('assert'), path = require('path'), fs = require('fs'), vm = require('vm');
+process.chdir(path.join(__dirname, '..'));
+const api = require('../api/avisar.js');
+const res = () => ({ c: 0, status(x) { this.c = x; return this; }, end() { return this; }, json() { return this; } });
+(async () => {
+  const k = { p256dh: 'a', auth: 'b' };
+  assert(api.valida({ endpoint: 'https://fcm.googleapis.com/fcm/send/x', keys: k }));
+  assert(api.valida({ endpoint: 'https://web.push.apple.com/x', keys: k }));
+  assert(!api.valida({ endpoint: 'https://fcm.googleapis.com.malo.com/x', keys: k }));
+  assert(!api.valida({ endpoint: 'http://fcm.googleapis.com/x', keys: k }));
+  assert.equal(await api.usuario('a.b'), null);
+  process.env.VAPID_PRIVADA = 'x';
+  let r = res(); await api({ method: 'POST', headers: {}, body: {} }, r); assert.equal(r.c, 401, 'sin sesión no envía');
+  const envios = [], subs = [{ uid: 'u1', nombre: 'ana ruiz', vinc: '', sub: '{"n":1}' }, { uid: 'u2', nombre: 'otro', vinc: '', sub: '{"n":2}' }];
+  const q = { where: () => q, get: () => Promise.resolve({ docs: subs.map(d => ({ data: () => d })) }) };
+  const w = { firebase: { firestore: () => ({ collection: () => q }), auth: () => ({ currentUser: { getIdToken: () => Promise.resolve('t') } }) }, fetch: (u, o) => { envios.push(JSON.parse(o.body)); return Promise.resolve({ ok: true, json: () => Promise.resolve({}) }); }, console, clearTimeout, setTimeout: f => setTimeout(f, 0) };
+  w.window = w; vm.runInNewContext(fs.readFileSync('avisos.js', 'utf8'), w);
+  w.Avisos.conectar({ torneo: () => ({ ownerUid: 'o', data: { publicoCodigo: 'ABC', nombre: 'Copa' } }) }, { personas: id => id === 'r1' ? ['Ana Ruíz', 'Eva'] : [] });
+  w.Avisos.reprogramado({ id: 'm1', regA: 'r1', regB: null }); await new Promise(z => setTimeout(z, 30));
+  w.Avisos.pago({ uid: 'u2', categoriaNombre: 'Cuarta' }, true); await new Promise(z => setTimeout(z, 30));
+  assert.deepEqual(envios.map(e => [e.titulo, e.subs.map(s => s.n)]), [['Cambió la programación', [1]], ['Tu pago fue aceptado', [2]]]);
+  envios.length = 0;
+  const par = { id: 'e1', fase: 'elim', estado: 'PENDIENTE', regA: 'r1', regB: 'r2' };
+  w.Avisos.conectar({ torneo: () => ({ ownerUid: 'o', data: { publicoCodigo: 'ABC', nombre: 'Copa' } }), inscripciones: () => [{ j1Nombre: 'Otro', estadoPago: 'PARCIAL' }] }, { personas: id => id === 'r1' ? ['Ana Ruíz'] : id === 'r2' ? ['Otro'] : [] });
+  const espera = () => new Promise(z => setTimeout(z, 30));
+  w.Avisos.programado({ id: 'm2', regA: 'r2' }); await espera();
+  w.Avisos.cuadro('Cuarta', ['r1']); await espera();
+  w.Avisos.rivales([{ id: 'e1', regA: 'r1' }], { e1: par }, { e1: true }); await espera();
+  w.Avisos.rivales([par], { e1: par }, { e1: true }); await espera();
+  assert.deepEqual(envios.map(e => e.titulo), ['Ya salió la programación', 'Ya están los cuadros', 'Ya tienes rival', 'Ya tienes rival'], 'sin repetir si el cruce no cambió');
+  console.log('OK avisos');
+})();

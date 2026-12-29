@@ -36,7 +36,8 @@
     var o = {}; bloqueos.forEach(function (b) { (o[b.persona] = o[b.persona] || []).push({ dia: b.dia || null, desde: b.desde || null, hasta: b.hasta || null }); }); return o;
   }
   function ctx() { var c = conf(); return { partidos: partidos(), duracion: c.duracion, descanso: c.descanso, jugadores: jugadoresMapa(), bloqueos: bloqueosMapa() }; }
-  var diaSel = null;
+  var diaSel = null, popF = false, busca = '';
+  var vista = (function () { try { return localStorage.getItem('pg_vista') || 'horario'; } catch (e) { return 'horario'; } })();
   function hoyCO() { return new Date().toLocaleDateString('en-CA', { timeZone: 'America/Bogota' }); }
   function diaActivo(c) {
     if (diaSel && c.dias.indexOf(diaSel) >= 0) return diaSel;
@@ -80,7 +81,8 @@
   // Si el torneo ya está publicado y el partido tenía horario, queda marcado como reprogramado para los jugadores.
   function cambio(m, d) {
     var t = api.torneo && api.torneo();
-    if (t && t.data && t.data.publicoCodigo && m && m.dia && m.hora && (m.dia !== d.dia || m.hora !== d.hora || m.canchaId !== d.canchaId)) d.reprog = Date.now();
+    if (t && t.data && t.data.publicoCodigo && m && m.dia && m.hora && (m.dia !== d.dia || m.hora !== d.hora || m.canchaId !== d.canchaId)) { d.reprog = Date.now(); if (window.Avisos) window.Avisos.reprogramado(m); }
+    else if (t && t.data && t.data.publicoCodigo && m && !(m.dia && m.hora) && d.dia && window.Avisos) window.Avisos[m.reprog ? 'reprogramado' : 'programado'](m);
     return d;
   }
   function desprogramar(id) { var m = partidos().filter(function (x) { return x.id === id; })[0]; api.torneoRef().collection('partidos').doc(id).update(cambio(m, { canchaId: null, dia: null, hora: null, auto: false })); }
@@ -91,7 +93,7 @@
     var r = P.autoprogramar({ partidos: cx.partidos, alcance: filtro || null, canchas: c.canchas.map(function (x) { return x.id; }), dias: c.dias, inicio: c.inicio, fin: c.fin, paso: c.intervalo, duracion: c.duracion, descanso: c.descanso, jugadores: cx.jugadores, bloqueos: cx.bloqueos, orden: orden });
     if (!r.colocados.length) { alert(r.sinLugar.length ? 'No hay lugar disponible con las canchas, días y restricciones actuales.' : 'No hay partidos por programar.'); return; }
     var b = fire().batch(), ref = api.torneoRef();
-    r.colocados.forEach(function (x) { b.update(ref.collection('partidos').doc(x.id), { canchaId: x.canchaId, dia: x.dia, hora: x.hora, auto: true }); });
+    r.colocados.forEach(function (x) { var m = partidos().filter(function (p) { return p.id === x.id; })[0]; b.update(ref.collection('partidos').doc(x.id), cambio(m, { canchaId: x.canchaId, dia: x.dia, hora: x.hora, auto: true })); });
     b.commit().then(function () { if (r.sinLugar.length) setTimeout(function () { alert(r.colocados.length + ' partidos programados · ' + r.sinLugar.length + ' sin lugar.'); }, 50); }).catch(function (e) { console.error(e); alert('No se pudo guardar. (' + (e && e.code || e) + ')'); });
   }
   function deshacerAuto() {
@@ -144,6 +146,44 @@
       }).join('') + '</tbody></table></div></div>';
   }
 
+  // ---------- vistas para el día del torneo ----------
+  function pareja(m, l) { return CO.lado(m, l).split(' / ').map(esc); }
+  function marcador(m) { return (m.sets || []).length ? m.sets.map(function (x) { return x[0] + '-' + x[1]; }).join(' ') : m.resumen ? m.resumen.join('-') : ''; }
+  function catFase(m) { return catNombre(m.categoriaId) + ' · ' + faseTxt(m); }
+  function btnRes(m, principal) {
+    return puedeEditar() && m.estado === 'PENDIENTE' && m.regA && m.regB && CO.personas(m.regA).length && CO.personas(m.regB).length ? '<button class="btn' + (principal ? ' btn-primary' : '') + '" data-pg="res" data-id="' + m.id + '">Resultado</button>' : '';
+  }
+  function delDia(c, d) {
+    var ids = c.canchas.map(function (k) { return k.id; });
+    return partidos().filter(function (m) { return m.dia === d && m.hora && ids.indexOf(m.canchaId) >= 0 && m.estado !== 'BYE' && (!filtro || m.categoriaId === filtro); })
+      .sort(function (a, b) { return a.hora.localeCompare(b.hora) || ids.indexOf(a.canchaId) - ids.indexOf(b.canchaId); });
+  }
+  // En cada cancha "sigue" el primer partido sin resultado.
+  function siguientes(lista) { var o = {}, v = {}; lista.forEach(function (m) { if (!M.decidido(m) && !v[m.canchaId]) { v[m.canchaId] = 1; o[m.id] = 1; } }); return o; }
+  function nomCancha(c, id) { var k = c.canchas.filter(function (x) { return x.id === id; })[0]; return k ? k.nombre : ''; }
+  function estadoChip(m, sig) {
+    return M.decidido(m) ? '<span class="pg-es f">' + (m.estado === 'WO' ? 'W.O. ' : 'Jugado ') + marcador(m) + '</span>' : sig ? '<span class="pg-es s">Sigue</span>' : '<span class="pg-es">Por jugar</span>';
+  }
+  // El mismo botón "Filtros" con fichas de Inscripciones y Movimientos.
+  function filtros(c, d) {
+    var ref = byId('insFiltroCat'), est = ref ? ' style="' + esc(ref.getAttribute('style')) + '"' : '';
+    var lista = function (lab, id, ops) { return '<label><div class="ins-lab">' + lab + '</div><select id="' + id + '" aria-label="' + lab + '"' + est + '>' + ops + '</select></label>'; };
+    var op = function (v, t, s) { return '<option value="' + esc(v) + '"' + (s ? ' selected' : '') + '>' + esc(t) + '</option>'; };
+    return '<div class="ins-chips">' + (filtro ? '<button type="button" data-pg="filtro" data-id="">' + esc(catNombre(filtro)) + ' ✕</button>' : '') + '</div>' +
+      '<div class="ins-fwrap"><button type="button" class="btn ins-fbtn" data-pg="filtros" aria-haspopup="true" aria-expanded="' + popF + '"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>Filtros' + (filtro ? '<span id="pgFiltrosN">1</span>' : '') + '</button>' +
+      '<div class="ins-fpop"' + (popF ? '' : ' hidden') + '>' + (d ? lista('Día', 'pgFDia', c.dias.map(function (x) { return op(x, fechaLarga(x), x === d); }).join('')) : '') +
+      lista('Categoría', 'pgFCat', op('', 'Todas las categorías', !filtro) + cats().map(function (x) { return op(x.id, x.nombre, filtro === x.id); }).join('')) + '</div></div>';
+  }
+  function vistaLista(c, d) {
+    var l = delDia(c, d), sig = siguientes(l), p = l.filter(function (m) { return sig[m.id]; })[0], q = P.norm(busca);
+    var ver = q ? l.filter(function (m) { return P.norm(CO.lado(m, 'A') + ' ' + CO.lado(m, 'B')).indexOf(q) >= 0; }) : l;
+    var h = p ? '<div class="pg-sigue"><div><small>Sigue · ' + esc(nomCancha(c, p.canchaId)) + ' · ' + p.hora + ' · ' + esc(catFase(p)) + '</small><div class="n">' + pareja(p, 'A').join(' y ') + '<span>contra</span>' + pareja(p, 'B').join(' y ') + '</div></div>' + btnRes(p) + '</div>' : '';
+    h += '<div class="card pg-card-lista"><div class="ins-bar tc-bar"><b class="pg-fecha">' + esc(fechaLarga(d)) + '</b><div class="tc-bus" style="position:relative"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="pgBuscar" type="text" autocomplete="off" placeholder="Buscar jugador o pareja" aria-label="Buscar por nombre" value="' + esc(busca) + '"></div>' + filtros(c, d) + '</div>';
+    if (!ver.length) return h + '<div class="cq-vacio"><b>' + (q ? 'Sin resultados' : 'Sin partidos este día') + '</b></div></div>';
+    return h + '<div class="pg-tl-caja"><table class="pg-tl"><thead><tr><th>Hora</th><th>Categoría</th><th>Pareja 1</th><th>Pareja 2</th><th>Estado</th><th></th></tr></thead><tbody>' + ver.map(function (m) {
+      return '<tr class="' + (M.decidido(m) ? 'hecho' : '') + '"><td>' + m.hora + '<small>' + esc(nomCancha(c, m.canchaId)) + '</small></td><td>' + esc(catNombre(m.categoriaId)) + '<small>' + esc(faseTxt(m)) + '</small></td><td>' + pareja(m, 'A').join('<br>') + '</td><td>' + pareja(m, 'B').join('<br>') + '</td><td>' + estadoChip(m, sig[m.id]) + '</td><td>' + btnRes(m) + '</td></tr>';
+    }).join('') + '</tbody></table></div></div>';
+  }
   // ¿Alcanzan las canchas y el tiempo? Cuenta los partidos reales de los cuadros contra los turnos disponibles.
   function viabilidad(c) {
     var reales = partidos().filter(function (m) { return m.estado !== 'BYE'; }), por = {};
@@ -167,8 +207,11 @@
     var c = conf(), editar = puedeEditar();
     var pend = partidos().filter(function (m) { return !m.canchaId && m.estado === 'PENDIENTE' && (!filtro || m.categoriaId === filtro); })
       .sort(function (a, b) { return (a.fase === b.fase ? 0 : a.fase === 'grupo' ? -1 : 1) || a.ronda - b.ronda || catNombre(a.categoriaId).localeCompare(catNombre(b.categoriaId)) || a.pos - b.pos; });
-    var h = '<div class="page-head"><div><div class="page-title">Programación</div><div class="page-sub">Arrastra cada partido a su cancha y hora, o usa Auto-programar.</div></div>' +
-      '<div class="actions">' + (editar ? '<button class="btn btn-primary" data-pg="auto">Auto-programar</button><button class="btn" data-pg="deshacer">Deshacer auto</button>' : '') + '<button class="btn" data-pg="pantalla">' + (pantalla ? 'Salir de pantalla completa' : 'Pantalla completa') + '</button></div></div>';
+    var h = '<div class="page-head"><div><div class="page-title">Programación</div></div>' +
+      '<div class="actions">' + (editar && (vista === 'horario' || !c.canchas.length || !c.dias.length) ? '<button class="btn btn-primary" data-pg="auto">Auto-programar</button><button class="btn" data-pg="deshacer">Deshacer auto</button>' : '') + '<button class="btn" data-pg="pantalla">' + (pantalla ? 'Salir de pantalla completa' : 'Pantalla completa') + '</button></div></div>';
+    var listo = c.canchas.length && c.dias.length, ver = listo && vista !== 'horario' ? 'lista' : 'horario';
+    if (listo) h += '<div class="tabs pg-vistas">' + [['horario', 'Horario'], ['lista', 'Lista']].map(function (v) { return '<button class="tab-btn' + (ver === v[0] ? ' active' : '') + '" data-pg="vista" data-v="' + v[0] + '">' + v[1] + '</button>'; }).join('') + '</div>';
+    if (ver === 'horario') {
     h += '<div style="margin-top:16px">' + viabilidad(c) + '</div>';
     h += '<div class="pg-barra" style="margin-top:16px;">';
     if (editar) {
@@ -185,9 +228,12 @@
       h += disponibilidad();
     }
     h += '</div>';
-    var cs = cats();
-    h += '<div class="tabs cq-cats"><button class="tab-btn' + (!filtro ? ' active' : '') + '" data-pg="filtro" data-id="">Todas</button>' + cs.map(function (x) { return '<button class="tab-btn' + (filtro === x.id ? ' active' : '') + '" data-pg="filtro" data-id="' + x.id + '"><i style="display:inline-block;width:9px;height:9px;border-radius:3px;background:' + colorCat(x.id) + ';margin-right:6px"></i>' + esc(x.nombre) + '</button>'; }).join('') + '</div>';
+    }
+    if (ver === 'horario') h += '<div class="ins-bar pg-fbar">' + filtros(c, null) + '</div>';
     if (!c.canchas.length || !c.dias.length) { h += '<div class="cq-vacio"><b>Falta configurar</b>Define las canchas y agrega los días del torneo para usar el tablero.</div>'; }
+    else if (ver !== 'horario') {
+      h += vistaLista(c, diaActivo(c));
+    }
     else {
       h += '<div class="pg-pend"><h3><span>Por programar (' + pend.length + ')</span><span style="text-transform:none;letter-spacing:0;font-weight:500">' + (sel ? 'Toca una celda libre para colocarlo' : 'Arrástralos o tócalos para elegir') + '</span></h3><div class="pg-pend-lista" data-pg="lista">' + (pend.length ? pend.map(item).join('') : '<div class="cq-vacio" style="padding:18px"><b>No hay partidos por programar</b></div>') + '</div></div>';
       h += tablero(c);
@@ -228,6 +274,9 @@
     else if (a === 'quitar') { e.stopPropagation(); desprogramar(b.dataset.id); }
     else if (a === 'filtro') { filtro = b.dataset.id; sel = null; render(); }
     else if (a === 'verdia') { diaSel = b.dataset.dia; render(); }
+    else if (a === 'filtros') { popF = !popF; render(); }
+    else if (a === 'vista') { popF = false; vista = b.dataset.v; sel = null; try { localStorage.setItem('pg_vista', vista); } catch (e2) {} render(); }
+    else if (a === 'res') CO.resultado(b.dataset.id);
     else if (a === 'auto') auto();
     else if (a === 'deshacer') deshacerAuto();
     else if (a === 'cfg') guardarConfig();
@@ -241,7 +290,11 @@
     else if (a === 'guardarbl') guardarBloqueos();
     else if (a === 'quitarbl') col().doc(b.dataset.id).delete();
   }
-  function entrada(e) { if (e.target.id === 'pgJug') { leerFilas(); bl.consulta = e.target.value; abrirDisp = true; var pos = e.target.selectionStart; render(); var n = byId('pgJug'); if (n) { n.focus(); n.setSelectionRange(pos, pos); } } }
+  function entrada(e) {
+    if (e.target.id === 'pgFDia') { if (diaSel !== e.target.value) { diaSel = e.target.value; render(); } return; }
+    if (e.target.id === 'pgFCat') { if (filtro !== e.target.value) { filtro = e.target.value; sel = null; render(); } return; }
+    if (e.target.id === 'pgBuscar') { busca = e.target.value; var c0 = e.target.selectionStart; render(); var i = byId('pgBuscar'); if (i) { i.focus(); i.setSelectionRange(c0, c0); } return; }
+    if (e.target.id === 'pgJug') { leerFilas(); bl.consulta = e.target.value; abrirDisp = true; var pos = e.target.selectionStart; render(); var n = byId('pgJug'); if (n) { n.focus(); n.setSelectionRange(pos, pos); } } }
   function dragstart(e) {
     var it = e.target.closest('[data-pg=item],[data-pg=puesto]'); if (!it || !puedeEditar()) return;
     dragId = it.dataset.id; e.dataTransfer.setData('text/plain', dragId); e.dataTransfer.effectAllowed = 'move';
@@ -258,7 +311,7 @@
   }
 
   window.CompetenciaProgUI = {
-    conectar: function (a, co) { api = a; CO = co; var r = byId('coProg'); if (r && !r._pg) { r._pg = true; r.addEventListener('click', click); r.addEventListener('input', entrada); r.addEventListener('dragstart', dragstart); r.addEventListener('dragover', dragover); r.addEventListener('dragleave', dragleave); r.addEventListener('drop', drop); } },
+    conectar: function (a, co) { api = a; CO = co; var r = byId('coProg'); if (r && !r._pg) { r._pg = true; r.addEventListener('click', click); r.addEventListener('input', entrada); r.addEventListener('change', entrada); document.addEventListener('click', function (e) { if (popF && e.target.isConnected && !e.target.closest('#coProg .ins-fwrap')) { popF = false; render(); } }); r.addEventListener('dragstart', dragstart); r.addEventListener('dragover', dragover); r.addEventListener('dragleave', dragleave); r.addEventListener('drop', drop); } },
     iniciar: iniciar, limpiar: limpiar, render: render, config: function () { return cfg ? conf() : null; }
   };
 })();

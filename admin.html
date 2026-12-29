@@ -194,7 +194,7 @@
   .avs { display: inline-flex; flex: none; } .avs i { font-style: normal; width: 28px; height: 28px; border-radius: 99px; display: inline-flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 800; background: var(--accent-bg); color: var(--accent); border: 2px solid #fff; } .avs i + i { margin-left: -9px; }
   .pbar { display: block; height: 4px; width: 80px; margin: 5px 0 0 auto; border-radius: 9px; background: var(--gray-200); overflow: hidden; } .pbar b { display: block; height: 100%; background: currentColor; }
   .ins-bar { display: flex; gap: 8px; align-items: center; } .ins-fwrap { position: relative; margin-left: auto; }
-  .ins-fbtn { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; } #insFiltrosN, #finFiltrosN { background: var(--accent); color: #fff; border-radius: 99px; min-width: 18px; padding: 0 5px; font-size: 11px; font-weight: 700; line-height: 18px; text-align: center; }
+  .ins-fbtn { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; } #insFiltrosN, #finFiltrosN, #pgFiltrosN { background: var(--accent); color: #fff; border-radius: 99px; min-width: 18px; padding: 0 5px; font-size: 11px; font-weight: 700; line-height: 18px; text-align: center; }
   .ins-fpop { position: absolute; right: 0; top: calc(100% + 6px); z-index: 60; width: min(340px, calc(100vw - 32px)); background: #fff; border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--shadow-md); padding: 14px; display: flex; flex-direction: column; gap: 12px; }
   .ins-fpop[hidden] { display: none; } .ins-fpop .ins-lab { display: block; margin-bottom: 6px; } .ins-fpop select { width: 100%; }
   .ins-fpop .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin: 0; width: 100%; }
@@ -1268,6 +1268,10 @@
   }
   @media (prefers-reduced-motion: reduce) { #masSheet, #fabMenu, #masBack, #fabBack, #mobFab { transition: none; } }
   @media print { #mobTab, #mobFab, #masSheet, #masBack, #fabMenu, #fabBack { display: none !important; } }
+  .pg-vistas{display:inline-flex;margin-top:14px}
+  .pg-es{display:inline-block;border-radius:99px;padding:4px 11px;font-size:12px;font-weight:800;white-space:nowrap;background:var(--gray-100);color:var(--gray-500)}.pg-es.s{background:#E4EEF9;color:#2A5D95}.pg-es.f{background:#E3F1E3;color:#2F7C31}
+  .pg-sigue{background:#191919;color:#fff;border-radius:16px;padding:18px 22px;margin:14px 0;display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap}.pg-sigue small{display:block;font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:#9DB9DD;margin-bottom:8px}.pg-sigue .n{font-size:22px;font-weight:800;line-height:1.35}.pg-sigue .n span{display:block;font-size:14px;color:#9a978f}
+  .pg-tl-caja{overflow-x:auto}.pg-card-lista{padding:0;margin-top:14px}.pg-card-lista .tc-bus input{width:100%;box-sizing:border-box;padding:9px 14px 9px 33px;font:inherit}.pg-card-lista .tc-bus svg{position:absolute;left:11px;top:50%;transform:translateY(-50%);color:var(--gray-500);pointer-events:none}.pg-fecha{white-space:nowrap;display:inline-block}.pg-fecha::first-letter{text-transform:uppercase}#coProg .ins-fpop select{width:100%!important}.pg-fbar{margin-top:14px}.pg-tl{width:100%;border-collapse:collapse;font-size:14px}.pg-tl th{text-align:left;font-size:11.5px;text-transform:uppercase;color:var(--gray-500);padding:9px 14px;background:var(--gray-100)}.pg-tl td{border-top:1px solid var(--border);padding:11px 14px;font-weight:700;line-height:1.5}.pg-tl small{display:block;font-size:12px;font-weight:600;color:var(--gray-500)}.pg-tl tr.hecho td{opacity:.5}.pg-tl td{white-space:nowrap}.pg-tl th,.pg-tl td{padding-left:9px;padding-right:9px}
 </style>
 <link rel="stylesheet" href="competencia.css">
 </head>
@@ -2034,6 +2038,7 @@
           <span id="dashEstadoChip"></span>
         </div>
         <div class="actions">
+          <button class="btn" type="button" id="btnAvisar" style="display:none;">Avisar</button>
           <button class="btn" data-w="inscripciones" data-nav="inscripciones" data-open-form="inscripcion" id="btnDashNuevaIns">+ Nueva inscripción</button>
         </div>
       </div>
@@ -2695,6 +2700,7 @@
 <script src="competencia-motor.js"></script>
 <script src="competencia-prog.js"></script>
 <script src="competencia.js"></script>
+<script src="avisos.js"></script>
 <script src="programacion.js"></script>
 <script src="publico.js"></script>
 <script src="inscripcion-linea.js"></script>
@@ -2703,7 +2709,7 @@
 <script src="ranking.js"></script>
 <script>
   // VERSIÓN DE LA APP — súbela cada vez que cambie el código (se muestra abajo en el menú lateral).
-  var APP_VERSION = '1.29.0';
+  var APP_VERSION = '1.30.0';
   (function(){ var v = document.getElementById('appVersion'); if (v) v.textContent = 'CourtOS · v' + APP_VERSION; var tv = document.getElementById('tpVersion'); if (tv) tv.textContent = 'CourtOS · v' + APP_VERSION; var c = document.getElementById('cfgVersion'); if (c) c.textContent = 'CourtOS v' + APP_VERSION; })();
 (function(){
   'use strict';
@@ -4324,6 +4330,7 @@
     return d1.getDate()+' '+mes(d1)+' – '+d2.getDate()+' '+mes(d2)+' '+d2.getFullYear();
   }
   function renderDashboard(){
+    byId('btnAvisar').style.display = esDueno() ? '' : 'none';
     var parejas = torneoCuposOcupados(), cuposTotales = torneoData.cuposTotales || 0;
     var finOk = puedeVer('financiero'), insOk = puedeVer('inscripciones') || puedeVer('financiero');
     byId('dashTitulo').textContent = torneoData.nombre || 'Resumen';
@@ -6921,6 +6928,8 @@
   if (window.CompetenciaProgUI) CompetenciaProgUI.conectar(window.CourtOSAPI, window.Competencia);
   if (window.CompetenciaPublico) CompetenciaPublico.conectar(window.CourtOSAPI, window.Competencia, window.CompetenciaProgUI);
   if (window.InscripcionLinea) InscripcionLinea.conectar(window.CourtOSAPI);
+  if (window.Avisos) Avisos.conectar(window.CourtOSAPI, window.Competencia);
+  byId('btnAvisar').addEventListener('click', function(){ Avisos.abrir(); });
   if (window.ReporteGeneral) ReporteGeneral.conectar(window.CourtOSAPI);
   function insMasBadge(){
     var n = (byId('btnPagoLinea').textContent.match(/(\d+)\s*$/) || [])[1] || '', e = byId('insMasN');

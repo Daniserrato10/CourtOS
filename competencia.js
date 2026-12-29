@@ -29,6 +29,7 @@
   function escribir(catId, mapa, cambios, extraCuadro) {
     var b = firebase.firestore().batch(), ref = api.torneoRef();
     Object.keys(cambios).forEach(function (id) { b.set(ref.collection('partidos').doc(id), guardable(mapa[id])); });
+    if (window.Avisos) window.Avisos.rivales(partidos.slice(), mapa, cambios);
     if (extraCuadro) b.update(ref.collection('cuadros').doc(catId), extraCuadro);
     return b.commit().catch(function (e) { console.error(e); alert('No se pudo guardar. (' + (e && e.code || e) + ')'); });
   }
@@ -94,7 +95,7 @@
     Object.keys(mapa).forEach(function (id) { b.set(ref.collection('partidos').doc(id), guardable(mapa[id])); });
     b.set(ref.collection('cuadros').doc(cat.id), { categoriaId: cat.id, categoriaNombre: cat.nombre, formato: c.formato, modoElegido: c.modo, modoReal: r.modoReal, avanzan: A, tamano: r.tamano,
       grupos: r.grupos, gruposCerrados: false, retirados: {}, reglas: { grupo: c.rg, elim: c.re }, creadoEn: Date.now() });
-    b.commit().then(function () { abierto = null; creando = null; }).catch(function (e) { console.error(e); alert('No se pudo crear el cuadro. (' + (e && e.code || e) + ')'); });
+    b.commit().then(function () { if (window.Avisos) window.Avisos.cuadro(cat.nombre, regs); abierto = null; creando = null; }).catch(function (e) { console.error(e); alert('No se pudo crear el cuadro. (' + (e && e.code || e) + ')'); });
   }
 
   // ---------- resultados ----------
@@ -112,11 +113,28 @@
     var p = partidos.filter(function (x) { return x.id === id; })[0]; if (!p) return;
     var cu = cuadroDe(p.categoriaId), mapa = mapaDe(p.categoriaId), ret = cu.retirados || {};
     var r = M.aplicarResultado(mapa, id, leerForm(id), ret);
-    if (r.error) { alert(r.error); return; }
+    if (r.error) { alert(r.error); return false; }
     var cambios = r.cambios, extra = null;
     if (p.fase === 'grupo') { var cierre = intentarCierre(cu, mapa, ret, cambios); extra = cierre.extra; if (cierre.aviso) setTimeout(function () { alert(cierre.aviso); }, 50); }
     abierto = null;
     escribir(p.categoriaId, mapa, cambios, extra);
+    return true;
+  }
+  // Cargar un resultado sin salir de Programación: el mismo formulario de Cuadros, en una ventana.
+  function resultado(id) {
+    var m = partidos.filter(function (x) { return x.id === id; })[0]; if (!m || !puedeEditar()) return;
+    if (abierto) { abierto = null; render(); }
+    var f = document.createElement('div'); f.id = 'coResModal';
+    f.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(25,25,25,.5);display:flex;align-items:center;justify-content:center;padding:16px;';
+    f.innerHTML = '<div style="background:#fff;border-radius:14px;width:100%;max-width:440px;max-height:90vh;overflow:auto;padding:16px;">' + formulario(m) + '</div>';
+    document.body.appendChild(f);
+    f.addEventListener('change', actualizarForm); f.addEventListener('input', actualizarForm);
+    f.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-co]');
+      if (e.target === f || (b && b.dataset.co === 'cancelar')) f.remove();
+      else if (b && b.dataset.co === 'guardar' && guardarResultado(id)) f.remove();
+    });
+    actualizarForm();
   }
   // Por llaves: apenas termina un grupo, sus clasificados ocupan su lugar en la eliminatoria, sin esperar a los demás.
   function colocarGruposTerminados(cu, mapa, ret, cambios, delGrupo) {
@@ -552,6 +570,7 @@
   window.Competencia = {
     conectar: function (a) { api = a; var r = byId('coCuadros'); if (r && !r._co) { r._co = true; r.addEventListener('click', click); r.addEventListener('change', cambio); r.addEventListener('input', entrada); } },
     iniciar: iniciar, limpiar: limpiar, render: render,
+    resultado: resultado,
     partidos: function () { return partidos; }, cuadros: function () { return cuadros; }, lado: lado, personas: personas, guardable: guardable
   };
 })();
