@@ -97,7 +97,7 @@ window.AVISOS_LLAVE = 'BJh6PSCyT-ctZAQVjYbaT0x9kJvO1JIsQECO5ApwTYTlL-Lx-X9O0fyG3
     m.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(25,25,25,.5);display:flex;align-items:center;justify-content:center;padding:16px;';
     m.innerHTML = '<div style="background:#fff;border-radius:14px;width:100%;max-width:420px;padding:20px;">' +
       '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;"><b style="font-size:17px;">Enviar mensaje</b><button type="button" class="btn" data-av="cerrar">Cerrar</button></div>' +
-      '<textarea id="avTexto" maxlength="160" rows="3" placeholder="Ej: Se suspende por lluvia" aria-label="Mensaje" style="width:100%;box-sizing:border-box;border:1px solid var(--border);border-radius:8px;padding:10px;font:inherit;"></textarea>' +
+      '<textarea id="avTexto" maxlength="160" rows="3" placeholder="Ej: Se suspende por lluvia" aria-label="Mensaje" style="width:100%;box-sizing:border-box;border:1px solid var(--border);border-radius:8px;padding:10px;font:inherit;resize:none;"></textarea>' +
       '<button type="button" class="btn btn-primary" data-av="enviar" style="width:100%;margin-top:8px;">Enviar</button>' +
       '<div id="avEstado" role="status" style="margin-top:10px;font-size:13px;font-weight:600;"></div></div>';
     document.body.appendChild(m);
