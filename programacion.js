@@ -208,7 +208,7 @@
     var pend = partidos().filter(function (m) { return !m.canchaId && m.estado === 'PENDIENTE' && (!filtro || m.categoriaId === filtro); })
       .sort(function (a, b) { return (a.fase === b.fase ? 0 : a.fase === 'grupo' ? -1 : 1) || a.ronda - b.ronda || catNombre(a.categoriaId).localeCompare(catNombre(b.categoriaId)) || a.pos - b.pos; });
     var h = '<div class="page-head"><div><div class="page-title">Programación</div></div>' +
-      '<div class="actions">' + (editar && (vista === 'horario' || !c.canchas.length || !c.dias.length) ? '<button class="btn btn-primary" data-pg="auto">Auto-programar</button><button class="btn" data-pg="deshacer">Deshacer auto</button>' : '') + '' + (window.Avisos && window.Avisos.puede() ? '<button class="btn" data-pg="mensaje">Enviar mensaje</button>' : '') + '<button class="btn" data-pg="pantalla">' + (pantalla ? 'Salir de pantalla completa' : 'Pantalla completa') + '</button></div></div>';
+      '<div class="actions">' + (editar && (vista === 'horario' || !c.canchas.length || !c.dias.length) ? '<button class="btn btn-primary" data-pg="auto">Auto-programar</button><button class="btn" data-pg="deshacer">Deshacer auto</button>' : '') + '<button class="btn" data-pg="pantalla">' + (pantalla ? 'Salir de pantalla completa' : 'Pantalla completa') + '</button></div></div>';
     var listo = c.canchas.length && c.dias.length, ver = listo && vista !== 'horario' ? 'lista' : 'horario';
     if (listo) h += '<div class="tabs pg-vistas">' + [['horario', 'Horario'], ['lista', 'Lista']].map(function (v) { return '<button class="tab-btn' + (ver === v[0] ? ' active' : '') + '" data-pg="vista" data-v="' + v[0] + '">' + v[1] + '</button>'; }).join('') + '</div>';
     if (ver === 'horario') {
@@ -277,7 +277,6 @@
     else if (a === 'filtros') { popF = !popF; render(); }
     else if (a === 'vista') { popF = false; vista = b.dataset.v; sel = null; try { localStorage.setItem('pg_vista', vista); } catch (e2) {} render(); }
     else if (a === 'res') CO.resultado(b.dataset.id);
-    else if (a === 'mensaje') window.Avisos.mensaje();
     else if (a === 'auto') auto();
     else if (a === 'deshacer') deshacerAuto();
     else if (a === 'cfg') guardarConfig();

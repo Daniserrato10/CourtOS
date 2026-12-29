@@ -76,6 +76,21 @@ window.AVISOS_LLAVE = 'BJh6PSCyT-ctZAQVjYbaT0x9kJvO1JIsQECO5ApwTYTlL-Lx-X9O0fyG3
     return !!(t && t.data && t.data.publicoCodigo && u && u.uid === t.ownerUid);
   }
 
+  // Botón flotante para escribir a los jugadores desde cualquier sección del torneo.
+  var SECCIONES = { dashboard: 1, inscripciones: 1, jugadores: 1, cuadros: 1, programacion: 1 };
+  function boton() {
+    var shell = document.getElementById('appShell'); if (!shell) return;
+    var b = document.getElementById('avFab'), v = shell.querySelector('.view.active');
+    var ver = shell.classList.contains('active') && v && SECCIONES[v.dataset.view] && puede();
+    if (!b) {
+      if (!ver) return;
+      b = document.createElement('button'); b.id = 'avFab'; b.type = 'button';
+      b.innerHTML = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-12 7.6L3 21l1.9-6a8.4 8.4 0 1 1 16.1-3.5z"/></svg> Mensaje';
+      b.addEventListener('click', mensaje); shell.appendChild(b);
+    }
+    var d = ver ? '' : 'none'; if (b.style.display !== d) b.style.display = d;
+  }
+
   function mensaje() {
     if (!puede()) return;
     var m = document.createElement('div'); m.id = 'avModal';
@@ -102,7 +117,12 @@ window.AVISOS_LLAVE = 'BJh6PSCyT-ctZAQVjYbaT0x9kJvO1JIsQECO5ApwTYTlL-Lx-X9O0fyG3
   }
 
   window.Avisos = {
-    conectar: function (a, co) { api = a; CO = co; },
+    conectar: function (a, co) {
+      api = a; CO = co;
+      var shell = window.document && window.document.getElementById('appShell');
+      if (shell && window.MutationObserver) new MutationObserver(boton).observe(shell, { attributes: true, attributeFilter: ['class'], subtree: true });
+    },
+    boton: boton,
     pago: function (s, aceptado) {
       suscritos().then(function (l) {
         return enviar(l.filter(function (x) { return x.uid === s.uid; }), aceptado ? 'Tu pago fue aceptado' : 'Tu pago no fue aceptado', (info().data.nombre || 'Torneo') + ' · ' + (s.categoriaNombre || ''));
