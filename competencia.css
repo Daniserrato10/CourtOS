@@ -198,3 +198,9 @@
 .pg-grid td.h { min-width: 96px; width: 96px; max-width: 96px; text-align: left; font-weight: 700; font-size: 12.5px; color: var(--ink); padding: 8px 10px; vertical-align: middle; position: sticky; left: 0; z-index: 2; }
 .pg-grid th:first-child { min-width: 96px; width: 96px; position: sticky; left: 0; z-index: 3; }
 .pg-grid th { font-size: 12px; font-variant-numeric: tabular-nums; }
+/* La pareja se lee junta y los dos nombres pesan igual. */
+.cq-dos { flex-direction: row; flex-wrap: wrap; column-gap: 3px; }
+.cq-dos b, .cq-dos span, .cq-mx thead .cq-dos span { font-weight: 700; color: inherit; }
+.cq-dos b:not(:last-child)::after { content: ' /'; font-weight: 600; opacity: .55; }
+.cq-mx th.fila .cq-dos { max-width: calc(100% - 30px); vertical-align: middle; }
+.cq-mx th.fila .cq-n { vertical-align: middle; }

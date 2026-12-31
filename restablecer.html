@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Clave nueva · Court OS</title>
+<link rel="icon" href="/icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&family=Unbounded:wght@600&display=swap" rel="stylesheet">
+<style>*{box-sizing:border-box}body{margin:0;background:#F8F7F4;color:#191919;font-family:'Plus Jakarta Sans',system-ui,sans-serif;font-size:15px;line-height:1.55;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:28px 16px}
+.wm{font-family:'Unbounded',sans-serif;font-weight:600;font-size:22px;letter-spacing:-.03em;margin:8px 0 22px;color:#191919;text-decoration:none}
+.c{width:100%;max-width:420px;background:#fff;border:1px solid #E9E8E3;border-radius:18px;padding:26px}h1{font-size:22px;margin:0 0 6px}p{margin:0 0 12px}.m{color:#787569}
+label{display:block;font-size:13px;font-weight:700;margin-top:14px}input{display:block;width:100%;margin-top:6px;border:1px solid #E9E8E3;border-radius:12px;padding:13px 14px;font:inherit}
+button,.b{display:block;width:100%;margin-top:18px;border:0;border-radius:99px;background:#191919;color:#fff;font:700 15px 'Plus Jakarta Sans',sans-serif;padding:14px;text-align:center;text-decoration:none;cursor:pointer}button:disabled{opacity:.5}
+.e{margin-top:12px;padding:10px 12px;border-radius:10px;background:#F9E1DE;color:#B23B31;font-size:13.5px;font-weight:600}</style>
+</head>
+<body>
+<a class="wm" href="/">Court OS</a>
+<main class="c" id="caja"><p class="m">Un momento…</p></main>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-auth-compat.js"></script>
+<script>
+(function () {
+  var q = new URLSearchParams(location.search), modo = q.get('mode'), codigo = q.get('oobCode') || '';
+  var proyecto = 'courtos-e6762.firebaseapp.com';
+  // Los demás enlaces de correo de Firebase siguen en su página.
+  if (modo && modo !== 'resetPassword') return location.replace('https://' + proyecto + '/__/auth/action' + location.search);
+  var caja = document.getElementById('caja');
+  function fin(titulo, texto) {
+    caja.innerHTML = '<h1></h1><p class="m"></p><a class="b" href="/">Entrar</a>';
+    caja.querySelector('h1').textContent = titulo; caja.querySelector('p').textContent = texto;
+  }
+  var vencido = function () { fin('Este enlace ya no sirve', 'Venció o ya se usó. Pide otro con "Olvidé mi clave".'); };
+  if (!codigo || !window.firebase) return vencido();
+  firebase.initializeApp({ apiKey: 'AIzaSyBdKlceeV0RMyIajOlvvkKjKjsVBOtcF0I', authDomain: proyecto, projectId: 'courtos-e6762' }, 'clave');
+  var auth = firebase.app('clave').auth();
+  auth.verifyPasswordResetCode(codigo).then(function (correo) {
+    caja.innerHTML = '<h1>Crea tu clave nueva</h1><p class="m" id="quien"></p><form id="f">' +
+      '<label>Clave nueva<input id="c1" type="password" autocomplete="new-password" minlength="6" required placeholder="Mínimo 6 caracteres"></label>' +
+      '<label>Repítela<input id="c2" type="password" autocomplete="new-password" minlength="6" required></label>' +
+      '<div class="e" id="err" hidden></div><button id="ok">Guardar clave</button></form>';
+    document.getElementById('quien').textContent = correo;
+    document.getElementById('f').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var a = document.getElementById('c1').value, err = document.getElementById('err'), b = document.getElementById('ok');
+      var mal = function (t) { err.textContent = t; err.hidden = false; };
+      if (a !== document.getElementById('c2').value) return mal('Las claves no coinciden.');
+      b.disabled = true; err.hidden = true;
+      auth.confirmPasswordReset(codigo, a).then(function () { fin('Clave guardada', 'Ya puedes entrar con tu clave nueva.'); }, function (x) {
+        b.disabled = false;
+        if (/expired|invalid-action/.test(x.code || '')) return vencido();
+        mal(/weak/.test(x.code || '') ? 'La clave debe tener mínimo 6 caracteres.' : 'No se pudo guardar. Inténtalo de nuevo.');
+      });
+    });
+  }, vencido);
+})();
+</script>
+</body>
+</html>

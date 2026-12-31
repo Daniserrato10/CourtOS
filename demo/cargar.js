@@ -3,15 +3,15 @@
   var esAdmin = location.pathname.indexOf('/demo/admin') === 0;
   // Se lee antes de que fb.js le ponga prefijo a lo guardado.
   var pedido = sessionStorage.getItem('demo:demo_ir'); sessionStorage.removeItem('demo:demo_ir');
-  var barra = '<div style="position:fixed;left:50%;bottom:10px;transform:translateX(-50%);z-index:99999;display:flex;gap:4px;background:#191919;border-radius:99px;padding:5px;font:700 12px sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.3)">' +
+  var barra = '<style>body:has(.modal) #demoBarra{display:none!important}</style><div id="demoBarra" style="position:fixed;left:50%;bottom:10px;transform:translateX(-50%);z-index:99999;display:flex;gap:4px;background:#191919;border-radius:99px;padding:5px;font:700 12px sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.3)">' +
     '<b style="color:#E8A317;padding:6px 8px">DEMO</b><a href="/demo?t=DEMO2345" style="color:#fff;padding:6px 10px;text-decoration:none">Jugador</a><a href="/demo/admin" style="color:#fff;padding:6px 10px;text-decoration:none">Admin</a>' +
     '<a href="#" onclick="demoMenu();return false" style="color:#E8A317;padding:6px 10px;text-decoration:none">Situaciones</a>' +
     '<a href="#" onclick="demoReiniciar();return false" style="color:#bbb;padding:6px 10px;text-decoration:none">Reiniciar</a></div>';
   // [situación, texto, adónde ir, torneo y sección que se abren solos en el admin]
   var SIT = {
-    Jugador: [['sinsesion', 'Sin sesión', '/demo?t=DEMO2345'], ['', 'Nuevo, sin inscripción', '/demo?t=DEMO2345'], ['porconfirmar', 'Pago por confirmar', '/demo?t=DEMO2345'], ['abono', 'Abonó, debe saldo', '/demo?t=DEMO2345'], ['pagado', 'Pagó completo', '/demo?t=DEMO2345'], ['rechazado', 'Pago rechazado', '/demo?t=DEMO2345'],
+    Jugador: [['jugnuevo', '★ Primera vez', '/demo?t=DEMO2345'], ['sinsesion', 'Sin sesión', '/demo?t=DEMO2345'], ['', 'Nuevo, sin inscripción', '/demo?t=DEMO2345'], ['porconfirmar', 'Pago por confirmar', '/demo?t=DEMO2345'], ['abono', 'Abonó, debe saldo', '/demo?t=DEMO2345'], ['pagado', 'Pagó completo', '/demo?t=DEMO2345'], ['rechazado', 'Pago rechazado', '/demo?t=DEMO2345'],
       ['', 'Inscripciones cerradas', '/demo?t=DEMOJUEG'], ['', 'Torneo en juego', '/demo?t=DEMOJUEG'], ['', 'Torneo finalizado', '/demo?t=DEMOFINA']],
-    Admin: [['pendientes', 'Pagos por confirmar', '/demo/admin', 'Copa Demo', 'inscripciones'], ['', 'Inscripciones y cobros', '/demo/admin', 'Copa Demo', 'inscripciones'], ['', 'Plata del torneo', '/demo/admin', 'Copa Demo', 'financiero'], ['', 'Cuadros y resultados', '/demo/admin', 'Liga en Juego', 'cuadros'], ['', 'Programación', '/demo/admin', 'Liga en Juego', 'programacion'], ['', 'Torneo finalizado', '/demo/admin', 'Copa Finalizada', 'cuadros'], ['', 'Crear un torneo', '/demo/admin'], ['gratis', 'Plan gratis', '/demo/admin']]
+    Admin: [['adminnuevo', '★ Primera vez', '/demo/admin'], ['pendientes', 'Pagos por confirmar', '/demo/admin', 'Copa Demo', 'inscripciones'], ['', 'Inscripciones y cobros', '/demo/admin', 'Copa Demo', 'inscripciones'], ['', 'Plata del torneo', '/demo/admin', 'Copa Demo', 'financiero'], ['', 'Cuadros y resultados', '/demo/admin', 'Liga en Juego', 'cuadros'], ['', 'Programación', '/demo/admin', 'Liga en Juego', 'programacion'], ['', 'Torneo finalizado', '/demo/admin', 'Copa Finalizada', 'cuadros'], ['', 'Crear un torneo', '/demo/admin'], ['gratis', 'Plan gratis', '/demo/admin']]
   };
   window.demoMenu = function () {
     var m = document.getElementById('demoMenu'); if (m) { m.remove(); return; }

@@ -2,7 +2,7 @@
 const http = require('http'), fs = require('fs'), path = require('path');
 const raiz = path.join(__dirname, '..');
 const tipos = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
-const limpias = { '/': 'index.html', '/admin': 'admin.html', '/demo': 'demo/index.html', '/demo/admin': 'demo/admin.html' };
+const limpias = { '/': 'index.html', '/admin': 'admin.html', '/demo': 'demo/index.html', '/demo/admin': 'demo/admin.html', '/restablecer': 'restablecer.html', '/datos': 'datos.html' };
 http.createServer((req, res) => {
   const p = decodeURIComponent(req.url.split('?')[0]);
   const archivo = path.join(raiz, limpias[p] || p);

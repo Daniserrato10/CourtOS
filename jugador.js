@@ -322,14 +322,18 @@
     S.yo = null;
     if (S.user) { var u = {}; u['vinculos.' + S.codigo] = firebase.firestore.FieldValue.delete(); ref().update(u).catch(function () {}); } else ls('cj_yo_' + S.codigo, null);
   }
+  // Autorización de datos (Ley 1581): se pide al crear la cuenta, o al inscribirse si la cuenta es anterior.
+  function autorizo(id, v) { return '<label class="au-datos"><input id="' + id + '" type="checkbox"' + (v ? ' checked' : '') + '><span>Autorizo el <a href="/datos" target="_blank" rel="noopener">tratamiento de mis datos</a></span></label>'; }
+  function consentimiento() { return { fecha: Date.now(), version: 1 }; }
   function abrirAuth(modo) { S.am = { modo: modo || 'crear', nombre: '', correo: '', clave: '', err: '', ok: '', ocupado: false }; render(); var f = $(modo === 'entrar' ? '#au_mail' : '#au_nom'); if (f) f.focus(); }
   function enviarAuth() {
     var a = S.am; if (!a || a.ocupado) return;
     var nom = (a.nombre || '').trim().replace(/\s+/g, ' '), mail = (a.correo || '').trim(), clave = a.clave || '';
     if (a.modo === 'crear' && !nom) { a.err = 'Escribe tu nombre y apellido.'; return render(); }
     if (!mail || !clave) { a.err = 'Escribe tu correo y tu clave.'; return render(); }
+    if (a.modo === 'crear' && !a.acepta) { a.err = 'Falta autorizar el uso de tus datos.'; return render(); }
     a.ocupado = true; a.err = ''; render();
-    var p = a.modo === 'crear' ? auth.createUserWithEmailAndPassword(mail, clave).then(function (c) { S.user = c.user; return db.collection('jugadores').doc(c.user.uid).set({ nombre: nom, email: mail, creado: Date.now() }, { merge: true }).then(function () { S.am = null; S.wz = null; abrirWz(nom); }); })
+    var p = a.modo === 'crear' ? auth.createUserWithEmailAndPassword(mail, clave).then(function (c) { S.user = c.user; return db.collection('jugadores').doc(c.user.uid).set({ nombre: nom, email: mail, creado: Date.now(), consentimiento: consentimiento() }, { merge: true }).then(function () { S.am = null; S.wz = null; abrirWz(nom); }); })
       : auth.signInWithEmailAndPassword(mail, clave).then(function () { S.am = null; render(); });
     p.catch(function (e) { a.ocupado = false; a.err = errAuth(e); render(); });
   }
@@ -343,7 +347,7 @@
       '<div class="fch">' + (cr ? 'Crea tu cuenta' : 'Bienvenido de nuevo') + '</div><h2>' + (cr ? 'Tu perfil de jugador' : 'Entra a tu perfil') + '</h2>' +
       (cr ? '<label class="mf1">Nombre y apellido<input id="au_nom" class="inp" autocomplete="name" placeholder="Como apareces inscrito" value="' + esc(a.nombre) + '"></label>' : '') +
       '<label class="mf1">Correo<input id="au_mail" class="inp" type="email" autocomplete="email" value="' + esc(a.correo) + '"></label>' +
-      '<label class="mf1">Clave<input id="au_pass" class="inp" type="password" autocomplete="' + (cr ? 'new-password' : 'current-password') + '" placeholder="' + (cr ? 'Mínimo 6 caracteres' : '') + '" value="' + esc(a.clave) + '"></label>' +
+      '<label class="mf1">Clave<input id="au_pass" class="inp" type="password" autocomplete="' + (cr ? 'new-password' : 'current-password') + '" placeholder="' + (cr ? 'Mínimo 6 caracteres' : '') + '" value="' + esc(a.clave) + '"></label>' + (cr ? autorizo('au_ok', a.acepta) : '') +
       (a.err ? '<div class="au-e">' + esc(a.err) + '</div>' : '') + (a.ok ? '<div class="au-o">' + esc(a.ok) + '</div>' : '') +
       '</div><div class="wz-pie"><button class="btn" data-j="' + (cr ? 'au-entrar' : 'au-crear') + '">' + (cr ? 'Ya tengo cuenta' : 'Crear cuenta') + '</button><button class="btn pri" data-j="au-ok"' + (a.ocupado ? ' disabled' : '') + '>' + (a.ocupado ? 'Un momento…' : cr ? 'Crear cuenta' : 'Entrar') + '</button></div>' +
       (cr ? '' : '<button class="wz-q" data-j="au-olvido">Olvidé mi clave</button>') + '</div></div>';
@@ -406,6 +410,10 @@
     var err = function (t) { m.err = t; render(); };
     var yo = nombreYo(), comp = (m.comp || '').trim().replace(/\s+/g, ' '), monto = Math.round(+m.monto || 0), cat = S.cats.filter(function (c) { return c.id === m.cat; })[0], b = m.base, tf = m.modo === 'nueva' ? tarifaElegida() : null, total = tf ? tf.precios[m.cat] : (b && b.total) || 0;
     if (!yo) return err('Completa tu perfil antes de inscribirte.');
+    if (!(S.cuenta && S.cuenta.consentimiento)) {
+      if (!m.acepta) return err('Falta autorizar el uso de tus datos.');
+      ref().set({ consentimiento: consentimiento() }, { merge: true }).catch(function (e) { console.warn('consentimiento', e); });
+    }
     if (m.modo === 'nueva') {
       if (!cat || !tarifasDe(m.cat).length) return err('Elige la categoría.');
       if (!tf) return err('Elige la tarifa.');
@@ -439,6 +447,7 @@
       atajos() +
       '<label class="mf1">Monto pagado<input id="in_monto" class="inp" inputmode="numeric" autocomplete="off" placeholder="150000" value="' + esc(m.monto) + '"></label>' +
       '<div class="mf1">Comprobante<div class="in-f"><label class="btn">' + (m.img ? 'Cambiar foto' : 'Adjuntar foto') + '<input id="in_file" type="file" accept="image/*" hidden></label>' + (m.img ? '<img alt="Comprobante" src="' + m.img + '">' : '') + '</div></div>' +
+      (S.cuenta && S.cuenta.consentimiento ? '' : autorizo('in_ok', m.acepta)) +
       (m.err ? '<div class="au-e">' + esc(m.err) + '</div>' : '') +
       '</div><div class="wz-pie"><button class="btn" data-j="ins-x">Cancelar</button><button class="btn pri" data-j="ins-ok"' + (m.ocupado ? ' disabled' : '') + '>' + (m.ocupado ? 'Enviando…' : 'Reportar pago') + '</button></div></div></div>';
   }
@@ -600,8 +609,10 @@
     var h = cabecera('Programación'), dias = diasConPartidos();
     if (!dias.length) return h + '<div class="vacio"><b>Aún no hay horarios</b>Cuando el organizador programe los partidos, aparecerán aquí.</div>';
     if (!S.dia || dias.indexOf(S.dia) < 0) S.dia = dias.indexOf(hoy()) >= 0 ? hoy() : dias[0];
-    var cambios = S.partidos.filter(reprog);
-    if (cambios.length) h += '<div class="rep-aviso"><b>Programación actualizada</b><span>' + cambios.length + (cambios.length === 1 ? ' partido reprogramado' : ' partidos reprogramados') + '</span></div>';
+    // El aviso es solo para quien le movieron su partido.
+    S.partidos.filter(function (m) { return reprog(m) && mia(m); }).forEach(function (m) {
+      h += '<div class="rep-aviso"><b>Reprogramaron tu partido</b><span>' + esc(m.dia && m.hora ? [diaTxt(m.dia, true), hora12(m.hora), canchaNombre(m.canchaId)].filter(Boolean).join(' · ') : 'Hora por definir') + '</span></div>';
+    });
     h += chips(dias.map(function (d) { return [d, diaTxt(d, true)]; }), S.dia, 'dia') + catsChips(S.catP, 'cat-p', true);
     if (S.yo) h += '<div class="chips"><button class="chip' + (S.solo ? ' on' : '') + '" data-j="solo">Solo mis partidos</button></div>';
     var l = S.partidos.filter(function (m) { return m.dia === S.dia && m.canchaId && m.estado !== 'BYE' && (S.catP === '*' || m.categoriaId === S.catP) && (!S.solo || mia(m)); })
@@ -666,12 +677,12 @@
           if (r === c) return '<td class="dg"></td>';
           var m = pg.filter(function (x) { return (x.regA === r && x.regB === c) || (x.regA === c && x.regB === r); })[0];
           if (!m) return '<td></td>';
-          if (!decidido(m)) return '<td class="pdte">' + (m.hora ? esc(hora12(m.hora).replace(' a. m.', ' am').replace(' p. m.', ' pm')) : '—') + '</td>';
+          if (!decidido(m)) return '<td class="pdte">' + (m.dia && m.hora ? '<b>' + esc(new Date(m.dia + 'T12:00:00Z').toLocaleDateString('es-CO', { weekday: 'short', timeZone: 'UTC' }) + ' ' + hora12(m.hora).replace(' a. m.', ' am').replace(' p. m.', ' pm')) + '</b><small>' + esc(canchaNombre(m.canchaId)) + '</small>' : 'Por programar') + '</td>';
           var inv = m.regA !== r, gs = setsGanados(m), a2 = inv ? gs[1] : gs[0], b2 = inv ? gs[0] : gs[1];
           var det = (m.sets || []).map(function (x) { return inv ? x[1] + '-' + x[0] : x[0] + '-' + x[1]; }).join(' ');
           return '<td class="' + (a2 > b2 ? 'gana' : 'pierde') + '"><b>' + a2 + '-' + b2 + '</b><small>' + esc(m.estado === 'WO' ? 'W.O.' : det) + '</small></td>';
         };
-        return '<div class="grupo"><h3>Grupo ' + esc(g.label) + '</h3><div class="matriz"><table><thead><tr><th></th>' + ids.map(function (id, i) { return '<th>' + (i + 1) + '</th>'; }).join('') + '</tr></thead><tbody>' +
+        return '<div class="grupo"><h3>Grupo ' + esc(g.label) + '</h3><div class="matriz"><table><thead><tr><th></th>' + ids.map(function (id) { return '<th>' + dosLineas(id) + '</th>'; }).join('') + '</tr></thead><tbody>' +
           ids.map(function (r, i) { return '<tr' + (esMia(r) ? ' class="yo"' : '') + '><th><span class="nx">' + (i + 1) + '</span>' + dosLineas(r) + '</th>' + ids.map(function (c) { return res(r, c); }).join('') + '</tr>'; }).join('') + '</tbody></table></div>' +
           '<div class="pos"><div class="pos-cab"><span>#</span><span>Pareja</span><span>PJ</span><span>G-P</span><span>Sets</span><span>Games</span></div>' +
           tabla.map(function (f) { return '<div class="pos-f' + (f.posicion <= cu.avanzan ? ' pasa' : '') + (esMia(f.id) ? ' yo' : '') + '"><span class="r">' + f.posicion + '</span>' + dosLineas(f.id) + '<span>' + f.pj + '</span><span>' + f.g + '-' + f.p + '</span><span>' + f.setsF + '-' + f.setsC + '</span><span>' + f.gamesF + '-' + f.gamesC + '</span></div>'; }).join('') + '</div></div>';
@@ -758,14 +769,14 @@
     else if (a === 'ftor') { S.f = b.dataset.c; render(); }
     else if (a === 'yo-cambiar') { S.vincPend = true; soltarYo(); render(); }
   }
-  function entrada(e) { if (S.ins && /^in_/.test(e.target.id)) { var im = { in_comp: 'comp', in_monto: 'monto', in_cat: 'cat' }, k = im[e.target.id]; if (k) { var v = e.target.value; if (k === 'monto') { v = v.replace(/\D/g, ''); S.ins.manual = true; } S.ins[k] = v; if (k === 'cat') { S.ins.manual = false; fijarMonto(); render(); } } return; } if (S.am && /^au_/.test(e.target.id)) { var am = { au_nom: 'nombre', au_mail: 'correo', au_pass: 'clave' }; S.am[am[e.target.id]] = e.target.value; return; } var wm = { wn: 'nombre', wc: 'ciudad', wa: 'anio' }; if (wm[e.target.id] && S.wz) { S.wz.d[wm[e.target.id]] = e.target.value; var sg = $('[data-j=wz-sig]'); if (sg && e.target.id === 'wn') sg.disabled = !e.target.value.trim(); } if (e.target.id === 'tq') { S.q = e.target.value; var tl = $('#tl'); if (tl) tl.innerHTML = listaT(); } if (e.target.id === 'jq') { S.jq = e.target.value; var l = $('#jl'); if (l) l.innerHTML = listaJ(); } if (e.target.id === 'yoq') { var s = $('#sug'); if (s) s.innerHTML = sugerencias(e.target.value); } }
+  function entrada(e) { if (e.target.id === 'au_ok') { if (S.am) S.am.acepta = e.target.checked; return; } if (e.target.id === 'in_ok') { if (S.ins) S.ins.acepta = e.target.checked; return; } if (S.ins && /^in_/.test(e.target.id)) { var im = { in_comp: 'comp', in_monto: 'monto', in_cat: 'cat' }, k = im[e.target.id]; if (k) { var v = e.target.value; if (k === 'monto') { v = v.replace(/\D/g, ''); S.ins.manual = true; } S.ins[k] = v; if (k === 'cat') { S.ins.manual = false; fijarMonto(); render(); } } return; } if (S.am && /^au_/.test(e.target.id)) { var am = { au_nom: 'nombre', au_mail: 'correo', au_pass: 'clave' }; S.am[am[e.target.id]] = e.target.value; return; } var wm = { wn: 'nombre', wc: 'ciudad', wa: 'anio' }; if (wm[e.target.id] && S.wz) { S.wz.d[wm[e.target.id]] = e.target.value; var sg = $('[data-j=wz-sig]'); if (sg && e.target.id === 'wn') sg.disabled = !e.target.value.trim(); } if (e.target.id === 'tq') { S.q = e.target.value; var tl = $('#tl'); if (tl) tl.innerHTML = listaT(); } if (e.target.id === 'jq') { S.jq = e.target.value; var l = $('#jl'); if (l) l.innerHTML = listaJ(); } if (e.target.id === 'yoq') { var s = $('#sug'); if (s) s.innerHTML = sugerencias(e.target.value); } }
   function teclas(e) { if (e.key === 'Enter' && /^au_/.test(e.target.id)) { e.preventDefault(); enviarAuth(); return; } if (e.key === 'Enter' && /^w[nca]$/.test(e.target.id)) { var g = $('[data-j=wz-sig]'); if (g && !g.disabled) g.click(); } }
   function abrirWz(nom) { var p = S.perfil || {}; S.wz = { paso: 0, d: { nombre: p.nombre || nom || '', ciudad: p.ciudad || '', anio: p.anio || '', deporte: p.deporte || 'padel', mano: p.mano || '', pos: p.pos || '', exp: p.exp || '', frec: p.frec || '', nivel: p.nivel == null ? null : p.nivel, meta: p.meta || '' } }; S.modal = true; render(); var wn = $('#wn'); if (wn) wn.focus(); }
 
   function iniciar() {
     if (typeof firebase === 'undefined') { $('#app').innerHTML = '<div class="vacio" style="margin-top:30vh"><b>Sin conexión</b>Conéctate a internet para abrir el torneo.</div>'; return; }
     // La misma app que /admin: se inicia sesión una sola vez para las dos.
-    app = firebase.initializeApp(firebaseConfig); db = app.firestore(); auth = firebase.auth ? app.auth() : null; cargarLista();
+    app = firebase.initializeApp(firebaseConfig); db = app.firestore(); auth = firebase.auth ? app.auth() : null; if (auth) auth.languageCode = 'es'; cargarLista();
     if (auth) auth.onAuthStateChanged(function (u) { enCuenta(u); });
     var root = $('#app'); root.addEventListener('click', click); root.addEventListener('input', entrada); root.addEventListener('change', function (e) { if (e.target.id === 'in_file' && S.ins) { var f = e.target.files && e.target.files[0]; if (!f) return; foto(f, 1000, .62, function (g) { if (!g) { S.ins.err = 'No se pudo leer esa imagen.'; } else { S.ins.img = g; S.ins.err = ''; } render(); }); } else if (e.target.id === 'in_cat') entrada(e); }); root.addEventListener('keydown', teclas);
     var t = (location.search.match(/[?&]t=([A-Za-z0-9]+)/) || [])[1];

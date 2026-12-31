@@ -12,7 +12,7 @@ const leer = f => fs.readFileSync(path.join(root, f), 'utf8');
   F.DB['publico'] = { [cod]: { nombre: 'Copa Pago', activo: true, ownerUid: 'own1' } };
   F.DB['publico/' + cod + '/categorias'] = { c1: { nombre: 'Cuarta', orden: 0 }, c2: { nombre: 'Quinta', orden: 1 } };
   F.DB['publico/' + cod + '/config'] = { pago: { activo: true, qr: 'data:image/jpeg;base64,AAAA', datos: 'Nequi 300 123 4567', minimo: 100000, limite: '2026-12-20', tarifaId: 'preventa', tarifaNombre: 'Preventa', precios: { c1: 300000 } } };
-  F.DB['jugadores'] = { u9: { nombre: 'Daniel Serrato', email: 'dan@ejemplo.com', perfil: { nombre: 'Daniel Serrato', nivel: 2 } } };
+  F.DB['jugadores'] = { u9: { nombre: 'Daniel Serrato', email: 'dan@ejemplo.com', consentimiento: { fecha: 1, version: 1 }, perfil: { nombre: 'Daniel Serrato', nivel: 2 } } };
   let user = { uid: 'u9', email: 'dan@ejemplo.com' }, oyentes = [];
   const auth = { onAuthStateChanged: cb => { oyentes.push(cb); cb(user); }, signOut: () => Promise.resolve() };
   const fb = F.firebase; fb.auth = () => auth;

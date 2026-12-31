@@ -451,3 +451,18 @@ select.inp { appearance: auto; }
 .pd em { font-style: normal; font-weight: 700; } .pd.p1 em { font-size: 16px; font-weight: 800; } .pd.p1 span { color: #B7791F; }
 .avisos { display: block; width: 100%; border: 1px solid var(--line); background: #fff; border-radius: 10px; padding: 12px; margin-bottom: 24px; font: inherit; font-weight: 800; font-size: 14px; color: var(--ink); text-align: center; cursor: pointer; }
 .avisos.on { color: var(--mut); cursor: default; }
+.au-datos { display: flex; gap: 10px; align-items: flex-start; margin-top: 14px; font-size: 13.5px; font-weight: 600; cursor: pointer; }
+.au-datos input { width: 18px; height: 18px; margin: 1px 0 0; flex: none; accent-color: var(--ink); }
+.au-datos a { color: inherit; }
+/* La pareja se lee junta y los dos nombres pesan igual. */
+.nom2 { flex-direction: row; flex-wrap: wrap; column-gap: 4px; }
+.nom2 b, .nom2 span, .pos-f .nom2 span { font-weight: 700; color: inherit; white-space: normal; }
+.nom2 b:not(:last-child)::after { content: ' /'; font-weight: 600; color: var(--mut); }
+.nom2 { color: var(--ink); }
+/* Número y pareja centrados en la misma línea; partido por jugar con hora y cancha. */
+.matriz tbody th .nx { float: none; margin: 0 8px 0 0; vertical-align: middle; }
+.matriz tbody th .nom2 { display: inline-flex; margin-left: 0; max-width: calc(100% - 30px); vertical-align: middle; }
+.matriz td.pdte b { font-size: 13px; color: var(--ink); white-space: nowrap; }
+.matriz td.pdte small { display: block; }
+.matriz thead th { min-width: 130px; vertical-align: bottom; color: var(--ink); padding: 4px 8px 6px; }
+.matriz thead .nom2 { font-size: 13px; }

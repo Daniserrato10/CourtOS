@@ -118,13 +118,19 @@
     }
     if (sit === 'gratis') { db.users[ADMIN].plan = 'FREE'; delete db.users[ADMIN].planHasta; }
     Object.keys(db[T + '/inscripciones']).forEach(function (id) { var i = db[T + '/inscripciones'][id]; put('publico/' + COD + '/parejas', id, { categoriaId: i.categoriaId, nombres: [i.j1Nombre, i.j2Nombre] }); });
+    // Primera vez: sin cuenta creada todavía.
+    if (sit === 'jugnuevo') { delete db.jugadores[JUG]; return; }
+    if (sit === 'adminnuevo') { delete db.users[ADMIN]; delete db['users/' + ADMIN + '/torneos']; }
     put('jugadores', JUG, { nombre: 'Jugador Demo', email: 'jugador@demo.test', perfil: { nombre: 'Jugador Demo', nivel: 3 }, vinculos: { DEMOJUEG: { key: 'jugador demo', nombre: 'Jugador Demo' }, DEMOFINA: { key: 'jugador demo', nombre: 'Jugador Demo' } } });
   }
   function leer() { try { return JSON.parse(localStorage.getItem(LLAVE)); } catch (e) { return null; } }
   function guardar() { try { localStorage.setItem(LLAVE, JSON.stringify(DB)); } catch (e) { console.warn('demo sin espacio', e); } }
   DB = leer() || semilla(); guardar();
   // Cambia a una situación: datos nuevos y, si hace falta, sesión cerrada.
-  window.demoSituacion = function (sit) { DB = semilla(sit); guardar(); sessionStorage.removeItem(LLAVE + '_fuera_' + JUG); sessionStorage.removeItem(LLAVE + '_fuera_' + ADMIN); if (sit === 'sinsesion') sessionStorage.setItem(LLAVE + '_fuera_' + JUG, '1'); };
+  window.demoSituacion = function (sit) { DB = semilla(sit); guardar(); sessionStorage.removeItem(LLAVE + '_fuera_' + JUG); sessionStorage.removeItem(LLAVE + '_fuera_' + ADMIN); if (sit === 'sinsesion' || sit === 'jugnuevo') sessionStorage.setItem(LLAVE + '_fuera_' + JUG, '1');
+    if (sit === 'adminnuevo') sessionStorage.setItem(LLAVE + '_fuera_' + ADMIN, '1');
+    // Primera vez: se olvida también lo que este navegador ya había visto en el demo.
+    if (/nuevo$/.test(sit)) Object.keys(localStorage).forEach(function (k) { if (k.indexOf('demo:') === 0 && k !== 'demo:' + LLAVE) delete localStorage[k]; }); };
 
   function avisar(rutas) { oyentes.slice().forEach(function (o) { if (!rutas || rutas.indexOf(o.p) >= 0) o.f(); }); }
   window.addEventListener('storage', function (e) { if (e.key === 'demo:' + LLAVE) { DB = leer() || semilla(); avisar(); } });
