@@ -664,12 +664,12 @@
     var h = cabecera('Cuadros');
     if (!S.cats.length) return h + '<div class="vacio"><b>Sin categorías todavía</b></div>';
     if (!S.catR || !S.cats.some(function (c) { return c.id === S.catR; })) S.catR = S.cats[0].id;
-    var subs = [['pos', 'Grupos'], ['elim', 'Eliminatoria']];
-    h += catsChips(S.catR, 'cat') + '<div class="seg">' + subs.map(function (x) { return '<button class="' + (S.sub === x[0] ? 'on' : '') + '" data-j="sub" data-s="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div>';
+    var subs = [['pos', '<span class="v-pc">Grupos</span><span class="v-cel">Posiciones</span>'], ['part', 'Partidos'], ['elim', 'Eliminatoria']];
+    h += catsChips(S.catR, 'cat') + '<div class="seg">' + subs.map(function (x) { return '<button class="' + (S.sub === x[0] ? 'on' : '') + (x[0] === 'part' ? ' v-cel' : '') + '" data-j="sub" data-s="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div>';
     var delCat = S.partidos.filter(function (p) { return p.categoriaId === S.catR && p.estado !== 'BYE'; });
     var cu = S.cuadros[S.catR];
     if (!cu) return h + '<div class="vacio"><b>El cuadro aún no está listo</b>El organizador lo publicará pronto.</div>';
-    if (S.sub === 'pos') {
+    if (S.sub === 'pos' || S.sub === 'part') {
       if (cu.formato !== 'GRUPOS') return h + '<div class="vacio"><b>Esta categoría es eliminatoria directa</b>Mira la pestaña Eliminatoria.</div>';
       return h + cu.grupos.map(function (g) {
         var pg = delCat.filter(function (p) { return p.fase === 'grupo' && p.grupo === g.label; }), tabla = M.clasificar(entradasGrupo(g), pg), ids = entradasGrupo(g).map(function (e) { return e.id; });
@@ -682,10 +682,16 @@
           var det = (m.sets || []).map(function (x) { return inv ? x[1] + '-' + x[0] : x[0] + '-' + x[1]; }).join(' ');
           return '<td class="' + (a2 > b2 ? 'gana' : 'pierde') + '"><b>' + a2 + '-' + b2 + '</b><small>' + esc(m.estado === 'WO' ? 'W.O.' : det) + '</small></td>';
         };
-        return '<div class="grupo"><h3>Grupo ' + esc(g.label) + '</h3><div class="matriz"><table><thead><tr><th></th>' + ids.map(function (id) { return '<th>' + dosLineas(id) + '</th>'; }).join('') + '</tr></thead><tbody>' +
-          ids.map(function (r, i) { return '<tr' + (esMia(r) ? ' class="yo"' : '') + '><th><span class="nx">' + (i + 1) + '</span>' + dosLineas(r) + '</th>' + ids.map(function (c) { return res(r, c); }).join('') + '</tr>'; }).join('') + '</tbody></table></div>' +
+        // En el celular la cuadrícula no cabe: los mismos partidos en lista.
+        var lista = '<div class="ml">' + pg.filter(function (x) { return x.estado !== 'BYE'; }).sort(function (a, b) { return String(a.dia || '9') + (a.hora || '') < String(b.dia || '9') + (b.hora || '') ? -1 : 1; }).map(function (x) {
+          var cuando = x.dia && x.hora ? '<b>' + esc(hora12(x.hora).replace(' a. m.', ' am').replace(' p. m.', ' pm')) + '</b>' + esc(new Date(x.dia + 'T12:00:00Z').toLocaleDateString('es-CO', { weekday: 'short', timeZone: 'UTC' })) + '<br>' + esc(canchaNombre(x.canchaId)) : 'Por<br>programar';
+          var lado = function (reg, i) { return '<div class="ml-l' + (decidido(x) && x.ganador === reg ? ' g' : '') + '"><span>' + esc(nombre(reg)) + '</span><b>' + (x.sets || []).map(function (st) { return '<i>' + esc(st[i]) + '</i>'; }).join('') + '</b></div>'; };
+          return '<div class="ml-it' + (mia(x) ? ' yo' : '') + '"><small>' + cuando + (x.estado === 'WO' ? '<br>W.O.' : x.estado === 'RETIRO' ? '<br>Retiro' : '') + '</small>' + lado(x.regA, 0) + lado(x.regB, 1) + '</div>';
+        }).join('') + '</div>';
+        return '<div class="grupo' + (S.sub === 'part' ? ' ver-part' : '') + '"><h3>Grupo ' + esc(g.label) + '</h3><div class="matriz"><table><thead><tr><th></th>' + ids.map(function (id) { return '<th>' + dosLineas(id) + '</th>'; }).join('') + '</tr></thead><tbody>' +
+          ids.map(function (r, i) { return '<tr' + (esMia(r) ? ' class="yo"' : '') + '><th><span class="nx">' + (i + 1) + '</span>' + dosLineas(r) + '</th>' + ids.map(function (c) { return res(r, c); }).join('') + '</tr>'; }).join('') + '</tbody></table></div>' + lista +
           '<div class="pos"><div class="pos-cab"><span>#</span><span>Pareja</span><span>PJ</span><span>G-P</span><span>Sets</span><span>Games</span></div>' +
-          tabla.map(function (f) { return '<div class="pos-f' + (f.posicion <= cu.avanzan ? ' pasa' : '') + (esMia(f.id) ? ' yo' : '') + '"><span class="r">' + f.posicion + '</span>' + dosLineas(f.id) + '<span>' + f.pj + '</span><span>' + f.g + '-' + f.p + '</span><span>' + f.setsF + '-' + f.setsC + '</span><span>' + f.gamesF + '-' + f.gamesC + '</span></div>'; }).join('') + '</div></div>';
+          tabla.map(function (f) { return '<div class="pos-f' + (f.posicion <= cu.avanzan ? ' pasa' : '') + (esMia(f.id) ? ' yo' : '') + '"><span class="r">' + f.posicion + '</span>' + dosLineas(f.id) + '<span>' + f.pj + '</span><span>' + f.g + '-' + f.p + '</span><span>' + f.setsF + '-' + f.setsC + '</span><span>' + f.gamesF + '-' + f.gamesC + '</span></div>'; }).join('') + '<p class="leyenda">PJ: partidos jugados · G-P: ganados y perdidos · Sets y Games: a favor y en contra</p></div></div>';
       }).join('');
     }
     var elim = delCat.filter(function (p) { return p.fase === 'elim'; }), rondas = {};

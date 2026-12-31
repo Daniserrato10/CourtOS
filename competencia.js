@@ -393,11 +393,19 @@
     var reales = mios.filter(function (m) { return m.estado !== 'BYE'; });
     var jug = reales.filter(function (m) { return M.decidido(m); }).length;
     var sel = mios.filter(function (m) { return m.id === abierto; })[0];
-    var h = '<div class="cq-gv"><div class="cq-gv-cab"><h3>Grupo ' + g.label + '</h3><span>' + jug + ' de ' + reales.length + ' partidos</span></div><div class="cq-mx-wrap"><table class="cq-mx"><thead><tr><th class="cab">Grupo ' + g.label + '</th>' +
+    var h = '<div class="cq-gv' + (faseSel[catSel] === 'part' ? ' ver-part' : '') + '"><div class="cq-gv-cab"><h3>Grupo ' + g.label + '</h3><span>' + jug + ' de ' + reales.length + ' partidos</span></div><div class="cq-mx-wrap"><table class="cq-mx"><thead><tr><th class="cab">Grupo ' + g.label + '</th>' +
       g.regs.map(function (id) { return '<th>' + dosLineas(id) + '</th>'; }).join('') + '</tr></thead><tbody>' +
       g.regs.map(function (fila, i) {
         return '<tr><th class="fila"><span class="cq-n">' + (i + 1) + '</span>' + dosLineas(fila) + '</th>' + g.regs.map(function (col) { return col === fila ? '<td class="diag"></td>' : celda(buscar(fila, col), fila, col, cu); }).join('') + '</tr>';
       }).join('') + '</tbody></table></div>';
+    // En el celular la cuadrícula no cabe: los mismos partidos en lista.
+    h += '<div class="cq-ml">' + reales.map(function (m) {
+      var dec = M.decidido(m), puede = puedeEditar() && !cu.gruposCerrados && m.regA && m.regB && !esLugar(m.regA) && !esLugar(m.regB);
+      var lado = function (reg, i) { return '<span class="ml-l' + (dec && m.ganador === reg ? ' g' : '') + '"><span>' + esc(nombre(reg)) + '</span><b>' + (m.sets || []).map(function (st) { return '<i>' + esc(st[i]) + '</i>'; }).join('') + '</b></span>'; };
+      var nota = m.estado === 'WO' ? 'W.O.' : m.estado === 'RETIRO' ? 'Retiro' : '';
+      var cuerpo = (nota ? '<small>' + nota + '</small>' : '') + lado(m.regA, 0) + lado(m.regB, 1) + (!dec && puede ? '<em>+ Cargar resultado</em>' : '');
+      return puede ? '<button class="ml-it" data-co="res" data-id="' + m.id + '">' + cuerpo + '</button>' : '<div class="ml-it">' + cuerpo + '</div>';
+    }).join('') + '</div>';
     if (sel) h += '<div class="cq-sel">' + tarjeta(sel, cu) + '</div>';
     h += '<div class="cq-pos"><div class="cq-pos-tit">Posiciones</div><div class="cq-pos-cab"><span>Pareja</span><span>PJ</span><span>G-P</span><span>Sets</span><span>Games</span><span></span></div>' +
       tabla.map(function (f) {
@@ -406,7 +414,7 @@
           (puedeEditar() && esPend(f.id) ? '<button class="logout-btn" data-co="reemp" data-reg="' + f.id + '">Asignar</button>' : '') +
           (puedeEditar() && !ret[f.id] && !esLugar(f.id) ? '<button class="logout-btn" data-co="reemp" data-reg="' + f.id + '">Reemplazar</button>' : '') +
           (puedeEditar() && !ret[f.id] && !esLugar(f.id) ? '<button class="logout-btn" data-co="retirar" data-cat="' + cat.id + '" data-reg="' + f.id + '">Retirar</button>' : '') + '</span></div>';
-      }).join('') + '</div></div>';
+      }).join('') + '<p class="cq-leyenda">PJ: partidos jugados · G-P: ganados y perdidos · Sets y Games: a favor y en contra</p></div></div>';
     return h;
   }
 
@@ -435,9 +443,9 @@
     if (reemp && reemp.cat === cat.id) h += panelReemplazo(cat, cu);
     var fase = cu.formato === 'GRUPOS' ? (faseSel[cat.id] || 'grupos') : 'elim';
     if (cu.formato === 'GRUPOS') {
-      h += '<div class="tabs cq-fases"><button class="tab-btn' + (fase === 'grupos' ? ' active' : '') + '" data-co="fase" data-f="grupos">Fase de grupos</button><button class="tab-btn' + (fase === 'elim' ? ' active' : '') + '" data-co="fase" data-f="elim">Fase eliminatoria</button></div>';
+      h += '<div class="tabs cq-fases"><button class="tab-btn' + (fase === 'grupos' ? ' active' : '') + '" data-co="fase" data-f="grupos"><span class="v-pc">Fase de grupos</span><span class="v-cel">Posiciones</span></button><button class="tab-btn v-cel' + (fase === 'part' ? ' active' : '') + '" data-co="fase" data-f="part">Partidos</button><button class="tab-btn' + (fase === 'elim' ? ' active' : '') + '" data-co="fase" data-f="elim">Fase eliminatoria</button></div>';
     }
-    if (fase === 'grupos') {
+    if (fase === 'grupos' || fase === 'part') {
       h += '<div class="cq-gv-lista">' + cu.grupos.map(function (g) { return vistaGrupo(cat, cu, g, grup, ret); }).join('') + '</div>';
     } else {
       var total = elim.length ? elim[0].totalRondas : 0;

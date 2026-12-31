@@ -37,7 +37,7 @@
   }
   function ctx() { var c = conf(); return { partidos: partidos(), duracion: c.duracion, descanso: c.descanso, jugadores: jugadoresMapa(), bloqueos: bloqueosMapa() }; }
   var diaSel = null, popF = false, busca = '';
-  var vista = (function () { try { return localStorage.getItem('pg_vista') || 'horario'; } catch (e) { return 'horario'; } })();
+  var vista = (function () { try { return localStorage.getItem('pg_vista') || (window.innerWidth <= 800 ? 'lista' : 'horario'); } catch (e) { return 'horario'; } })();
   function hoyCO() { return new Date().toLocaleDateString('en-CA', { timeZone: 'America/Bogota' }); }
   function diaActivo(c) {
     if (diaSel && c.dias.indexOf(diaSel) >= 0) return diaSel;

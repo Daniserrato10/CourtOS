@@ -204,3 +204,60 @@
 .cq-dos b:not(:last-child)::after { content: ' /'; font-weight: 600; opacity: .55; }
 .cq-mx th.fila .cq-dos { max-width: calc(100% - 30px); vertical-align: middle; }
 .cq-mx th.fila .cq-n { vertical-align: middle; }
+/* Celular: todo cabe, sin deslizar hacia los lados. */
+.cq-ml { display: none; }
+@media (max-width: 800px) {
+  .cq-mx-wrap { display: none; }
+  .cq-ml { display: block; padding: 0 16px 8px; }
+  .cq-ml .ml-it { display: block; width: 100%; text-align: left; background: none; border: 0; border-bottom: 1px solid var(--border); padding: 16px 0; font: inherit; color: inherit; }
+  .cq-ml small, .cq-ml em { display: block; font-size: 12px; font-weight: 700; font-style: normal; color: var(--gray-500); margin-bottom: 8px; }
+  .cq-ml em { color: var(--accent); margin: 8px 0 0; }
+  .cq-ml .ml-l { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; font-weight: 600; }
+  .cq-ml .ml-l + .ml-l { margin-top: 8px; }
+  .cq-ml .ml-l.g { font-weight: 800; }
+  .cq-ml .ml-l b { display: flex; gap: 8px; flex: none; }
+  .cq-ml .ml-l i { font-style: normal; min-width: 12px; text-align: center; }
+  .cq-llave { flex-direction: column; overflow: visible; }
+  .cq-llave > * { width: 100%; min-width: 0; }
+  .cq-cats { overflow: visible; flex-wrap: wrap; }
+}
+.cq-leyenda { margin: 8px 0 0; color: var(--gray-500); font-size: 12px; line-height: 1.6; }
+@media (max-width: 800px) {
+  .cq-pos-cab { display: grid; grid-template-columns: 26px 1fr 40px 54px; gap: 10px; padding: 0 14px; }
+  .cq-pos-cab > span:nth-child(1) { grid-column: 1 / 3; }
+  .cq-pos-cab > span:nth-child(4), .cq-pos-cab > span:nth-child(5), .cq-pos-cab > span:nth-child(6) { display: none; }
+}
+/* La lista de programación, una ficha por partido en el celular. */
+@media (max-width: 800px) {
+  .pg-sigue small { display: block; }
+  .pg-card-lista { border: 0; background: none; box-shadow: none; padding: 0; }
+  .view .pg-card-lista .tc-bar { padding: 0 0 8px; }
+  .pg-fecha { flex-basis: 100%; }
+  .pg-tl-caja { overflow: visible; }
+  table.pg-tl, .pg-tl tbody { display: block; width: 100%; min-width: 0; }
+  .pg-tl thead { display: none; }
+  .pg-tl tr { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 16px; border: 1px solid var(--border); border-radius: 12px; margin-bottom: 8px; background: #fff; }
+  .pg-tl td { display: block; padding: 0; border: 0; min-width: 0; white-space: normal; }
+  .pg-tl td:nth-child(2) { text-align: right; }
+  .pg-tl td:nth-child(4) { text-align: right; }
+  .pg-tl td:nth-child(6) { text-align: right; }
+}
+@media (max-width: 800px) {
+  .cq-ml .ml-it { padding: 8px 0; }
+  .cq-ml .ml-l { font-size: 12.5px; font-weight: 500; }
+  .cq-ml .ml-l + .ml-l { margin-top: 2px; }
+  .cq-ml em { margin-top: 4px; }
+}
+@media (max-width: 800px) {
+  .cq-gv { display: flex; flex-direction: column; }
+  .cq-gv .cq-pos { order: 1; }
+  .cq-gv .cq-ml { order: 2; }
+}
+.v-cel, .cq-fases .tab-btn.v-cel { display: none; }
+@media (max-width: 800px) {
+  .v-pc { display: none; }
+  .v-cel { display: inline; }
+  .cq-fases .tab-btn.v-cel { display: inline-block; }
+  .cq-gv .cq-ml, .cq-gv.ver-part .cq-pos { display: none; }
+  .cq-gv.ver-part .cq-ml { display: block; }
+}

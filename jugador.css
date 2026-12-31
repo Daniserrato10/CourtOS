@@ -466,3 +466,81 @@ select.inp { appearance: auto; }
 .matriz td.pdte small { display: block; }
 .matriz thead th { min-width: 130px; vertical-align: bottom; color: var(--ink); padding: 4px 8px 6px; }
 .matriz thead .nom2 { font-size: 13px; }
+/* Celular: una sola escala. 8 px dentro de un grupo, 24 px entre grupos, margen y relleno de 16, todo tocable de 44. */
+@media (max-width: 800px) {
+  .wrap { padding-left: 16px; padding-right: 16px; }
+  .site .marca { padding-left: 0; margin-left: 0; }
+  .tabs .wrap { gap: 24px; }
+  .tabs button { padding-left: 0; padding-right: 0; min-height: 48px; }
+  .cols { gap: 24px; padding-top: 24px; padding-bottom: 96px; }
+  .et { margin-bottom: 8px; }
+  .et.sep, .cmain h2.vt:not(:first-child) { margin-top: 24px; margin-bottom: 8px; }
+  .m { padding: 16px; margin-bottom: 8px; }
+  .m.mine { padding: 15px; }
+  .pf, .rep-aviso { padding: 16px; margin-bottom: 8px; }
+  .hbtn, .adm-b, .yo-b, .marca, .link, .chip, .chips button, .btn { min-height: 44px; }
+}
+@media (max-width: 800px) {
+  .adm-b, .marca { display: inline-flex; align-items: center; }
+  .pos { padding: 8px 0; }
+  .pos-cab, .pos-f { grid-template-columns: 16px minmax(0, 1fr) 18px 28px 28px 42px; gap: 8px; padding-left: 8px; padding-right: 8px; }
+  .pos-cab { letter-spacing: 0; }
+  .pos-f { font-size: 13px; }
+}
+/* Celular: nada queda debajo de las barras del teléfono y no hace zoom solo. */
+:root { --sat: env(safe-area-inset-top, 0px); }
+button, a, input, select, textarea, label, td, th { touch-action: manipulation; }
+.site { padding-top: var(--sat); }
+.tabs { top: 0; padding-top: 0; }
+@media (display-mode: standalone) { .tabs { padding-top: var(--sat); } }
+.mbox { max-height: calc(100dvh - 40px - var(--sat) - var(--sab)); }
+.wz { max-height: calc(100dvh - var(--sat) - 16px); }
+.wz-c { min-height: 0; overscroll-behavior: contain; }
+.wz-pie { padding-bottom: calc(20px + var(--sab)); }
+@media (min-width: 640px) { .wz { max-height: 88dvh; } }
+@media (pointer: coarse) { input:not([type=checkbox]):not([type=radio]), select, textarea { font-size: 16px !important; } }
+@media (max-width: 800px) { .cmain h2.vt, .cmain h2.vt:not(:first-child) { margin: 0 0 8px; } }
+/* Celular: todo cabe, sin deslizar hacia los lados. */
+.ml { display: none; }
+@media (max-width: 800px) {
+  .tabs .wrap { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 8px; overflow: visible; }
+  .tabs button { min-height: 44px; padding-top: 8px; padding-bottom: 8px; }
+  .chips { flex-wrap: wrap; overflow: visible; margin: 0 0 8px; padding: 0; }
+  .matriz { display: none; }
+  .ml { display: block; padding: 0 16px 8px; }
+  .ml-it { padding: 16px 0; border-bottom: 1px solid var(--line); }
+  .ml-it small { display: block; color: var(--mut); font-weight: 700; font-size: 12px; margin-bottom: 8px; }
+  .ml-it.yo small { color: var(--ac); }
+  .ml-l { display: flex; justify-content: space-between; gap: 8px; font-weight: 700; font-size: 14px; }
+  .ml-l + .ml-l { margin-top: 8px; }
+  .ml-l:not(.g) b { color: var(--mut); }
+  .ml-l.g span { font-weight: 800; }
+  .ml-l b { display: flex; gap: 8px; flex: none; }
+  .ml-l i { font-style: normal; min-width: 12px; text-align: center; }
+  .llave { flex-direction: column; overflow: visible; margin: 0; padding: 0; gap: 24px; }
+  .ronda { width: 100%; }
+}
+.leyenda { margin: 8px 8px 0; color: var(--mut); font-size: 12px; font-weight: 600; line-height: 1.6; }
+/* Celular: primero la tabla; los partidos, abajo y pequeños. */
+@media (max-width: 800px) {
+  .grupo { display: flex; flex-direction: column; }
+  .grupo .pos { order: 1; }
+  .grupo .ml { order: 2; border-top: 1px solid var(--line); padding: 16px 16px 8px; }
+  .ml h5 { margin: 0 0 8px; font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--mut); }
+  .ml .ml-it { display: grid; grid-template-columns: 64px minmax(0, 1fr); column-gap: 8px; align-content: center; padding: 8px 0; }
+  .ml .ml-it small { grid-column: 1; grid-row: 1 / span 2; margin: 0; font-size: 11px; line-height: 1.35; font-weight: 600; }
+  .ml .ml-it small b { display: block; font-size: 12px; }
+  .ml .ml-l { grid-column: 2; font-size: 12.5px; font-weight: 500; }
+  .ml .ml-l + .ml-l { margin-top: 2px; }
+  .ml .ml-l.g span { font-weight: 800; }
+  .ml .ml-it:last-child { border-bottom: 0; }
+}
+/* Celular: Posiciones y Partidos, cada uno en su pestaña. */
+.v-cel, .seg button.v-cel { display: none; }
+@media (max-width: 800px) {
+  .v-pc { display: none; }
+  .v-cel { display: inline; }
+  .seg button.v-cel { display: inline-block; }
+  .grupo .ml, .grupo.ver-part .pos { display: none; }
+  .grupo.ver-part .ml { display: block; border-top: 0; padding-top: 0; }
+}

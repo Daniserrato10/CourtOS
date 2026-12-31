@@ -1274,6 +1274,25 @@
   .pg-tl-caja{overflow-x:auto}.pg-card-lista{padding:0;margin-top:14px}.pg-card-lista .tc-bus input{width:100%;box-sizing:border-box;padding:9px 14px 9px 33px;font:inherit}.pg-card-lista .tc-bus svg{position:absolute;left:11px;top:50%;transform:translateY(-50%);color:var(--gray-500);pointer-events:none}.pg-fecha{white-space:nowrap;display:inline-block}.pg-fecha::first-letter{text-transform:uppercase}#coProg .ins-fpop select{width:100%!important}.pg-fbar{margin-top:14px}.pg-tl{width:100%;border-collapse:collapse;font-size:14px}.pg-tl th{text-align:left;font-size:11.5px;text-transform:uppercase;color:var(--gray-500);padding:9px 14px;background:var(--gray-100)}.pg-tl td{border-top:1px solid var(--border);padding:11px 14px;font-weight:700;line-height:1.5}.pg-tl small{display:block;font-size:12px;font-weight:600;color:var(--gray-500)}.pg-tl tr.hecho td{opacity:.5}.pg-tl td{white-space:nowrap}.pg-tl th,.pg-tl td{padding-left:9px;padding-right:9px}
   #avFab{position:fixed;right:22px;bottom:22px;z-index:45;display:inline-flex;align-items:center;gap:8px;border:0;border-radius:99px;background:#191919;color:#fff;padding:13px 20px;font:inherit;font-weight:700;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.22)}
   @media (max-width: 899px){#avFab{right:14px;bottom:calc(146px + env(safe-area-inset-bottom));padding:11px 16px}}
+  /* Celular: una sola escala. 8 px dentro de un grupo, 24 px entre grupos, margen y relleno de 16, todo tocable de 44. */
+  @media (max-width: 800px) {
+    .view { padding-left: 16px; padding-right: 16px; padding-bottom: calc(184px + var(--sab)); gap: 24px; }
+    .view .page-head { padding-bottom: 0; border-bottom: 0; }
+    .view .ins-band { margin: 0; gap: 8px 24px; }
+    .view .eq-band { margin-bottom: 0 !important; }
+    .view .tc-bar { padding: 0 0 8px; gap: 8px; }
+    .view table.datatable tbody tr { padding: 16px; margin-bottom: 8px; }
+    .view button, .view select, .view input:not([type=checkbox]):not([type=radio]):not([type=hidden]), .view a.btn { min-height: 44px; }
+    .view .btn-ico { min-width: 44px; }
+    .view a.btn { display: inline-flex; align-items: center; justify-content: center; }
+  }
+  /* Celular: nada queda debajo de las barras del teléfono y no hace zoom solo. */
+  button, a, input, select, textarea, label, td, th { touch-action: manipulation; }
+  @media (pointer: coarse) { input:not([type=checkbox]):not([type=radio]), select, textarea { font-size: 16px !important; } }
+  @media (max-width: 800px) {
+    .card[style*="max-height"] { max-height: calc(100dvh - 32px - var(--sat) - var(--sab)) !important; }
+    #masSheet, #fabMenu { max-height: calc(82dvh - var(--sat)); overscroll-behavior: contain; }
+  }
 </style>
 <link rel="stylesheet" href="competencia.css">
 </head>
@@ -2246,7 +2265,7 @@
 
       <div class="card tcard">
       <div class="ins-bar tc-bar">
-      <div class="tc-bus" style="position:relative;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="position:absolute;left:11px;top:50%;transform:translateY(-50%);color:var(--gray-500);pointer-events:none;"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="insBuscar" type="text" placeholder="Buscar jugador o pareja" aria-label="Buscar por nombre" autocomplete="off"><button type="button" id="insBuscarX" aria-label="Borrar búsqueda" style="display:none;position:absolute;right:8px;top:50%;transform:translateY(-50%);width:22px;height:22px;border:0;border-radius:999px;background:var(--gray-200);color:var(--gray-700);font-size:12px;line-height:1;cursor:pointer;">✕</button></div>
+      <div class="tc-bus" style="position:relative;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="position:absolute;left:11px;top:50%;transform:translateY(-50%);color:var(--gray-500);pointer-events:none;"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="insBuscar" type="text" placeholder="Buscar pareja" aria-label="Buscar por nombre" autocomplete="off"><button type="button" id="insBuscarX" aria-label="Borrar búsqueda" style="display:none;position:absolute;right:8px;top:50%;transform:translateY(-50%);width:22px;height:22px;border:0;border-radius:999px;background:var(--gray-200);color:var(--gray-700);font-size:12px;line-height:1;cursor:pointer;">✕</button></div>
         <div class="ins-chips" id="insChips"></div>
         <div class="ins-fwrap">
           <button type="button" class="btn ins-fbtn" id="btnInsFiltros" aria-haspopup="true" aria-expanded="false"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>Filtros<span id="insFiltrosN" style="display:none;"></span></button>
@@ -2714,7 +2733,7 @@
 <script src="ranking.js"></script>
 <script>
   // VERSIÓN DE LA APP — súbela cada vez que cambie el código (se muestra abajo en el menú lateral).
-  var APP_VERSION = '1.35.0';
+  var APP_VERSION = '1.36.0';
   (function(){ var v = document.getElementById('appVersion'); if (v) v.textContent = 'CourtOS · v' + APP_VERSION; var tv = document.getElementById('tpVersion'); if (tv) tv.textContent = 'CourtOS · v' + APP_VERSION; var c = document.getElementById('cfgVersion'); if (c) c.textContent = 'CourtOS v' + APP_VERSION; })();
 (function(){
   'use strict';
