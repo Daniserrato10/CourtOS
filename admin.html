@@ -194,7 +194,7 @@
   .avs { display: inline-flex; flex: none; } .avs i { font-style: normal; width: 28px; height: 28px; border-radius: 99px; display: inline-flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 800; background: var(--accent-bg); color: var(--accent); border: 2px solid #fff; } .avs i + i { margin-left: -9px; }
   .pbar { display: block; height: 4px; width: 80px; margin: 5px 0 0 auto; border-radius: 9px; background: var(--gray-200); overflow: hidden; } .pbar b { display: block; height: 100%; background: currentColor; }
   .ins-bar { display: flex; gap: 8px; align-items: center; } .ins-fwrap { position: relative; margin-left: auto; }
-  .ins-fbtn { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; } #insFiltrosN, #finFiltrosN, #pgFiltrosN { background: var(--accent); color: #fff; border-radius: 99px; min-width: 18px; padding: 0 5px; font-size: 11px; font-weight: 700; line-height: 18px; text-align: center; }
+  .ins-fbtn { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; } #insFiltrosN, #finFiltrosN, #pgFiltrosN, #jugFiltrosN { background: var(--accent); color: #fff; border-radius: 99px; min-width: 18px; padding: 0 5px; font-size: 11px; font-weight: 700; line-height: 18px; text-align: center; }
   .ins-fpop { position: absolute; right: 0; top: calc(100% + 6px); z-index: 60; width: min(340px, calc(100vw - 32px)); background: #fff; border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--shadow-md); padding: 14px; display: flex; flex-direction: column; gap: 12px; }
   .ins-fpop[hidden] { display: none; } .ins-fpop .ins-lab { display: block; margin-bottom: 6px; } .ins-fpop select { width: 100%; }
   .ins-fpop .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin: 0; width: 100%; }
@@ -2563,20 +2563,24 @@
           </div>
         </div>
 
-        <div class="no-print" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
-          <div style="display:flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--border);border-radius:8px;padding:9px 13px;width:320px;max-width:100%;">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--gray-500)" stroke-width="1.6"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
-            <input id="jug_buscar" type="text" placeholder="Buscar jugador..." style="border:none;outline:none;font-family:inherit;font-size:13px;flex:1;background:transparent;">
-          </div>
-          <select id="jug_filtroCat" style="appearance:none;-webkit-appearance:none;background:#fff url(&quot;data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2712%27 height=%277%27 viewBox=%270 0 12 7%27 fill=%27none%27 stroke=%27%23666%27 stroke-width=%271.6%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27%3E%3Cpath d=%27m1 1 5 5 5-5%27/%3E%3C/svg%3E&quot;) no-repeat right 16px center;border:1px solid var(--border);border-radius:8px;padding:9px 38px 9px 13px;font-family:inherit;font-size:13px;"><option value="">Todas las categorías</option></select>
-        </div>
-
         <div class="jug-wrap">
-          <div class="card table-wrap" style="flex:1;min-width:0;">
+          <div class="card tcard" style="flex:1;min-width:0;">
+            <div class="ins-bar tc-bar no-print">
+              <div class="tc-bus" style="position:relative;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="position:absolute;left:11px;top:50%;transform:translateY(-50%);color:var(--gray-500);pointer-events:none;"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="jug_buscar" type="text" placeholder="Buscar jugador" aria-label="Buscar por nombre" autocomplete="off" style="width:100%;box-sizing:border-box;padding:9px 14px 9px 33px;font:inherit;border-width:1px;border-style:solid;"></div>
+              <div class="ins-chips" id="jugChips"></div>
+              <div class="ins-fwrap">
+                <button type="button" class="btn ins-fbtn" id="btnJugFiltros" aria-haspopup="true" aria-expanded="false"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>Filtros<span id="jugFiltrosN" style="display:none;"></span></button>
+                <div class="ins-fpop" id="jugFiltros" hidden>
+                  <label><div class="ins-lab">Categoría</div><select id="jug_filtroCat" style="appearance:none;-webkit-appearance:none;background:#fff url(&quot;data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2712%27 height=%277%27 viewBox=%270 0 12 7%27 fill=%27none%27 stroke=%27%23666%27 stroke-width=%271.6%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27%3E%3Cpath d=%27m1 1 5 5 5-5%27/%3E%3C/svg%3E&quot;) no-repeat right 16px center;border:1px solid var(--border);border-radius:8px;padding:9px 38px 9px 13px;font-family:inherit;font-size:13px;"><option value="">Todas las categorías</option></select></label>
+                </div>
+              </div>
+            </div>
+            <div class="table-wrap">
             <table class="datatable">
               <thead><tr><th>Nombre</th><th>Categoría</th><th style="text-align:right">Torneos</th></tr></thead>
               <tbody id="jugadoresBody"></tbody>
             </table>
+            </div>
           </div>
           <aside id="jugFicha" class="jug-ficha" aria-live="polite"></aside>
         </div>
@@ -2710,7 +2714,7 @@
 <script src="ranking.js"></script>
 <script>
   // VERSIÓN DE LA APP — súbela cada vez que cambie el código (se muestra abajo en el menú lateral).
-  var APP_VERSION = '1.33.1';
+  var APP_VERSION = '1.34.0';
   (function(){ var v = document.getElementById('appVersion'); if (v) v.textContent = 'CourtOS · v' + APP_VERSION; var tv = document.getElementById('tpVersion'); if (tv) tv.textContent = 'CourtOS · v' + APP_VERSION; var c = document.getElementById('cfgVersion'); if (c) c.textContent = 'CourtOS v' + APP_VERSION; })();
 (function(){
   'use strict';
@@ -3317,8 +3321,8 @@
     if (sel.value) out.push(['cuenta', sel.options[sel.selectedIndex].textContent]);
     pintarChips('fin', out);
   }
-  ['ins', 'fin'].forEach(function(pre){
-    var pop = byId(pre+'Filtros'), btn = byId(pre === 'ins' ? 'btnInsFiltros' : 'btnFinFiltros');
+  ['ins', 'fin', 'jug'].forEach(function(pre){
+    var pop = byId(pre+'Filtros'), btn = byId({ ins:'btnInsFiltros', fin:'btnFinFiltros', jug:'btnJugFiltros' }[pre]);
     function ver(abrir){ pop.hidden = !abrir; btn.setAttribute('aria-expanded', abrir ? 'true' : 'false'); }
     btn.addEventListener('click', function(){ ver(pop.hidden); });
     document.addEventListener('click', function(e){ if (!pop.hidden && !btn.parentNode.contains(e.target) && !e.target.closest('.cs-panel')) ver(false); });
@@ -6239,6 +6243,7 @@
       selCat.value = catsSet[catSel] ? catSel : '';
       catSel = selCat.value;
     }
+    pintarChips('jug', catSel ? [['cat', catSel]] : []);
     if (q) lista = lista.filter(function(j){ return normalizaTexto(j.nombre).indexOf(q) >= 0; });
     if (catSel) lista = lista.filter(function(j){ return catsDe(j).indexOf(catSel) >= 0; });
 
@@ -6300,6 +6305,10 @@
   byId('btnJugMas').addEventListener('click', function(ev){ ev.stopPropagation(); miniMenu(this, [{ t:'Exportar a Excel', fn:function(){ byId('btnExportarJugadores').click(); } }]); });
   byId('jug_buscar').addEventListener('input', renderJugadores);
   byId('jug_filtroCat').addEventListener('change', renderJugadores);
+  byId('jugChips').addEventListener('click', function(e){
+    if (!e.target.closest('[data-quitar]')) return;
+    var sel = byId('jug_filtroCat'); sel.value = ''; sel.dispatchEvent(new Event('change', { bubbles: true }));
+  });
 
   var editandoJugadorId = null;
   function pintarHistJugador(){
